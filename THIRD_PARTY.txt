@@ -1,0 +1,2 @@
+mqtt.min.js – MQTT.js v5.17.0 (https://github.com/mqttjs/MQTT.js), giấy phép MIT.
+jszip.min.js – JSZip v3.10.1 (https://stuk.github.io/jszip/), giấy phép MIT hoặc GPLv3.

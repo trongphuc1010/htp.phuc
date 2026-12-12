@@ -1,0 +1,1566 @@
+/*********************************************************************
+ *  htp.phuc – Bộ điều khiển đèn / thiết bị thông minh
+ *  Ý tưởng & phát triển: htp.phuc
+ *
+ *  Một bộ code chạy cho: ESP32-S3 · ESP32 · ESP32-C3 · ESP8266
+ *  (tự nhận chip khi biên dịch, chọn phiên bản bo trên web của mạch)
+ *
+ *  - Bật/tắt các chân digital an toàn (mức LOW = BẬT)
+ *  - Web trên mạch + app điện thoại (PWA) qua MQTT: điều khiển ở mọi nơi
+ *  - Lệnh giọng nói tiếng Việt: "hey bật đèn phòng khách"
+ *  - Cài WiFi bằng điện thoại: mạch phát WiFi "htp.phuc-XXXX" + captive portal
+ *  - Đèn báo (độ sáng thấp):
+ *      LED RGB : ĐỎ chưa kết nối | VÀNG đang cài WiFi | XANH đã kết nối
+ *      LED đơn : nháy chậm        | nháy nhanh         | sáng
+ *      Đã kết nối 10 phút -> tự TẮT để tiết kiệm điện
+ *  - Hẹn giờ đếm ngược + lịch hằng ngày (giờ Việt Nam, NTP)
+ *
+ *  - Bảo mật: mọi lệnh phải có chữ ký từ MẬT KHẨU THIẾT BỊ (config.h),
+ *    nhà khác không điều khiển được dù dùng chung máy chủ MQTT
+ *
+ *  Thư viện cần cài: PubSubClient (Nick O'Leary)
+ *  Cài đặt nạp cho từng loại mạch: xem HUONG_DAN.md hoặc trang
+ *  "Thêm mạch mới" trong app htp.phuc.
+ *********************************************************************/
+#include <Arduino.h>
+#include "config.h"
+
+#if defined(ESP8266)
+  #include <ESP8266WiFi.h>
+  #include <ESP8266WebServer.h>
+  #include <ESP8266mDNS.h>
+  #include <LittleFS.h>
+  typedef ESP8266WebServer WebServerT;
+  #define HTP_CHIP "ESP8266"
+  #define HTP_RANDOM() (ESP.random())
+  #define HTP_AUTH_OPEN ENC_TYPE_NONE
+  #define HTP_MQTT_BUF 4096
+#elif defined(ESP32)
+  #include <WiFi.h>
+  #include <WebServer.h>
+  #include <ESPmDNS.h>
+  #include <Preferences.h>
+  #include "driver/gpio.h"
+  typedef WebServer WebServerT;
+  #if CONFIG_IDF_TARGET_ESP32S3
+    #define HTP_CHIP "ESP32-S3"
+  #elif CONFIG_IDF_TARGET_ESP32C3
+    #define HTP_CHIP "ESP32-C3"
+  #elif CONFIG_IDF_TARGET_ESP32
+    #define HTP_CHIP "ESP32"
+  #else
+    #error "htp.phuc hiện hỗ trợ ESP32, ESP32-S3, ESP32-C3 và ESP8266"
+  #endif
+  #define HTP_RANDOM() (esp_random())
+  #define HTP_AUTH_OPEN WIFI_AUTH_OPEN
+  #define HTP_MQTT_BUF 8192
+  #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR < 3
+    #define rgbLedWrite neopixelWrite   // tương thích core 2.x
+  #endif
+#else
+  #error "htp.phuc chỉ chạy trên ESP32 hoặc ESP8266"
+#endif
+
+#include <DNSServer.h>
+#include <WiFiClientSecure.h>
+#include <PubSubClient.h>
+#include <time.h>
+#include "boards.h"
+#include "voice_match.h"
+#include "htp_crypto.h"
+#include "web_index.h"
+
+// ======================= CẤU HÌNH NHANH =======================
+#define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
+#define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
+#define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
+#define FW_VERSION        "2.1.1"
+
+#define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
+#define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
+#define STA_TIMEOUT_MS    20000UL                 // thời gian chờ thử mật khẩu WiFi mới
+#define STA_WAIT_SAVED_MS 180000UL                // có WiFi đã lưu: chờ modem 3 phút rồi mới phát WiFi cài đặt
+#define STA_RETRY_MS      30000UL                 // đang phát WiFi cài đặt: thử lại WiFi nhà mỗi 30 giây
+#define AP_KEEP_MS        90000UL                 // giữ WiFi cài đặt thêm 90s sau khi kết nối OK
+#define PORTAL_MANUAL_MS  (10UL * 60UL * 1000UL)  // mở cài WiFi bằng tay: tự đóng sau 10 phút
+#define MAX_SCHED         32
+#define MAX_PINS          32
+
+#define AUTH_SALT         "htp.phuc-v1"
+#define AUTH_ITER         2048                    // PBKDF2: làm chậm việc dò mật khẩu
+#define AUTH_SKEW_S       300                     // lệch giờ tối đa của lệnh (giây)
+#define NONCE_RING        24
+#define DEFAULT_PASSWORD_HINT "htp12345"
+
+static_assert(sizeof(DEVICE_PASSWORD) - 1 >= 8, "DEVICE_PASSWORD trong config.h phai co it nhat 8 ky tu");
+
+// ======================= KIỂU DỮ LIỆU =======================
+struct OutPin {
+  uint8_t gpio;
+  bool on;
+  bool hidden;
+  String name;
+  String voice;
+  uint32_t tmrStart;
+  uint32_t tmrDur;   // 0 = không hẹn giờ
+  bool tmrAct;       // true = bật khi hết giờ, false = tắt
+};
+
+struct Sched {       // 6 byte
+  uint8_t en, gpio, act, hh, mm, days;  // days: bit0 = CN, bit1 = T2 ... bit6 = T7
+};
+
+struct Args {        // tham số lệnh (dùng chung cho HTTP và MQTT)
+  static const int MAXA = 16;
+  String k[MAXA], v[MAXA];
+  int n = 0;
+  void add(const String& key, const String& val) { if (n < MAXA) { k[n] = key; v[n] = val; n++; } }
+  bool has(const char* key) const { for (int i = 0; i < n; i++) if (k[i] == key) return true; return false; }
+  String get(const char* key, const char* def = "") const {
+    for (int i = 0; i < n; i++) if (k[i] == key) return v[i];
+    return String(def);
+  }
+  long getInt(const char* key, long def = 0) const {
+    for (int i = 0; i < n; i++) if (k[i] == key) return v[i].toInt();
+    return def;
+  }
+};
+
+enum RgbMode { RGB_STATUS, RGB_TEST, RGB_RAINBOW };
+enum TryState { TRY_IDLE, TRY_RUN, TRY_OK, TRY_FAIL };
+
+// ======================= LƯU TRỮ (NVS / LittleFS) =======================
+#if defined(ESP32)
+class Store {
+  Preferences p;
+ public:
+  void begin() { p.begin("htp", false); }
+  String getStr(const char* k, const String& d) { return p.isKey(k) ? p.getString(k, d) : d; }
+  void putStr(const char* k, const String& v) { p.putString(k, v); }
+  size_t getBytes(const char* k, void* buf, size_t maxLen) {
+    size_t n = p.getBytesLength(k);
+    if (!n || n > maxLen) return 0;
+    return p.getBytes(k, buf, n);
+  }
+  void putBytes(const char* k, const void* b, size_t n) { p.putBytes(k, b, n); }
+  void remove(const char* k) { if (p.isKey(k)) p.remove(k); }
+};
+#else
+class Store {
+  String path(const char* k) { return String("/k_") + k; }
+ public:
+  void begin() { if (!LittleFS.begin()) { LittleFS.format(); LittleFS.begin(); } }
+  String getStr(const char* k, const String& d) {
+    File f = LittleFS.open(path(k), "r");
+    if (!f) return d;
+    String s = f.readString();
+    f.close();
+    return s;
+  }
+  void putStr(const char* k, const String& v) {
+    File f = LittleFS.open(path(k), "w");
+    if (f) { f.print(v); f.close(); }
+  }
+  size_t getBytes(const char* k, void* buf, size_t maxLen) {
+    File f = LittleFS.open(path(k), "r");
+    if (!f) return 0;
+    size_t n = f.size() <= maxLen ? f.read((uint8_t*)buf, f.size()) : 0;
+    f.close();
+    return n;
+  }
+  void putBytes(const char* k, const void* b, size_t n) {
+    File f = LittleFS.open(path(k), "w");
+    if (f) { f.write((const uint8_t*)b, n); f.close(); }
+  }
+  void remove(const char* k) { LittleFS.remove(path(k)); }
+};
+#endif
+
+// ======================= BIẾN TOÀN CỤC =======================
+WebServerT server(80);
+DNSServer dns;
+Store store;
+WiFiClient netPlain;
+WiFiClientSecure netTls;
+PubSubClient mqtt;
+
+const BoardProfile* board = &BOARDS[0];
+OutPin pins[MAX_PINS];
+uint8_t nPins = 0;
+Sched sch[MAX_SCHED];
+uint8_t nSch = 0;
+
+String devName, devKey, wakeWords, appUrl, wssUrl, hostName;
+bool restoreStates = true;
+uint8_t ledLevel = 10;                 // độ sáng đèn báo (1-60)
+String wSsid, wPass;
+bool mqEn = true, mqTls = false;
+String mqHost, mqUser, mqPass;
+uint16_t mqPort = MQTT_PORT;
+
+// Bảo mật
+String devPass, apiKey;
+uint8_t authKey[32];
+hc::Hmac authH;
+String nonceRing[NONCE_RING];
+uint8_t nonceIdx = 0;
+struct Guard { uint8_t fails; uint32_t winStart; uint32_t lockUntil; bool locked; };
+Guard gHttp = {0, 0, 0, false}, gMqtt = {0, 0, 0, false};
+String pwPending;
+uint32_t pwApplyAt = 0;
+
+bool apOn = false;
+uint32_t apStopAt = 0;
+bool staWasUp = false;
+bool bootConnecting = false;
+uint32_t connectStart = 0;
+bool staPaused = false;
+uint32_t lastStaRetry = 0;
+bool lowTx = false;   // giảm công suất phát WiFi khi nguồn yếu (chống sụt áp)
+uint8_t apClients = 0;
+uint32_t lastApCheck = 0;
+TryState tryState = TRY_IDLE;
+uint32_t tryStart = 0;
+String trySsid, tryPass, tryMsg;
+bool mdnsOn = false;
+
+uint32_t lastMqttTry = 0;
+bool statePending = true;
+uint32_t lastStatePub = 0;
+
+RgbMode rgbMode = RGB_STATUS;
+uint8_t tR = 255, tG = 0, tB = 0, tBr = 40;
+uint32_t testStart = 0;
+uint32_t ledWakeAt = 0;
+uint8_t logR = 0, logG = 0, logB = 0;  // màu "logic" báo lên web
+uint8_t outR = 1, outG = 1, outB = 1;  // màu thật đang xuất
+const char* rgbState = "red";
+const char* rgbPat = "on";
+uint32_t lastLed = 0;
+
+uint32_t saveAt = 0;
+uint32_t rebootAt = 0;
+
+bool btnPrev = true;
+uint32_t btnDownAt = 0;
+bool btnLongDone = false;
+bool btnResetDone = false;
+
+int32_t lastSchedKey = -1;
+uint32_t lastSchedCheck = 0;
+
+// ======================= TIỆN ÍCH =======================
+String jsonEsc(const String& s) {
+  String o;
+  o.reserve(s.length() + 4);
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    switch (c) {
+      case '"': o += "\\\""; break;
+      case '\\': o += "\\\\"; break;
+      case '\n': o += "\\n"; break;
+      case '\r': break;
+      default:
+        if ((uint8_t)c < 0x20) o += ' ';
+        else o += c;
+    }
+  }
+  return o;
+}
+
+String clipUtf8(String s, size_t maxBytes) {
+  s.trim();
+  if (s.length() <= maxBytes) return s;
+  size_t cut = maxBytes;
+  while (cut > 0 && (((uint8_t)s[cut]) & 0xC0) == 0x80) cut--;
+  return s.substring(0, cut);
+}
+
+int hexVal(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return -1;
+}
+
+String urlDecode(const String& s) {
+  String o;
+  o.reserve(s.length());
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if (c == '+') o += ' ';
+    else if (c == '%' && i + 2 < s.length() && hexVal(s[i + 1]) >= 0 && hexVal(s[i + 2]) >= 0) {
+      o += (char)(hexVal(s[i + 1]) * 16 + hexVal(s[i + 2]));
+      i += 2;
+    } else o += c;
+  }
+  return o;
+}
+
+void parseQuery(const String& q, Args& a) {
+  int start = 0;
+  while (start < (int)q.length()) {
+    int amp = q.indexOf('&', start);
+    if (amp < 0) amp = q.length();
+    String pair = q.substring(start, amp);
+    int eq = pair.indexOf('=');
+    if (eq > 0) a.add(urlDecode(pair.substring(0, eq)), urlDecode(pair.substring(eq + 1)));
+    else if (pair.length()) a.add(urlDecode(pair), "");
+    start = amp + 1;
+  }
+}
+
+String randKey(uint8_t len) {
+  const char* cs = "abcdefghijkmnpqrstuvwxyz23456789";
+  String k;
+  for (uint8_t i = 0; i < len; i++) k += cs[HTP_RANDOM() % 32];
+  return k;
+}
+
+String macSuffix(bool upper) {
+  uint8_t mac[6];
+  WiFi.macAddress(mac);
+  char b[8];
+  snprintf(b, sizeof(b), upper ? "%02X%02X" : "%02x%02x", mac[4], mac[5]);
+  return String(b);
+}
+String apSsid() { return String(AP_PREFIX) + macSuffix(true); }
+
+String u64str(uint64_t v) {
+  char b[24];
+  int i = 23;
+  b[i] = 0;
+  do { b[--i] = (char)('0' + (int)(v % 10)); v /= 10; } while (v && i > 0);
+  return String(b + i);
+}
+uint64_t strU64(const String& s) {
+  uint64_t v = 0;
+  for (size_t i = 0; i < s.length() && s[i] >= '0' && s[i] <= '9'; i++) v = v * 10 + (uint64_t)(s[i] - '0');
+  return v;
+}
+long getNum(const char* k, long d) { String s = store.getStr(k, ""); return s.length() ? s.toInt() : d; }
+void putNum(const char* k, long v) { store.putStr(k, String(v)); }
+
+String topicBase() { return String("htpphuc/") + devKey; }
+void markState() { statePending = true; }
+void ledWake() { ledWakeAt = millis(); }
+bool staUp() { return WiFi.status() == WL_CONNECTED; }
+bool timeOk(struct tm& ti) {
+  time_t now = time(nullptr);
+  if (now < 1700000000) return false;
+  localtime_r(&now, &ti);
+  return true;
+}
+
+int idxOfGpio(long g) {
+  for (uint8_t i = 0; i < nPins; i++) if (pins[i].gpio == g) return i;
+  return -1;
+}
+
+// ======================= BẢO MẬT =======================
+uint32_t epochNow() { time_t t = time(nullptr); return t < 1700000000 ? 0 : (uint32_t)t; }
+
+void applyPassword(const String& pw) {
+  devPass = pw;
+  hc::pbkdf2((const uint8_t*)pw.c_str(), pw.length(), (const uint8_t*)AUTH_SALT, strlen(AUTH_SALT), AUTH_ITER, authKey);
+  authH.init(authKey, 32);
+}
+
+String hmacHex(const String& msg) {
+  uint8_t m[32];
+  authH.mac((const uint8_t*)msg.c_str(), msg.length(), m);
+  char hx[65];
+  hc::toHex(m, 32, hx);
+  return String(hx);
+}
+
+String sha16(const char* s) {
+  uint8_t m[32];
+  hc::sha256((const uint8_t*)s, strlen(s), m);
+  char hx[65];
+  hc::toHex(m, 32, hx);
+  hx[16] = 0;
+  return String(hx);
+}
+
+// Giải mã trường bí mật do app mã hoá (mật khẩu WiFi, mật khẩu mới…)
+String unseal(const String& hexs, const char* label, const String& nonce) {
+  size_t n = hexs.length() / 2;
+  if (n > 96) n = 96;
+  uint8_t buf[97];
+  for (size_t i = 0; i < n; i++) {
+    int a = hexVal(hexs[2 * i]), b = hexVal(hexs[2 * i + 1]);
+    buf[i] = (a < 0 || b < 0) ? 0 : (uint8_t)(a * 16 + b);
+  }
+  for (size_t blk = 0; blk * 32 < n; blk++) {
+    String lbl = String(label) + "|" + nonce + "|" + (unsigned)blk;
+    uint8_t ks[32];
+    authH.mac((const uint8_t*)lbl.c_str(), lbl.length(), ks);
+    for (size_t j = 0; j < 32 && blk * 32 + j < n; j++) buf[blk * 32 + j] ^= ks[j];
+  }
+  buf[n] = 0;
+  return String((const char*)buf);
+}
+
+String secretField(const Args& a, const char* name, const String& nonce) {
+  String xk = String(name) + "_x";
+  if (a.has(xk.c_str())) return unseal(a.get(xk.c_str()), name, nonce);
+  return a.get(name);
+}
+
+bool guardLocked(Guard& g, long& wait) {
+  uint32_t now = millis();
+  if (g.locked && (int32_t)(g.lockUntil - now) > 0) { wait = (long)((g.lockUntil - now) / 1000) + 1; return true; }
+  g.locked = false;
+  return false;
+}
+
+void guardFail(Guard& g) {
+  uint32_t now = millis();
+  if (now - g.winStart > 60000) { g.winStart = now; g.fails = 0; }
+  if (++g.fails >= 8) {
+    g.locked = true;
+    g.lockUntil = now + 60000;
+    g.fails = 0;
+    Serial.println("[BAO MAT] Sai mat khau qua nhieu lan -> khoa 60 giay");
+  }
+}
+
+bool keyAllowed(const String& act) {
+  return act == "status" || act == "set" || act == "all" || act == "timer" || act == "say";
+}
+
+String lockedJson(long wait) {
+  return String("{\"ok\":false,\"err\":\"locked\",\"wait\":") + wait + ",\"msg\":\"Nhập sai nhiều lần, thử lại sau " + wait + " giây\"}";
+}
+
+// Kiểm tra lệnh có chữ ký: "...&ts=..&n=..&sig=<hmac>". Trả về "" nếu hợp lệ.
+String authSigned(const String& raw, Args& a, Guard& g) {
+  int p = raw.lastIndexOf("&sig=");
+  String msg = p >= 0 ? raw.substring(0, p) : raw;
+  parseQuery(msg, a);
+  String act = a.get("a", "status");
+  if (p < 0) {
+    if (act == "hello") return "";
+    return String("{\"ok\":false,\"err\":\"auth\",\"msg\":\"Cần đăng nhập\"}");
+  }
+  long wait;
+  if (guardLocked(g, wait)) return lockedJson(wait);
+  String sig = raw.substring(p + 5);
+  String want = hmacHex(msg);
+  if (sig.length() != 64 || !hc::eq(sig.c_str(), want.c_str(), 64)) {
+    guardFail(g);
+    return String("{\"ok\":false,\"err\":\"auth\",\"msg\":\"Sai mật khẩu\"}");
+  }
+  uint32_t now = epochNow();
+  long ts = a.getInt("ts", 0);
+  if (now && (ts > (long)now + AUTH_SKEW_S || ts < (long)now - AUTH_SKEW_S))
+    return String("{\"ok\":false,\"err\":\"time\",\"now\":") + (unsigned long)now + ",\"msg\":\"Lệch giờ\"}";
+  String n = a.get("n");
+  if (n.length() < 6) return String("{\"ok\":false,\"err\":\"auth\",\"msg\":\"Thiếu mã lệnh\"}");
+  for (uint8_t i = 0; i < NONCE_RING; i++)
+    if (nonceRing[i] == n) return String("{\"ok\":false,\"err\":\"replay\",\"msg\":\"Lệnh này đã dùng rồi\"}");
+  nonceRing[nonceIdx] = n;
+  nonceIdx = (nonceIdx + 1) % NONCE_RING;
+  return "";
+}
+
+// Lệnh GET đơn giản cho Siri Phím tắt: ?a=set&gpio=4&v=1&key=<khoá API>
+String authApiKey(const Args& a, Guard& g) {
+  String act = a.get("a", "status");
+  if (act == "hello") return "";
+  if (!a.has("key")) return String("{\"ok\":false,\"err\":\"auth\",\"msg\":\"Cần đăng nhập\"}");
+  long wait;
+  if (guardLocked(g, wait)) return lockedJson(wait);
+  String k = a.get("key");
+  if (apiKey.length() >= 8 && k.length() == apiKey.length() && hc::eq(k.c_str(), apiKey.c_str(), k.length()) && keyAllowed(act)) return "";
+  guardFail(g);
+  return String("{\"ok\":false,\"err\":\"auth\",\"msg\":\"Khoá API sai hoặc lệnh không được phép\"}");
+}
+
+String helloJson() {
+  String s = "{\"ok\":true,\"hello\":1,\"name\":\"";
+  s += jsonEsc(devName);
+  s += "\",\"fw\":\"" FW_VERSION "\",\"chip\":\"" HTP_CHIP "\",\"board\":\"";
+  s += board->id;
+  s += "\",\"boardName\":\"";
+  s += jsonEsc(board->name);
+  s += "\",\"now\":"; s += (unsigned long)epochNow();
+  s += ",\"sta\":"; s += staUp() ? 1 : 0;
+  s += ",\"ap\":"; s += apOn ? 1 : 0;
+  s += ",\"defpw\":"; s += devPass == DEFAULT_PASSWORD_HINT ? 1 : 0;
+  s += ",\"auth\":\"hmac-pbkdf2-" AUTH_SALT "\"}";
+  return s;
+}
+
+// ======================= LOẠI MẠCH =======================
+const BoardProfile* findBoard(const String& id) {
+  for (size_t i = 0; i < BOARD_COUNT; i++) if (id == BOARDS[i].id) return &BOARDS[i];
+  return nullptr;
+}
+
+const char* autoBoardId() {
+#if defined(ESP8266)
+  return ESP.getFlashChipRealSize() <= 1048576UL ? "esp8266-esp01" : "esp8266-nodemcu";
+#elif CONFIG_IDF_TARGET_ESP32S3
+  return ESP.getPsramSize() >= 4194304UL ? "s3-oct-v10" : "s3-n8";
+#elif CONFIG_IDF_TARGET_ESP32
+  return ESP.getPsramSize() > 0 ? "esp32-wrover" : "esp32-devkit";
+#else
+  return BOARDS[0].id;
+#endif
+}
+
+void chooseBoard() {
+  const BoardProfile* b = findBoard(store.getStr("board", ""));
+  if (!b) b = findBoard(HTP_DEFAULT_BOARD);
+  if (!b) b = findBoard(autoBoardId());
+  board = b ? b : &BOARDS[0];
+}
+
+String pinLabel(uint8_t g) {
+  if (board->dLabels) {
+    const char* d = nullptr;
+    switch (g) {
+      case 16: d = "D0"; break;  case 5: d = "D1"; break;  case 4: d = "D2"; break;
+      case 0: d = "D3"; break;   case 2: d = "D4"; break;  case 14: d = "D5"; break;
+      case 12: d = "D6"; break;  case 13: d = "D7"; break; case 15: d = "D8"; break;
+    }
+    if (d) return String(d) + " · GPIO" + g;
+  }
+  return String("GPIO ") + g;
+}
+
+String chipInfoJson() {
+  String s = "{\"chip\":\"" HTP_CHIP "\"";
+#if defined(ESP8266)
+  s += ",\"model\":\"ESP8266\",\"rev\":0";
+  s += ",\"flash\":"; s += (unsigned long)ESP.getFlashChipRealSize();
+  s += ",\"psram\":0";
+#else
+  s += ",\"model\":\""; s += ESP.getChipModel();
+  s += "\",\"rev\":"; s += (int)ESP.getChipRevision();
+  s += ",\"flash\":"; s += (unsigned long)ESP.getFlashChipSize();
+  s += ",\"psram\":"; s += (unsigned long)ESP.getPsramSize();
+#endif
+  s += ",\"mhz\":"; s += (unsigned long)ESP.getCpuFreqMHz();
+  s += ",\"mac\":\""; s += WiFi.macAddress();
+  s += "\"}";
+  return s;
+}
+
+// ======================= CHÂN RA (LOW = BẬT) =======================
+void applyPin(uint8_t i) { digitalWrite(pins[i].gpio, pins[i].on ? LOW : HIGH); }
+
+void setPinEx(uint8_t i, bool on, bool fromTimer) {
+  if (i >= nPins) return;
+  pins[i].on = on;
+  applyPin(i);
+  if (!fromTimer && pins[i].tmrDur && pins[i].tmrAct == on) pins[i].tmrDur = 0;
+  saveAt = millis() + 3000;
+  markState();
+}
+void setPin(uint8_t i, bool on) { setPinEx(i, on, false); }
+
+void savePinCfg(uint8_t i) {
+  char kn[8], kv[8];
+  snprintf(kn, sizeof(kn), "n%u", (unsigned)pins[i].gpio);
+  snprintf(kv, sizeof(kv), "v%u", (unsigned)pins[i].gpio);
+  store.putStr(kn, pins[i].name);
+  store.putStr(kv, pins[i].voice);
+  uint64_t hid = 0;
+  for (uint8_t j = 0; j < nPins; j++) if (pins[j].hidden) hid |= (1ULL << pins[j].gpio);
+  store.putStr("hid", u64str(hid));
+}
+
+void saveStates() {
+  uint64_t st = 0;
+  for (uint8_t i = 0; i < nPins; i++) if (pins[i].on) st |= (1ULL << pins[i].gpio);
+  store.putStr("st", u64str(st));
+}
+
+String defaultName(uint8_t idx, uint8_t gpio) {
+  switch (idx) {
+    case 0: return "Đèn phòng khách";
+    case 1: return "Đèn phòng ngủ";
+    case 2: return "Đèn bếp";
+    case 3: return "Quạt";
+    default: return String("Thiết bị ") + (int)(idx + 1) + " (GPIO" + gpio + ")";
+  }
+}
+String defaultVoice(uint8_t idx) {
+  switch (idx) {
+    case 0: return "đèn phòng khách, phòng khách";
+    case 1: return "đèn phòng ngủ, phòng ngủ";
+    case 2: return "đèn bếp, nhà bếp";
+    case 3: return "quạt";
+    default: return "";
+  }
+}
+
+void initPins() {
+  uint64_t st = strU64(store.getStr("st", "0"));
+  String hs = store.getStr("hid", "");
+  uint64_t hid = hs.length() ? strU64(hs) : ~0ULL;   // mạch mới: chưa gán chân nào, người dùng tự thêm thiết bị
+  nPins = 0;
+  for (uint8_t k = 0; k < board->nPins && nPins < MAX_PINS; k++) {
+    uint8_t g = board->pins[k];
+    OutPin& p = pins[nPins];
+    p.gpio = g;
+    char kn[8], kv[8];
+    snprintf(kn, sizeof(kn), "n%u", (unsigned)g);
+    snprintf(kv, sizeof(kv), "v%u", (unsigned)g);
+    p.name = store.getStr(kn, defaultName(k, g));
+    p.voice = store.getStr(kv, defaultVoice(k));
+    p.hidden = (hid >> g) & 1ULL;
+    p.on = restoreStates && ((st >> g) & 1ULL) && !p.hidden;
+    p.tmrDur = 0;
+    p.tmrStart = 0;
+    p.tmrAct = false;
+    // Đặt mức trước khi bật OUTPUT để relay không bị nháy lúc khởi động
+#if defined(ESP32)
+    gpio_set_level((gpio_num_t)g, p.on ? 0 : 1);
+#else
+    digitalWrite(g, p.on ? LOW : HIGH);
+#endif
+    pinMode(g, OUTPUT);
+    applyPin(nPins);
+    nPins++;
+  }
+}
+
+// ======================= LỊCH HẸN =======================
+void loadSched() {
+  nSch = (uint8_t)(store.getBytes("sch", sch, sizeof(sch)) / sizeof(Sched));
+}
+void saveSched() {
+  if (nSch == 0) store.remove("sch");
+  else store.putBytes("sch", sch, nSch * sizeof(Sched));
+}
+
+void schedTask() {
+  uint32_t now = millis();
+  if (now - lastSchedCheck < 1000) return;
+  lastSchedCheck = now;
+  struct tm ti;
+  if (!timeOk(ti)) return;
+  int32_t key = ti.tm_yday * 1440 + ti.tm_hour * 60 + ti.tm_min;
+  if (key == lastSchedKey) return;
+  lastSchedKey = key;
+  for (uint8_t s = 0; s < nSch; s++) {
+    const Sched& x = sch[s];
+    if (!x.en || !((x.days >> ti.tm_wday) & 1)) continue;
+    if (x.hh == ti.tm_hour && x.mm == ti.tm_min) {
+      int i = idxOfGpio(x.gpio);
+      if (i >= 0) {
+        setPin(i, x.act == 1);
+        Serial.printf("[LICH] %02d:%02d GPIO%u -> %s\n", x.hh, x.mm, (unsigned)x.gpio, x.act ? "BAT" : "TAT");
+      }
+    }
+  }
+}
+
+void timersTask() {
+  uint32_t now = millis();
+  for (uint8_t i = 0; i < nPins; i++) {
+    if (pins[i].tmrDur && now - pins[i].tmrStart >= pins[i].tmrDur) {
+      pins[i].tmrDur = 0;
+      setPinEx(i, pins[i].tmrAct, true);
+      Serial.printf("[HEN GIO] GPIO%u -> %s\n", (unsigned)pins[i].gpio, pins[i].tmrAct ? "BAT" : "TAT");
+    }
+  }
+}
+
+// ======================= ĐÈN BÁO =======================
+void ledOut(uint8_t r, uint8_t g, uint8_t b) {
+  if (board->led == LED_WS2812) {
+#if defined(ESP32)
+    rgbLedWrite(board->ledPin, r, g, b);
+#endif
+  } else if (board->led == LED_SINGLE) {
+    uint8_t v = r > g ? r : g;
+    if (b > v) v = b;
+    analogWrite(board->ledPin, board->ledLow ? 255 - v : v);
+  }
+}
+
+void hsvToRgb(uint16_t h, uint8_t& r, uint8_t& g, uint8_t& b) {
+  uint8_t region = h / 60;
+  uint8_t rem = (uint8_t)((h % 60) * 255 / 60);
+  switch (region) {
+    case 0: r = 255; g = rem; b = 0; break;
+    case 1: r = 255 - rem; g = 255; b = 0; break;
+    case 2: r = 0; g = 255; b = rem; break;
+    case 3: r = 0; g = 255 - rem; b = 255; break;
+    case 4: r = rem; g = 0; b = 255; break;
+    default: r = 255; g = 0; b = 255 - rem; break;
+  }
+}
+
+void ledTask() {
+  uint32_t now = millis();
+  if (now - lastLed < 25) return;
+  lastLed = now;
+  uint8_t r = 0, g = 0, b = 0;
+  const char* st;
+  const char* pat = "on";
+  if (rgbMode != RGB_STATUS && now - testStart > TEST_TIMEOUT_MS) rgbMode = RGB_STATUS;
+
+  if (rgbMode == RGB_TEST) {
+    r = (uint16_t)tR * tBr / 255; g = (uint16_t)tG * tBr / 255; b = (uint16_t)tB * tBr / 255;
+    st = "test";
+  } else if (rgbMode == RGB_RAINBOW) {
+    uint8_t rr, gg, bb;
+    hsvToRgb((now / 15) % 360, rr, gg, bb);
+    r = (uint16_t)rr * tBr / 255; g = (uint16_t)gg * tBr / 255; b = (uint16_t)bb * tBr / 255;
+    st = "rainbow";
+  } else if (staUp()) {
+    if (now - ledWakeAt < STANDBY_MS) { g = ledLevel; st = "green"; }
+    else { st = "standby"; pat = "off"; }
+  } else if (tryState == TRY_RUN || (apOn && apClients > 0)) {
+    r = ledLevel; g = (ledLevel * 55 + 50) / 100; st = "yellow"; pat = "fast";
+  } else {
+    r = ledLevel; st = "red"; pat = "slow";
+  }
+
+  // Màu thật đang xuất: LED đơn thì nháy theo trạng thái
+  uint8_t pr = r, pg = g, pb = b;
+  if (board->led == LED_SINGLE) {
+    bool lit = true;
+    if (pat[0] == 's') lit = (now % 2000) < 150;       // nháy chậm
+    else if (pat[0] == 'f') lit = (now % 400) < 200;   // nháy nhanh
+    if (!lit) pr = pg = pb = 0;
+  }
+  if (pr != outR || pg != outG || pb != outB) {
+    ledOut(pr, pg, pb);
+    outR = pr; outG = pg; outB = pb;
+  }
+  bool changed = st != rgbState || (rgbMode != RGB_RAINBOW && (r != logR || g != logG || b != logB));
+  rgbState = st; rgbPat = pat;
+  logR = r; logG = g; logB = b;
+  if (changed) markState();
+}
+
+// ======================= WIFI =======================
+// Nguồn yếu (sụt áp khi phát WiFi) -> giảm công suất phát
+void applyTxPower() {
+  if (!lowTx) return;
+#if defined(ESP8266)
+  WiFi.setOutputPower(11.0f);
+#else
+  WiFi.setTxPower(WIFI_POWER_11dBm);
+#endif
+}
+
+void beginSta() {
+  if (!wSsid.length()) return;
+  applyTxPower();
+  staPaused = false;
+  WiFi.begin(wSsid.c_str(), wPass.c_str());
+}
+
+// Mật khẩu WiFi (WPA2) chỉ nhận 8–63 ký tự ASCII in được
+bool apPassOk() {
+  if (!AP_USE_PASSWORD || devPass.length() < 8 || devPass.length() > 63) return false;
+  for (size_t i = 0; i < devPass.length(); i++) {
+    uint8_t c = (uint8_t)devPass[i];
+    if (c < 32 || c > 126) return false;
+  }
+  return true;
+}
+
+void startAP(uint32_t autoStopMs) {
+  if (!apOn) {
+    WiFi.mode(WIFI_AP_STA);
+    String ssid = apSsid();
+    if (apPassOk()) WiFi.softAP(ssid.c_str(), devPass.c_str());
+    else {
+      WiFi.softAP(ssid.c_str());
+      if (AP_USE_PASSWORD) Serial.println("[WIFI] Mat khau co dau/ky tu dac biet hoac > 63 ky tu -> WiFi cai dat de mo (web van can mat khau)");
+    }
+    applyTxPower();
+    delay(100);
+    dns.setErrorReplyCode(DNSReplyCode::NoError);
+    dns.start(53, "*", WiFi.softAPIP());
+    apOn = true;
+    Serial.printf("[WIFI] Phat WiFi cai dat: %s  ->  http://%s\n", ssid.c_str(), WiFi.softAPIP().toString().c_str());
+  }
+  apStopAt = autoStopMs ? millis() + autoStopMs : 0;
+  ledWake();
+  markState();
+}
+
+void stopAP() {
+  if (!apOn) return;
+  dns.stop();
+  WiFi.softAPdisconnect(true);
+  WiFi.mode(WIFI_STA);
+  apOn = false;
+  apStopAt = 0;
+  apClients = 0;
+  Serial.println("[WIFI] Tat WiFi cai dat");
+  markState();
+}
+
+bool ntpStarted = false;
+void startNtp() {
+  if (ntpStarted) return;
+  ntpStarted = true;
+#if defined(ESP8266)
+  configTime(TZ_INFO, "pool.ntp.org", "time.google.com");
+#else
+  configTzTime(TZ_INFO, "pool.ntp.org", "time.google.com", "vn.pool.ntp.org");
+#endif
+}
+
+void onStaUp() {
+  startNtp();
+  Serial.printf("[WIFI] Da ket noi %s, IP: %s  ->  http://%s.local\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), hostName.c_str());
+  if (mdnsOn) MDNS.end();
+  mdnsOn = MDNS.begin(hostName.c_str());
+  if (mdnsOn) MDNS.addService("http", "tcp", 80);
+  lastMqttTry = 0;
+  ledWake();
+  markState();
+}
+
+void startTry(const String& ssid, const String& pass) {
+  trySsid = ssid;
+  tryPass = pass;
+  tryState = TRY_RUN;
+  tryStart = millis();
+  tryMsg = "";
+  WiFi.disconnect(false);
+  delay(50);
+  staPaused = false;
+  WiFi.begin(trySsid.c_str(), tryPass.c_str());
+  Serial.printf("[WIFI] Thu ket noi: %s\n", trySsid.c_str());
+  markState();
+}
+
+void netTask() {
+  uint32_t now = millis();
+  bool up = staUp();
+
+  if (apOn && now - lastApCheck > 500) {
+    lastApCheck = now;
+    uint8_t c = WiFi.softAPgetStationNum();
+    if (c != apClients) { apClients = c; markState(); }
+  }
+
+  // Mật khẩu mới kết nối thành công -> lưu lại
+  if (tryState == TRY_RUN && up && WiFi.SSID() == trySsid) {
+    tryState = TRY_OK;
+    wSsid = trySsid;
+    wPass = tryPass;
+    store.putStr("ssid", wSsid);
+    store.putStr("pass", wPass);
+    Serial.printf("[WIFI] Da LUU WiFi \"%s\" - mat dien van nho, chi xoa khi bam Quen WiFi\n", wSsid.c_str());
+    tryMsg = WiFi.localIP().toString();
+    if (apOn) apStopAt = now + AP_KEEP_MS;
+    markState();
+  }
+
+  if (up && !staWasUp) {
+    staWasUp = true;
+    bootConnecting = false;
+    if (apOn) apStopAt = now + AP_KEEP_MS;
+    onStaUp();
+  } else if (!up && staWasUp) {
+    staWasUp = false;
+    lastStaRetry = now;
+    Serial.println("[WIFI] Mat ket noi");
+    ledWake();
+    markState();
+  }
+
+  // Khởi động có WiFi đã lưu: chờ modem (mất điện cả nhà thì modem lên chậm) rồi mới phát WiFi cài đặt
+  if (bootConnecting && !up && now - connectStart > STA_WAIT_SAVED_MS) {
+    bootConnecting = false;
+    lastStaRetry = now;
+    Serial.printf("[WIFI] Chua vao duoc \"%s\" -> phat WiFi cai dat, van tu thu lai moi 30 giay (WiFi da luu KHONG bi xoa)\n", wSsid.c_str());
+    startAP(0);
+  }
+
+  if (tryState == TRY_RUN && now - tryStart > STA_TIMEOUT_MS) {
+    tryState = TRY_FAIL;
+    wl_status_t s = WiFi.status();
+    tryMsg = (s == WL_NO_SSID_AVAIL) ? "Không tìm thấy WiFi này" : "Sai mật khẩu hoặc WiFi không phản hồi";
+    WiFi.disconnect(false);
+    staPaused = true;
+    if (wSsid.length()) beginSta();
+    markState();
+  }
+
+  if (!up && !apOn && !bootConnecting && tryState != TRY_RUN && now - lastStaRetry > STA_WAIT_SAVED_MS) startAP(0);
+
+  if (apOn && !up && tryState != TRY_RUN) {
+    if (apClients > 0) {
+      if (!staPaused) { WiFi.disconnect(false); staPaused = true; }
+    } else if (wSsid.length() && now - lastStaRetry > STA_RETRY_MS) {
+      lastStaRetry = now;
+      WiFi.disconnect(false);
+      beginSta();
+    }
+  }
+
+  if (apOn && up && apStopAt && (int32_t)(now - apStopAt) >= 0 && tryState != TRY_RUN) stopAP();
+  if (apOn && !up && apStopAt) apStopAt = 0;
+}
+
+// ======================= JSON =======================
+String rgbJson() {
+  String s = "{\"mode\":\"";
+  s += rgbMode == RGB_TEST ? "test" : (rgbMode == RGB_RAINBOW ? "rainbow" : "status");
+  s += "\",\"st\":\""; s += rgbState;
+  s += "\",\"pat\":\""; s += rgbPat;
+  s += "\",\"kind\":\""; s += board->led == LED_WS2812 ? "ws2812" : (board->led == LED_SINGLE ? "single" : "none");
+  s += "\",\"pin\":"; s += (int)board->ledPin;
+  s += ",\"r\":"; s += logR; s += ",\"g\":"; s += logG; s += ",\"b\":"; s += logB;
+  s += ",\"tr\":"; s += tR; s += ",\"tg\":"; s += tG; s += ",\"tb\":"; s += tB; s += ",\"tbr\":"; s += tBr;
+  uint32_t now = millis();
+  long standby = (staUp() && rgbMode == RGB_STATUS && now - ledWakeAt < STANDBY_MS) ? (long)((STANDBY_MS - (now - ledWakeAt)) / 1000) : -1;
+  uint32_t el = now - testStart;
+  long testLeft = rgbMode != RGB_STATUS ? (long)((el >= TEST_TIMEOUT_MS ? 0UL : TEST_TIMEOUT_MS - el) / 1000UL) : -1;
+  s += ",\"standby\":"; s += standby;
+  s += ",\"testLeft\":"; s += testLeft;
+  s += ",\"lv\":"; s += ledLevel;
+  s += "}";
+  return s;
+}
+
+String statusJson() {
+  String s;
+  s.reserve(1600);
+  struct tm ti;
+  bool tok = timeOk(ti);
+  char tbuf[24] = "";
+  if (tok) strftime(tbuf, sizeof(tbuf), "%H:%M:%S", &ti);
+  s += "{\"ok\":true,\"t\":\""; s += tbuf;
+  s += "\",\"tok\":"; s += tok ? 1 : 0;
+  if (tok) { s += ",\"wday\":"; s += ti.tm_wday; }
+  s += ",\"up\":"; s += (unsigned long)(millis() / 1000);
+  s += ",\"heap\":"; s += (unsigned long)ESP.getFreeHeap();
+  s += ",\"chip\":\"" HTP_CHIP "\",\"board\":\""; s += board->id; s += "\"";
+
+  bool up = staUp();
+  s += ",\"wifi\":{\"sta\":"; s += up ? 1 : 0;
+  s += ",\"ssid\":\""; s += jsonEsc(up ? WiFi.SSID() : wSsid);
+  s += "\",\"ip\":\""; s += up ? WiFi.localIP().toString() : String("");
+  s += "\",\"rssi\":"; s += up ? (long)WiFi.RSSI() : 0L;
+  s += ",\"saved\":"; s += wSsid.length() ? 1 : 0;
+  s += ",\"ap\":"; s += apOn ? 1 : 0;
+  s += ",\"apSsid\":\""; s += jsonEsc(apSsid());
+  s += "\",\"apIp\":\""; s += apOn ? WiFi.softAPIP().toString() : String("");
+  s += "\",\"apClients\":"; s += apClients;
+  s += ",\"apPw\":"; s += apPassOk() ? 1 : 0;
+  s += ",\"try\":\"";
+  s += tryState == TRY_RUN ? "run" : tryState == TRY_OK ? "ok" : tryState == TRY_FAIL ? "fail" : "idle";
+  s += "\",\"trySsid\":\""; s += jsonEsc(trySsid);
+  s += "\",\"tryMsg\":\""; s += jsonEsc(tryMsg);
+  s += "\",\"host\":\""; s += hostName; s += ".local\"}";
+
+  s += ",\"mqtt\":{\"en\":"; s += mqEn ? 1 : 0; s += ",\"conn\":"; s += mqtt.connected() ? 1 : 0; s += "}";
+  s += ",\"rgb\":"; s += rgbJson();
+
+  s += ",\"pins\":[";
+  uint32_t now = millis();
+  for (uint8_t i = 0; i < nPins; i++) {
+    if (i) s += ',';
+    s += "{\"g\":"; s += pins[i].gpio;
+    s += ",\"on\":"; s += pins[i].on ? 1 : 0;
+    long left = pins[i].tmrDur ? (long)((pins[i].tmrDur - (now - pins[i].tmrStart)) / 1000) : 0;
+    s += ",\"tm\":"; s += left;
+    s += ",\"ta\":"; s += pins[i].tmrAct ? 1 : 0;
+    s += "}";
+  }
+  s += "]}";
+  return s;
+}
+
+String configJsonL(bool local) {
+  String s;
+  s.reserve(3200);
+  s += "{\"ok\":true,\"name\":\""; s += jsonEsc(devName);
+  s += "\",\"fw\":\"" FW_VERSION "\",\"key\":\""; s += devKey;
+  s += "\",\"restore\":"; s += restoreStates ? 1 : 0;
+  s += ",\"wake\":\""; s += jsonEsc(wakeWords);
+  s += "\",\"ledlv\":"; s += ledLevel;
+  s += ",\"rgbPin\":"; s += (int)board->ledPin;
+  s += ",\"appurl\":\""; s += jsonEsc(appUrl);
+  s += "\",\"wsurl\":\""; s += jsonEsc(wssUrl);
+  s += "\",\"defpw\":"; s += devPass == DEFAULT_PASSWORD_HINT ? 1 : 0;
+  s += ",\"lowtx\":"; s += lowTx ? 1 : 0;
+  s += ",\"apikey\":\""; if (local) s += apiKey;
+  s += "\",\"boardName\":\""; s += jsonEsc(board->name);
+  s += "\",\"host\":\""; s += hostName;
+  s += ".local\",\"chip\":\"" HTP_CHIP "\",\"board\":\""; s += board->id;
+  s += "\",\"chipInfo\":"; s += chipInfoJson();
+  s += ",\"boards\":[";
+  for (size_t i = 0; i < BOARD_COUNT; i++) {
+    if (i) s += ',';
+    s += "{\"id\":\""; s += BOARDS[i].id;
+    s += "\",\"name\":\""; s += jsonEsc(BOARDS[i].name);
+    s += "\",\"n\":"; s += BOARDS[i].nPins;
+    s += ",\"note\":\""; s += jsonEsc(BOARDS[i].note);
+    s += "\"}";
+  }
+  s += "],\"mqtt\":{\"en\":"; s += mqEn ? 1 : 0;
+  s += ",\"host\":\""; s += jsonEsc(mqHost);
+  s += "\",\"port\":"; s += mqPort;
+  s += ",\"user\":\""; s += jsonEsc(mqUser);
+  s += "\",\"hasPass\":"; s += mqPass.length() ? 1 : 0;
+  s += ",\"tls\":"; s += mqTls ? 1 : 0;
+  s += "},\"pins\":[";
+  for (uint8_t i = 0; i < nPins; i++) {
+    if (i) s += ',';
+    s += "{\"g\":"; s += pins[i].gpio;
+    s += ",\"l\":\""; s += pinLabel(pins[i].gpio);
+    s += "\",\"n\":\""; s += jsonEsc(pins[i].name);
+    s += "\",\"v\":\""; s += jsonEsc(pins[i].voice);
+    s += "\",\"h\":"; s += pins[i].hidden ? 1 : 0;
+    s += "}";
+  }
+  s += "]}";
+  return s;
+}
+
+String schedJson() {
+  String s = "{\"ok\":true,\"max\":";
+  s += MAX_SCHED;
+  s += ",\"list\":[";
+  for (uint8_t i = 0; i < nSch; i++) {
+    if (i) s += ',';
+    s += "{\"id\":"; s += i;
+    s += ",\"en\":"; s += sch[i].en;
+    s += ",\"g\":"; s += sch[i].gpio;
+    s += ",\"v\":"; s += sch[i].act;
+    s += ",\"hh\":"; s += sch[i].hh;
+    s += ",\"mm\":"; s += sch[i].mm;
+    s += ",\"d\":"; s += sch[i].days;
+    s += "}";
+  }
+  s += "]}";
+  return s;
+}
+
+String errJson(const char* code, const String& msg) {
+  String s = "{\"ok\":false,\"err\":\"";
+  s += code;
+  s += "\",\"msg\":\"";
+  s += jsonEsc(msg);
+  s += "\"}";
+  return s;
+}
+
+// ======================= GIỌNG NÓI =======================
+String sayCmd(const String& text, bool requireWake) {
+  std::vector<vm::Target> t;
+  t.reserve(nPins);
+  for (uint8_t i = 0; i < nPins; i++)
+    t.push_back({pins[i].hidden ? -1 : pins[i].gpio, pins[i].hidden ? std::string() : std::string(pins[i].name.c_str()),
+                 pins[i].hidden ? std::string() : std::string(pins[i].voice.c_str()), pins[i].hidden});
+  vm::Result r = vm::parse(std::string(text.c_str()), t, std::string(wakeWords.c_str()), requireWake);
+
+  String heard = jsonEsc(String(r.heard.c_str()));
+  if (r.err != vm::OK || r.idx.empty()) {
+    const char* code = "nodevice";
+    String msg = "Không tìm thấy thiết bị khớp câu lệnh";
+    if (r.err == vm::E_NOWAKE) { code = "nowake"; msg = "Chưa nghe thấy từ đánh thức"; }
+    else if (r.err == vm::E_NOACTION) { code = "noaction"; msg = "Hãy nói \"bật …\" hoặc \"tắt …\""; }
+    else if (r.err == vm::E_EMPTY) { code = "empty"; msg = "Không nghe rõ"; }
+    String s = errJson(code, msg);
+    s.remove(s.length() - 1);
+    s += ",\"heard\":\""; s += heard; s += "\"}";
+    return s;
+  }
+
+  bool on = r.action == 1;
+  String names, list;
+  for (size_t k = 0; k < r.idx.size(); k++) {
+    uint8_t i = (uint8_t)r.idx[k];
+    setPin(i, on);
+    if (k) list += ',';
+    list += pins[i].gpio;
+    if (k < 3) { if (k) names += ", "; names += pins[i].name; }
+  }
+  if (r.idx.size() > 3) { names += " và "; names += (int)(r.idx.size() - 3); names += " thiết bị khác"; }
+  String msg = on ? "Đã bật " : "Đã tắt ";
+  msg += r.all ? String("tất cả (") + (int)r.idx.size() + " thiết bị)" : names;
+  Serial.printf("[GIONG NOI] '%s' -> %s\n", r.heard.c_str(), msg.c_str());
+
+  String s = "{\"ok\":true,\"v\":";
+  s += on ? 1 : 0;
+  s += ",\"all\":"; s += r.all ? 1 : 0;
+  s += ",\"pins\":["; s += list;
+  s += "],\"msg\":\""; s += jsonEsc(msg);
+  s += "\",\"heard\":\""; s += heard;
+  s += "\"}";
+  return s;
+}
+
+// ======================= XỬ LÝ LỆNH (HTTP + MQTT) =======================
+String handleCmd(const Args& a, bool local) {
+  String act = a.get("a", "status");
+
+  if (act == "hello") return helloJson();
+  if (act == "status") return statusJson();
+  if (act == "config") return configJsonL(local);
+
+  if (act == "passwd") {
+    String np = secretField(a, "new", a.get("n"));
+    if (np.length() < 8 || np.length() > 64) return errJson("bad", "Mật khẩu mới phải từ 8 đến 64 ký tự");
+    pwPending = np;
+    pwApplyAt = millis() + 600;  // trả lời xong mới đổi khoá
+    return "{\"ok\":true}";
+  }
+
+  if (act == "set") {
+    int i = idxOfGpio(a.getInt("gpio", -1));
+    if (i < 0) return errJson("gpio", "Chân không hợp lệ");
+    String v = a.get("v");
+    bool on = (v == "t") ? !pins[i].on : (v == "1" || v == "on");
+    setPin(i, on);
+    return statusJson();
+  }
+
+  if (act == "all") {
+    bool on = a.get("v") == "1" || a.get("v") == "on";
+    for (uint8_t i = 0; i < nPins; i++) if (!pins[i].hidden) setPin(i, on);
+    return statusJson();
+  }
+
+  if (act == "timer") {
+    int i = idxOfGpio(a.getInt("gpio", -1));
+    if (i < 0) return errJson("gpio", "Chân không hợp lệ");
+    long sec = a.has("sec") ? a.getInt("sec") : a.getInt("min") * 60;
+    if (sec <= 0) pins[i].tmrDur = 0;
+    else {
+      if (sec > 7L * 24 * 3600) sec = 7L * 24 * 3600;
+      pins[i].tmrStart = millis();
+      pins[i].tmrDur = (uint32_t)sec * 1000UL;
+      pins[i].tmrAct = a.get("v") == "1";
+    }
+    markState();
+    return statusJson();
+  }
+
+  if (act == "say") return sayCmd(a.get("text"), a.get("w") == "1");
+
+  if (act == "pincfg") {
+    int i = idxOfGpio(a.getInt("gpio", -1));
+    if (i < 0) return errJson("gpio", "Chân không hợp lệ");
+    if (a.has("hidden")) {
+      bool h = a.get("hidden") == "1";
+      if (h && !pins[i].hidden) {  // XOÁ thiết bị: tắt chân, xoá tên, câu lệnh, hẹn giờ, lịch của chân này
+        setPin(i, false);
+        pins[i].tmrDur = 0;
+        pins[i].name = String("GPIO ") + pins[i].gpio;
+        pins[i].voice = "";
+        uint8_t k = 0;
+        for (uint8_t x = 0; x < nSch; x++) if (sch[x].gpio != pins[i].gpio) sch[k++] = sch[x];
+        if (k != nSch) { nSch = k; saveSched(); }
+      }
+      pins[i].hidden = h;
+    }
+    if (a.has("name")) {
+      String n = clipUtf8(a.get("name"), 48);
+      pins[i].name = n.length() ? n : String("GPIO ") + pins[i].gpio;
+    }
+    if (a.has("voice")) pins[i].voice = clipUtf8(a.get("voice"), 160);
+    savePinCfg(i);
+    markState();
+    return configJsonL(local);
+  }
+
+  if (act == "sched_list") return schedJson();
+
+  if (act == "sched_add") {
+    long g = a.getInt("gpio", -1), hh = a.getInt("hh", -1), mm = a.getInt("mm", -1), d = a.getInt("d", 127);
+    if (idxOfGpio(g) < 0 || hh < 0 || hh > 23 || mm < 0 || mm > 59 || d <= 0 || d > 127)
+      return errJson("bad", "Dữ liệu lịch không hợp lệ");
+    long id = a.getInt("id", -1);
+    Sched x = {1, (uint8_t)g, (uint8_t)(a.get("v") == "1" ? 1 : 0), (uint8_t)hh, (uint8_t)mm, (uint8_t)d};
+    if (id >= 0 && id < nSch) sch[id] = x;
+    else {
+      if (nSch >= MAX_SCHED) return errJson("full", "Đã đủ số lịch tối đa");
+      sch[nSch++] = x;
+    }
+    saveSched();
+    lastSchedKey = -1;
+    return schedJson();
+  }
+
+  if (act == "sched_del" || act == "sched_en") {
+    long id = a.getInt("id", -1);
+    if (id < 0 || id >= nSch) return errJson("bad", "Không tìm thấy lịch");
+    if (act == "sched_del") {
+      for (long k = id; k < nSch - 1; k++) sch[k] = sch[k + 1];
+      nSch--;
+    } else sch[id].en = a.get("en") == "1" ? 1 : 0;
+    saveSched();
+    return schedJson();
+  }
+
+  if (act == "rgb") {
+    String m = a.get("mode", "status");
+    if (a.has("br")) tBr = constrain(a.getInt("br"), 1, 255);
+    if (m == "test") {
+      tR = constrain(a.getInt("r"), 0, 255);
+      tG = constrain(a.getInt("g"), 0, 255);
+      tB = constrain(a.getInt("b"), 0, 255);
+      rgbMode = RGB_TEST;
+      testStart = millis();
+    } else if (m == "rainbow") {
+      rgbMode = RGB_RAINBOW;
+      testStart = millis();
+    } else {
+      rgbMode = RGB_STATUS;
+      ledWake();
+    }
+    lastLed = 0;
+    ledTask();
+    return String("{\"ok\":true,\"rgb\":") + rgbJson() + "}";
+  }
+
+  if (act == "settings") {
+    if (a.has("name")) { devName = clipUtf8(a.get("name"), 40); if (!devName.length()) devName = "htp.phuc"; store.putStr("name", devName); }
+    if (a.has("restore")) { restoreStates = a.get("restore") == "1"; putNum("restore", restoreStates ? 1 : 0); }
+    if (a.has("wake")) { wakeWords = clipUtf8(a.get("wake"), 80); store.putStr("wake", wakeWords); }
+    if (a.has("ledlv")) { ledLevel = constrain(a.getInt("ledlv"), 1, 60); putNum("ledlv", ledLevel); ledWake(); }
+    if (a.has("appurl")) { appUrl = clipUtf8(a.get("appurl"), 120); store.putStr("appurl", appUrl); }
+    if (a.has("wsurl")) { wssUrl = clipUtf8(a.get("wsurl"), 120); store.putStr("wsurl", wssUrl); }
+    if (a.has("lowtx")) { lowTx = a.get("lowtx") == "1"; store.putStr("lowtx", lowTx ? "1" : "0"); applyTxPower(); }
+    markState();
+    return configJsonL(local);
+  }
+
+  // ----- Các lệnh dưới đây chỉ dùng trong mạng nội bộ (web trên mạch) -----
+  if (!local) return errJson("local_only", "Lệnh này chỉ dùng được trên web của mạch");
+
+  if (act == "board") {
+    const BoardProfile* b = findBoard(a.get("id"));
+    if (!b) return errJson("bad", "Loại mạch không hợp lệ cho chip " HTP_CHIP);
+    store.putStr("board", b->id);
+    rebootAt = millis() + 1200;
+    return "{\"ok\":true,\"reboot\":1}";
+  }
+
+  if (act == "mqtt") {
+    if (a.has("en")) mqEn = a.get("en") == "1";
+    if (a.has("host")) mqHost = clipUtf8(a.get("host"), 80);
+    if (a.has("port")) mqPort = constrain(a.getInt("port"), 1, 65535);
+    if (a.has("user")) mqUser = clipUtf8(a.get("user"), 64);
+    if (a.has("pass") || a.has("pass_x")) mqPass = clipUtf8(secretField(a, "pass", a.get("n")), 64);
+    if (a.has("tls")) mqTls = a.get("tls") == "1";
+    putNum("mq_en", mqEn ? 1 : 0);
+    store.putStr("mq_host", mqHost);
+    putNum("mq_port", mqPort);
+    store.putStr("mq_user", mqUser);
+    store.putStr("mq_pass", mqPass);
+    putNum("mq_tls", mqTls ? 1 : 0);
+    mqtt.disconnect();
+    lastMqttTry = 0;
+    return configJsonL(local);
+  }
+
+  if (act == "newapikey") {
+    apiKey = randKey(12);
+    store.putStr("apikey", apiKey);
+    return configJsonL(local);
+  }
+
+  if (act == "newkey") {
+    devKey = randKey(10);
+    store.putStr("key", devKey);
+    mqtt.disconnect();
+    lastMqttTry = 0;
+    return configJsonL(local);
+  }
+
+  if (act == "wifi_scan") {
+    if (!staUp() && !staPaused) { WiFi.disconnect(false); staPaused = true; }
+    int n = WiFi.scanNetworks();
+    String s = "{\"ok\":true,\"list\":[";
+    int cnt = 0;
+    for (int i = 0; i < n && cnt < 30; i++) {
+      String ss = WiFi.SSID(i);
+      if (!ss.length()) continue;
+      if (cnt++) s += ',';
+      s += "{\"ssid\":\""; s += jsonEsc(ss);
+      s += "\",\"rssi\":"; s += (long)WiFi.RSSI(i);
+      s += ",\"lock\":"; s += WiFi.encryptionType(i) == HTP_AUTH_OPEN ? 0 : 1;
+      s += ",\"ch\":"; s += (long)WiFi.channel(i);
+      s += "}";
+    }
+    s += "]}";
+    WiFi.scanDelete();
+    return s;
+  }
+
+  if (act == "wifi_save") {
+    String ss = a.get("ssid");
+    if (!ss.length()) return errJson("bad", "Chưa chọn WiFi");
+    startTry(ss, secretField(a, "pass", a.get("n")));
+    return "{\"ok\":true}";
+  }
+
+  if (act == "wifi_forget") {
+    wSsid = ""; wPass = "";
+    store.remove("ssid"); store.remove("pass");
+    WiFi.disconnect(false);
+    startAP(0);
+    return statusJson();
+  }
+
+  if (act == "portal") { startAP(PORTAL_MANUAL_MS); return statusJson(); }
+
+  if (act == "reboot") { rebootAt = millis() + 800; return "{\"ok\":true}"; }
+
+  return errJson("unknown", "Lệnh không hợp lệ");
+}
+
+// ======================= WEB SERVER =======================
+bool isIp(const String& h) {
+  for (size_t i = 0; i < h.length(); i++) {
+    char c = h[i];
+    if (c != '.' && c != ':' && (c < '0' || c > '9')) return false;
+  }
+  return h.length() > 0;
+}
+
+void handleRoot() {
+  server.sendHeader("Cache-Control", "no-cache");
+  server.sendHeader("Content-Encoding", "gzip");
+  server.send_P(200, "text/html; charset=utf-8", (PGM_P)INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
+}
+
+void handleApi() {
+  Args a;
+  String err;
+  if (server.hasArg("plain")) {
+    err = authSigned(server.arg("plain"), a, gHttp);         // app/web: lệnh có chữ ký
+  } else {
+    for (int i = 0; i < server.args(); i++) a.add(server.argName(i), server.arg(i));
+    err = authApiKey(a, gHttp);                                  // Siri/tự động hoá: khoá API
+  }
+  String r = err.length() ? err : handleCmd(a, true);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json; charset=utf-8", r);
+}
+
+void handleNotFound() {
+  // Captive portal: mọi địa chỉ lạ đều chuyển về trang cài đặt
+  String host = server.hostHeader();
+  int colon = host.indexOf(':');
+  if (colon > 0) host = host.substring(0, colon);
+  if (apOn && !isIp(host) && host != hostName + ".local") {
+    server.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/", true);
+    server.send(302, "text/plain", "");
+    return;
+  }
+  server.send(404, "text/plain", "Not found");
+}
+
+void setupWeb() {
+  server.on("/", HTTP_GET, handleRoot);
+  server.on("/api", HTTP_ANY, handleApi);
+  server.on("/favicon.ico", HTTP_GET, []() { server.send(204); });
+  server.on("/manifest.webmanifest", HTTP_GET, []() {
+    server.send(200, "application/manifest+json",
+                "{\"name\":\"htp.phuc\",\"short_name\":\"htp.phuc\",\"start_url\":\"/\",\"display\":\"standalone\","
+                "\"background_color\":\"#0a0f1c\",\"theme_color\":\"#0a0f1c\"}");
+  });
+  server.onNotFound(handleNotFound);
+  server.begin();
+}
+
+// ======================= MQTT =======================
+void onMqtt(char* topic, byte* payload, unsigned int len) {
+  (void)topic;
+  String body;
+  body.reserve(len + 1);
+  for (unsigned int i = 0; i < len; i++) body += (char)payload[i];
+  Args a;
+  String err = authSigned(body, a, gMqtt);
+  String id = a.get("id");
+  String resp = err.length() ? err : handleCmd(a, false);
+  if (id.length()) resp = String("{\"id\":\"") + jsonEsc(id) + "\"," + resp.substring(1);
+  resp = hmacHex(resp) + "|" + resp;  // ký trả lời: app biết chắc là mạch thật trả lời
+  String t = topicBase() + "/resp";
+  mqtt.publish(t.c_str(), (const uint8_t*)resp.c_str(), resp.length(), false);
+}
+
+void mqttTask() {
+  if (!mqEn || !staUp() || !mqHost.length()) {
+    if (mqtt.connected()) mqtt.disconnect();
+    return;
+  }
+  uint32_t now = millis();
+  if (!mqtt.connected()) {
+    if (lastMqttTry && now - lastMqttTry < 15000) return;
+    lastMqttTry = now ? now : 1;
+    if (mqTls) netTls.setInsecure();
+    mqtt.setClient(mqTls ? (Client&)netTls : (Client&)netPlain);
+    mqtt.setServer(mqHost.c_str(), mqPort);
+    String cid = String("htpphuc-") + devKey + "-" + String((uint32_t)(HTP_RANDOM() & 0xFFFF), HEX);
+    String willT = topicBase() + "/online";
+    bool ok = mqtt.connect(cid.c_str(),
+                           mqUser.length() ? mqUser.c_str() : nullptr,
+                           mqUser.length() ? mqPass.c_str() : nullptr,
+                           willT.c_str(), 0, true, "0");
+    if (ok) {
+      mqtt.subscribe((topicBase() + "/cmd").c_str());
+      mqtt.publish(willT.c_str(), "1", true);
+      Serial.printf("[MQTT] Da ket noi %s:%u, topic: %s/#\n", mqHost.c_str(), (unsigned)mqPort, topicBase().c_str());
+      markState();
+    } else {
+      Serial.printf("[MQTT] Ket noi loi (%d), thu lai sau 15s\n", mqtt.state());
+    }
+    return;
+  }
+  mqtt.loop();
+  if (now - lastStatePub > 60000) statePending = true;
+  if (statePending && now - lastStatePub > 250) {
+    String s = statusJson();
+    s = hmacHex(s) + "|" + s;
+    String t = topicBase() + "/state";
+    mqtt.publish(t.c_str(), (const uint8_t*)s.c_str(), s.length(), true);
+    statePending = false;
+    lastStatePub = now;
+  }
+}
+
+// ======================= NÚT BOOT / FLASH =======================
+void buttonTask() {
+  if (board->bootPin < 0) return;
+  bool s = digitalRead(board->bootPin);
+  uint32_t now = millis();
+  if (!s && btnPrev) { btnDownAt = now; btnLongDone = false; btnResetDone = false; }
+  if (!s && !btnResetDone && now - btnDownAt > 15000) {
+    btnResetDone = true;
+    store.remove("pw");
+    applyPassword(DEVICE_PASSWORD);
+    Serial.println("[NUT] Giu 15s -> mat khau ve lai mat khau trong code");
+    for (int k = 0; k < 6; k++) { ledOut(k % 2 ? 0 : 40, 0, k % 2 ? 0 : 40); delay(120); }
+    outR = outG = outB = 1;
+  }
+  if (!s && !btnLongDone && now - btnDownAt > 5000) {
+    btnLongDone = true;
+    Serial.println("[NUT] Giu 5s -> mo che do cai WiFi");
+    startAP(staUp() ? PORTAL_MANUAL_MS : 0);
+  }
+  if (s && !btnPrev && !btnLongDone && now - btnDownAt > 40) {
+    rgbMode = RGB_STATUS;
+    ledWake();
+  }
+  btnPrev = s;
+}
+
+// ======================= SETUP / LOOP =======================
+void loadSettings() {
+  store.begin();
+  devName = store.getStr("name", "htp.phuc");
+  devKey = store.getStr("key", "");
+  if (devKey.length() < 6) { devKey = randKey(10); store.putStr("key", devKey); }
+  restoreStates = getNum("restore", 1) == 1;
+  wakeWords = store.getStr("wake", "hey, hây, hê");
+  ledLevel = constrain(getNum("ledlv", 10), 1, 60);
+  appUrl = store.getStr("appurl", APP_URL);
+  wssUrl = store.getStr("wsurl", MQTT_WSS);
+  wSsid = store.getStr("ssid", "");
+  wPass = store.getStr("pass", "");
+  mqEn = getNum("mq_en", 1) == 1;
+  mqHost = store.getStr("mq_host", MQTT_HOST);
+  mqPort = (uint16_t)getNum("mq_port", MQTT_PORT);
+  mqUser = store.getStr("mq_user", MQTT_USER);
+  mqPass = store.getStr("mq_pass", MQTT_PASS);
+  mqTls = getNum("mq_tls", MQTT_TLS ? 1 : 0) == 1;
+
+  // Mật khẩu: nạp code với mật khẩu khác -> bỏ mật khẩu đã đổi trên web
+  String base = sha16(DEVICE_PASSWORD);
+  if (store.getStr("pwbase", "") != base) { store.remove("pw"); store.putStr("pwbase", base); }
+  applyPassword(store.getStr("pw", DEVICE_PASSWORD));
+  apiKey = store.getStr("apikey", "");
+  if (apiKey.length() < 8) { apiKey = randKey(12); store.putStr("apikey", apiKey); }
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(200);
+  Serial.println("\n===== htp.phuc Smart Switch v" FW_VERSION " – " HTP_CHIP " =====");
+
+  loadSettings();
+  chooseBoard();
+  initPins();
+  loadSched();
+  if (board->bootPin >= 0) pinMode(board->bootPin, INPUT_PULLUP);
+#if defined(ESP8266)
+  analogWriteRange(255);
+#endif
+#if defined(ESP32)
+  if (esp_reset_reason() == ESP_RST_BROWNOUT) {
+    store.putStr("lowtx", "1");
+    Serial.println("[NGUON] Lan truoc bi SUT NGUON -> tu giam cong suat WiFi. Nen doi cap/nguon 5V tot hon!");
+  }
+#endif
+  lowTx = store.getStr("lowtx", "0") == "1";
+  if (board->led == LED_SINGLE) pinMode(board->ledPin, OUTPUT);
+  ledOut(ledLevel, 0, 0);  // đỏ / sáng: chưa kết nối
+  outR = ledLevel; outG = 0; outB = 0;
+
+  WiFi.persistent(false);
+  hostName = String(HOST_PREFIX) + macSuffix(false);
+#if defined(ESP8266)
+  WiFi.mode(WIFI_STA);
+  WiFi.hostname(hostName.c_str());
+#else
+  WiFi.setHostname(hostName.c_str());
+  WiFi.mode(WIFI_STA);
+#endif
+  WiFi.setAutoReconnect(true);
+  applyTxPower();
+  if (wSsid.length()) {
+    beginSta();
+    bootConnecting = true;
+    connectStart = millis();
+    Serial.printf("[WIFI] WiFi da luu: \"%s\" -> dang ket noi (cho modem toi da 3 phut)...\n", wSsid.c_str());
+  } else {
+    startAP(0);
+  }
+  // Đồng bộ giờ Internet: gọi SAU khi vào WiFi nhà (xem onStaUp) – gọi sớm làm core 3.x báo lỗi lwIP
+
+  mqtt.setBufferSize(HTP_MQTT_BUF);
+  mqtt.setKeepAlive(30);
+  mqtt.setSocketTimeout(5);
+  mqtt.setCallback(onMqtt);
+
+  setupWeb();
+  Serial.printf("Loai mach: %s | So chan: %u | Ma thiet bi (app): %s\n", board->name, (unsigned)nPins, devKey.c_str());
+  if (devPass == DEFAULT_PASSWORD_HINT) Serial.println("[CANH BAO] Dang dung mat khau mac dinh htp12345 - hay doi trong config.h hoac tren web!");
+}
+
+void loop() {
+  if (apOn) dns.processNextRequest();
+  server.handleClient();
+#if defined(ESP8266)
+  if (mdnsOn) MDNS.update();
+#endif
+  netTask();
+  mqttTask();
+  timersTask();
+  schedTask();
+  ledTask();
+  buttonTask();
+  if (saveAt && (int32_t)(millis() - saveAt) >= 0) { saveAt = 0; saveStates(); }
+  if (rebootAt && (int32_t)(millis() - rebootAt) >= 0) ESP.restart();
+  if (pwApplyAt && (int32_t)(millis() - pwApplyAt) >= 0) {
+    pwApplyAt = 0;
+    store.putStr("pw", pwPending);
+    applyPassword(pwPending);
+    pwPending = "";
+    Serial.println("[BAO MAT] Da doi mat khau thiet bi");
+    markState();
+  }
+  delay(2);
+}
