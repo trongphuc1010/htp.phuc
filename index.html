@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="htp.phuc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3a6'/%3E%3Cstop offset='1' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 11.5a14.5 14.5 0 0 0-8.6 26.2c1.5 1.1 2.4 2.9 2.4 4.8v1.5h12.4v-1.5c0-1.9.9-3.7 2.4-4.8A14.5 14.5 0 0 0 32 11.5z' fill='none' stroke='%23fff' stroke-width='3.4'/%3E%3Cpath d='M26.5 50h11M28.5 55.5h7' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M34.5 18.5 26 31h6.5l-3 9.5L38 27.5h-6.5z' fill='%23fff'/%3E%3C/svg%3E">
+<title>htp.phuc · Điều khiển thông minh</title>
+<style>
+:root{
+  --bg:#0a0f1c;--bg2:#0e1526;--card:#121a2d;--card2:#18223a;--line:#24304d;--text:#e8eefc;--muted:#8a97b5;
+  --acc:#22d3a6;--acc2:#3b82f6;--on:#ffc857;--red:#ff5d6c;--yellow:#ffc857;--green:#22d3a6;
+  --r:18px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Inter",sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 500px at 50% -200px,#13306055,transparent),var(--bg)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+svg{width:1em;height:1em;flex:none}
+
+/* ---------- Header ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:calc(10px + var(--safe-t)) 16px 10px;background:#0a0f1ccc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff0d}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .logo{width:38px;height:38px;border-radius:11px;box-shadow:0 6px 20px #22d3a633}
+.word{font-weight:800;font-size:20px;letter-spacing:-.3px;line-height:1}
+.word span{color:var(--acc)}
+.sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.conn{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+.conn.ok i{background:var(--green);box-shadow:0 0 8px var(--green)}
+.conn.warn i{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+
+main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + var(--safe-b))}
+.banner{max-width:760px;margin:12px auto 0;padding:0 14px}
+.banner>div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:14px;background:#ffc85714;border:1px solid #ffc85744;color:#ffe2a3;font-size:13.5px}
+.banner button{flex:none}
+
+/* ---------- Cards ---------- */
+.card{background:linear-gradient(180deg,var(--card),#10182a);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 svg{color:var(--acc)}
+.card>p.muted{margin:2px 0 12px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>.grow{flex:1;min-width:140px}
+.sp{height:10px}
+label.lbl{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 5px}
+input[type=text],input[type=password],input[type=number],input[type=time],input[type=url],select{
+  width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none;min-height:44px}
+input:focus,select:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #3b82f633}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:600;font-size:14px;transition:transform .08s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#041019}
+.btn.danger{color:#ffb3ba;border-color:#ff5d6c55;background:#ff5d6c14}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.note{font-size:12.5px;color:var(--muted);background:var(--bg2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}
+.note b{color:var(--text)}
+.note code,.mono-box{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#bfe9ff;word-break:break-all}
+
+/* switch */
+.tg{position:relative;display:inline-block;width:46px;height:28px;flex:none}
+.tg input{opacity:0;width:0;height:0}
+.tg span{position:absolute;inset:0;border-radius:99px;background:#2a3554;transition:.2s}
+.tg span:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#cbd5ef;transition:.2s}
+.tg input:checked+span{background:var(--acc)}
+.tg input:checked+span:before{transform:translateX(18px);background:#fff}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ffffff0a}
+.opt:first-of-type{border-top:0}
+.opt small{display:block;color:var(--muted);font-size:12px}
+
+/* ---------- Control ---------- */
+.ctl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}
+.ctl-head h1{margin:0;font-size:22px;letter-spacing:-.3px}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pin{position:relative;border-radius:var(--r);background:var(--card);border:1px solid var(--line);overflow:hidden;transition:border-color .25s,background .25s}
+.pin.on{background:linear-gradient(160deg,#3a2f12,#1b1a1d 70%);border-color:#ffc85766}
+.pin-main{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%;padding:14px 14px 10px;text-align:left}
+.pin-top{display:flex;align-items:center;justify-content:space-between;width:100%}
+.bulb{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#1f2a45;color:#7d8bb0;font-size:21px;transition:.25s}
+.pin.on .bulb{background:var(--on);color:#3b2a00;box-shadow:0 0 22px #ffc85788}
+.sw{width:38px;height:22px;border-radius:99px;background:#2a3554;position:relative;transition:.2s}
+.sw i{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cbd5ef;transition:.2s}
+.pin.on .sw{background:var(--on)}
+.pin.on .sw i{transform:translateX(16px);background:#fff}
+.pin-txt b{display:block;font-size:14.5px;line-height:1.25;word-break:break-word}
+.pin-txt small{color:var(--muted);font-size:12px}
+.pin.on .pin-txt small{color:#f4d58b}
+.pin-tmr{display:flex;align-items:center;gap:6px;width:100%;padding:8px 14px;border-top:1px solid #ffffff0d;font-size:12.5px;color:var(--muted)}
+.pin-tmr.act{color:#9ff3dc;background:#22d3a612}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.quick .btn{min-height:50px}
+
+/* ---------- Sheet ---------- */
+.sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg{position:absolute;inset:0;background:#000a;animation:fade .2s}
+.sheet-body{position:relative;width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + var(--safe-b));animation:up .22s ease-out;max-height:88vh;overflow:auto}
+.sheet-body h3{margin:0 0 4px;font-size:17px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{padding:8px 13px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;font-weight:600;min-height:38px}
+.chip.on{background:#22d3a622;border-color:var(--acc);color:#aef6e2}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{padding:9px 10px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--muted)}
+.seg button.on{background:var(--card2);color:var(--text);box-shadow:0 1px 0 #ffffff14 inset}
+
+/* ---------- Lists ---------- */
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.item .grow{flex:1;min-width:0}
+.item b{display:block;font-size:14.5px}
+.item small{color:var(--muted);font-size:12.5px}
+.item small b{display:inline;font-size:inherit}
+.time-big{font-size:19px;font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums;min-width:54px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:700}
+.badge.on{background:#ffc85722;color:var(--on)}
+.badge.off{background:#8a97b522;color:#c5cee6}
+.icon-btn{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--muted);font-size:18px;background:#ffffff08}
+.icon-btn:active{background:#ffffff14}
+.empty{padding:14px;text-align:center;color:var(--muted);font-size:13.5px}
+
+/* ---------- Voice ---------- */
+.voice-hero{text-align:center;padding:22px 16px}
+.mic{position:relative;width:110px;height:110px;border-radius:50%;margin:6px auto 14px;display:grid;place-items:center;font-size:44px;color:#041019;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 14px 40px #22d3a640}
+.mic.live:before,.mic.live:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #22d3a688;animation:ring 1.6s infinite}
+.mic.live:after{animation-delay:.8s}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
+.vstate{font-weight:600}
+.heard{min-height:22px;margin-top:8px;color:#bcd0ff;font-style:italic}
+.vres{min-height:22px;margin-top:6px;font-weight:700}
+.vres.ok{color:var(--green)}.vres.bad{color:var(--red)}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;padding:10px 0;border-top:1px solid #ffffff0a}
+.vrow:first-child{border-top:0}
+.vrow .nm{font-size:13.5px;font-weight:700;margin-bottom:5px}
+.vrow .nm small{color:var(--muted);font-weight:500}
+.steps{margin:6px 0 0;padding-left:20px;font-size:13px;color:#c8d3ee}
+.steps li{margin:4px 0}
+
+/* ---------- RGB ---------- */
+.led-card{display:flex;align-items:center;gap:20px}
+.led-wrap{width:118px;height:118px;flex:none;display:grid;place-items:center;border-radius:28px;background:#070b15;border:1px solid var(--line)}
+.led-dot{width:54px;height:54px;border-radius:12px;background:#1a2133;border:2px solid #2a3350;transition:background .35s,box-shadow .35s}
+.led-dot.rainbow{animation:hue 2.4s linear infinite;background:#ff3b3b}
+@keyframes hue{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
+.led-title{font-size:18px;font-weight:800}
+.presets{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.pre{width:44px;height:44px;border-radius:12px;border:2px solid #ffffff22}
+.pre.sel{outline:3px solid #fff;outline-offset:2px}
+.color-row{display:flex;gap:10px;align-items:center}
+input[type=color]{width:56px;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:4px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.legend{display:grid;gap:8px}
+.legend div{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.legend i{width:14px;height:14px;border-radius:4px;flex:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- WiFi ---------- */
+.wifi-now{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.wifi-now .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#22d3a61f;color:var(--acc)}
+.wifi-now.bad .ic{background:#ff5d6c1f;color:var(--red)}
+.wifi-now.mid .ic{background:#ffc8571f;color:var(--yellow)}
+.net{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);text-align:left}
+.net.sel{border-color:var(--acc)}
+.bars{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.bars i{width:4px;background:#3a4668;border-radius:1px}
+.bars i.f{background:var(--acc)}
+.pw{position:relative}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;color:var(--muted);font-size:18px;display:grid;place-items:center}
+.prog{margin-top:12px;padding:12px;border-radius:12px;font-size:13.5px}
+.prog.run{background:#ffc85714;border:1px solid #ffc85744}
+.prog.ok{background:#22d3a614;border:1px solid #22d3a655}
+.prog.fail{background:#ff5d6c14;border:1px solid #ff5d6c55}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pcfg{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #ffffff0a}
+.pcfg:first-child{border-top:0}
+.pcfg .g{font-size:12px;color:var(--muted);font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.kv span:nth-child(odd){color:var(--muted)}
+
+/* ---------- Tabs ---------- */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+  padding:6px 6px calc(6px + var(--safe-b));background:#0b111fe6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid #ffffff12}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--muted);font-size:11.5px;font-weight:600}
+.tabs button svg{font-size:22px}
+.tabs button.on{color:var(--text)}
+.tabs button.on svg{color:var(--acc)}
+@media(min-width:800px){.tabs{max-width:620px;margin:0 auto 14px;border-radius:20px;border:1px solid #ffffff14}}
+
+#toast{position:fixed;left:50%;bottom:calc(88px + var(--safe-b));transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:92%;max-width:460px}
+#toast div{padding:10px 16px;border-radius:12px;background:#1d2945;border:1px solid var(--line);font-size:13.5px;box-shadow:0 10px 30px #0008;animation:up .2s}
+#toast div.err{border-color:#ff5d6c88;color:#ffc2c8}
+#toast div.ok{border-color:#22d3a688}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin:22px 0 6px}
+/* đăng nhập & trang toàn màn hình */
+.login{position:fixed;inset:0;z-index:70;overflow:auto;background:radial-gradient(900px 500px at 50% -120px,#18406f88,transparent),var(--bg);display:flex;justify-content:center;padding:calc(28px + var(--safe-t)) 18px 28px}
+.login-box{width:100%;max-width:400px;text-align:center}
+.login-box .logo{width:84px;height:84px;border-radius:24px;box-shadow:0 16px 40px #22d3a640;margin:18px auto 10px;display:block}
+.login-box .word{font-size:34px}
+.login-box form{text-align:left;margin-top:18px}
+.lg-dev{margin:10px 0 0;color:var(--muted);font-size:13.5px}
+.lg-dev b{color:var(--text);font-size:15px}
+.chk{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:14px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.err{margin-top:12px;padding:10px 12px;border-radius:12px;background:#ff5d6c14;border:1px solid #ff5d6c55;color:#ffc2c8;font-size:13.5px;text-align:left}
+.linkbtn{color:var(--acc);font-weight:600;font-size:14px;padding:10px;text-decoration:underline;text-underline-offset:3px}
+details.adv{margin-top:10px;font-size:13.5px}
+details.adv summary{cursor:pointer;color:var(--muted);padding:6px 0}
+.ov{position:fixed;inset:0;z-index:75;overflow:auto;background:var(--bg)}
+.ov-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;background:#0a0f1ce6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff0d}
+.ov-top b{font-size:17px}
+.ov-body{max-width:760px;margin:0 auto;padding:14px 14px calc(30px + var(--safe-b))}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.bcard{position:relative;text-align:left;padding:13px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);display:flex;gap:11px;align-items:flex-start}
+.bcard.sel{border-color:var(--acc);background:#22d3a612;box-shadow:0 0 0 1px var(--acc) inset}
+.bcard .chipic{width:42px;height:42px;flex:none}
+.bcard b{display:block;font-size:13.5px;line-height:1.3}
+.bcard small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.cbadge{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;margin-bottom:4px;color:#041019}
+.meter{height:6px;border-radius:9px;background:#24304d;margin-top:7px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:9px;transition:width .2s,background .2s}
+pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;line-height:1.5;overflow:auto;max-height:340px;color:#cfe3ff;white-space:pre}
+.warn-note{background:#ffc85714;border:1px solid #ffc85755;color:#ffe2a3;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.blist .item{cursor:pointer}
+.blist .item.sel{border-color:var(--acc);background:#22d3a612}
+.led-dot.single{border-radius:50%;width:46px;height:46px}
+.led-dot.blink-slow{animation:bslow 2s steps(1) infinite}
+.led-dot.blink-fast{animation:bfast .4s steps(1) infinite}
+@keyframes bslow{0%{opacity:1}8%{opacity:.08}}
+@keyframes bfast{0%{opacity:1}50%{opacity:.08}}
+.foot b{color:var(--text)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg)"/><path d="M32 11.5a14.5 14.5 0 0 0-8.6 26.2c1.5 1.1 2.4 2.9 2.4 4.8v1.5h12.4v-1.5c0-1.9.9-3.7 2.4-4.8A14.5 14.5 0 0 0 32 11.5z" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="M26.5 50h11M28.5 55.5h7" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M34.5 18.5 26 31h6.5l-3 9.5L38 27.5h-6.5z" fill="#fff"/></svg>
+    <div><div class="word">htp<span>.</span>phuc</div><div class="sub" id="devName">Điều khiển thông minh</div></div>
+  </div>
+  <div class="conn" id="conn"><i></i><span>Đang kết nối…</span></div>
+</header>
+<div class="banner" id="banner"></div>
+
+<main>
+<!-- ================= ĐIỀU KHIỂN ================= -->
+<section id="tab-ctl" class="tab">
+  <div class="ctl-head"><h1>Thiết bị</h1><span class="muted" id="onCount"></span></div>
+  <div class="quick">
+    <button class="btn" id="allOn"><span data-i="power"></span>Bật hết</button>
+    <button class="btn" id="allOff"><span data-i="power"></span>Tắt hết</button>
+  </div>
+  <div class="pins" id="pins"><div class="empty">Đang tải…</div></div>
+</section>
+
+<!-- ================= HẸN GIỜ ================= -->
+<section id="tab-sch" class="tab hidden">
+  <div class="card">
+    <h2><span data-i="clock"></span>Đếm ngược đang chạy</h2>
+    <p class="muted">Đặt nhanh bằng nút “Hẹn giờ” dưới mỗi thiết bị.</p>
+    <div class="list" id="tmrList"></div>
+  </div>
+  <div class="card">
+    <h2><span data-i="cal"></span>Lịch hằng ngày</h2>
+    <p class="muted" id="clockInfo"></p>
+    <div class="list" id="schList"></div>
+  </div>
+  <div class="card" id="schForm">
+    <h2><span data-i="plus"></span><span id="schFormTitle">Thêm lịch</span></h2>
+    <label class="lbl">Thiết bị</label>
+    <select id="scDev"></select>
+    <div class="grid2">
+      <div><label class="lbl">Hành động</label><div class="seg" id="scAct"><button data-v="1" class="on">Bật</button><button data-v="0">Tắt</button></div></div>
+      <div><label class="lbl">Giờ</label><input type="time" id="scTime" value="18:00"></div>
+    </div>
+    <label class="lbl">Lặp lại</label>
+    <div class="chips" id="scDays"></div>
+    <div class="row"><button class="btn primary grow" id="scSave">Thêm lịch</button><button class="btn hidden" id="scCancel">Huỷ sửa</button></div>
+  </div>
+</section>
+
+<!-- ================= GIỌNG NÓI ================= -->
+<section id="tab-voice" class="tab hidden">
+  <div class="card voice-hero">
+    <button class="mic" id="micBtn" aria-label="Nói lệnh"><span data-i="mic"></span></button>
+    <div class="vstate" id="vState">Nhấn mic rồi nói: “hey bật đèn phòng khách”</div>
+    <div class="heard" id="vHeard"></div>
+    <div class="vres" id="vRes"></div>
+    <div class="note hidden" id="vSupport" style="text-align:left"></div>
+    <div style="text-align:left;margin-top:12px">
+      <div class="opt"><div>Nghe liên tục<small>Luôn nghe khi app đang mở, chỉ làm theo câu bắt đầu bằng từ đánh thức (“hey…”)</small></div><label class="tg"><input type="checkbox" id="vCont"><span></span></label></div>
+      <div class="opt"><div>Tự nghe khi mở app<small>Mở app là nghe ngay, không cần bấm mic</small></div><label class="tg"><input type="checkbox" id="vAuto"><span></span></label></div>
+      <div class="opt"><div>Đọc phản hồi<small>Điện thoại nói “Đã bật …” sau mỗi lệnh</small></div><label class="tg"><input type="checkbox" id="vSpeak"><span></span></label></div>
+    </div>
+    <div class="row" style="margin-top:10px"><input type="text" class="grow" id="vText" placeholder="Gõ thử: hey bật đèn phòng khách"><button class="btn" id="vSend">Gửi</button></div>
+  </div>
+  <div class="card">
+    <h2><span data-i="list"></span>Câu lệnh của từng thiết bị</h2>
+    <p class="muted">Câu nói = <b>[từ đánh thức]</b> + <b>bật/tắt</b> + <b>câu lệnh</b>. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói “tắt tất cả / tắt hết” để tắt mọi thứ.</p>
+    <div id="voiceList"></div>
+    <label class="lbl">Từ đánh thức (cách nhau dấu phẩy)</label>
+    <div class="row"><input type="text" class="grow" id="wakeIn"><button class="btn" id="wakeSave">Lưu</button></div>
+  </div>
+  <div class="card">
+    <h2><span data-i="hand"></span>Rảnh tay – không cần mở app</h2>
+    <p class="muted">Trình duyệt chỉ nghe được khi app đang mở. Muốn nói lúc khoá màn hình thì dùng trợ lý của điện thoại:</p>
+    <b>iPhone – Siri Phím tắt</b>
+    <ol class="steps">
+      <li>Mở app <b>Phím tắt</b> → <b>+</b> → thêm tác vụ <b>Đọc chính tả văn bản</b>, rồi <b>Mã hoá URL</b>.</li>
+      <li>Thêm tác vụ <b>Lấy nội dung của URL</b> với địa chỉ:<br><span class="mono-box" id="siriUrl"></span></li>
+      <li>Thêm <b>Lấy giá trị từ điển</b> (khoá <code>msg</code>) → <b>Đọc văn bản</b>.</li>
+      <li>Đặt tên phím tắt là <b>“Nhà ơi”</b>. Nói: <i>“Hey Siri, nhà ơi”</i> → <i>“bật đèn phòng khách”</i>.</li>
+    </ol>
+    <div class="note">Phím tắt 1 bước: đặt tên phím tắt “Bật đèn phòng khách”, tác vụ duy nhất là <b>Lấy nội dung của URL</b>:<br><span class="mono-box" id="siriUrl2"></span></div>
+    <div class="sp"></div>
+    <b>Android</b>
+    <ol class="steps">
+      <li>Cài app htp.phuc ra màn hình chính, bật <b>Tự nghe khi mở app</b> ở trên.</li>
+      <li>Nói <i>“Hey Google, mở htp.phuc”</i> → app mở và nghe ngay → nói <i>“bật đèn phòng khách”</i>.</li>
+    </ol>
+    <div class="note">Các địa chỉ http ở trên chỉ chạy khi điện thoại đang dùng <b>WiFi nhà</b>.</div>
+  </div>
+</section>
+
+<!-- ================= RGB ================= -->
+<section id="tab-rgb" class="tab hidden">
+  <div class="card led-card">
+    <div class="led-wrap"><div class="led-dot" id="ledDot"></div></div>
+    <div style="min-width:0">
+      <div class="muted" style="font-size:12px;font-weight:700;letter-spacing:.6px" id="ledHead">ĐÈN BÁO TRÊN MẠCH</div>
+      <div class="led-title" id="ledTitle">—</div>
+      <div class="muted" id="ledSub" style="font-size:13px"></div>
+      <div class="mono muted" id="ledVal" style="margin-top:4px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span data-i="sun"></span><span id="rgbTestTitle">Test đèn báo</span></h2>
+    <p class="muted" id="rgbDesc"></p>
+    <div id="rgbNone" class="note hidden">Loại mạch này không có đèn báo trên mạch nên không test được. Có thể chọn lại loại mạch ở <b>Cài đặt → Loại mạch</b>.</div>
+    <div id="rgbCtl">
+    <div id="rgbColorBox"><div class="presets" id="presets"></div>
+    <div class="color-row"><input type="color" id="rgbColor" value="#ff0000"><div class="grow" style="flex:1"><div class="row" style="justify-content:space-between"><span class="muted" style="font-size:12.5px">Độ sáng test</span><span class="mono" id="rgbBrV">40</span></div><input type="range" id="rgbBr" min="1" max="255" value="40"></div></div></div>
+    <div class="sp"></div>
+    <div class="grid2">
+      <button class="btn primary" id="rgbApply">Bật màu này</button>
+      <button class="btn" id="rgbRainbow">Cầu vồng</button>
+      <button class="btn" id="rgbSeq">Test tự động</button>
+      <button class="btn" id="rgbOff">Tắt LED</button>
+    </div>
+    <div class="sp"></div>
+    <button class="btn" id="rgbStatus" style="width:100%">Về đèn trạng thái WiFi</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span data-i="info"></span>Ý nghĩa đèn báo</h2>
+    <div class="legend" style="margin-top:10px" id="ledLegend"></div>
+    <label class="lbl">Độ sáng đèn báo trạng thái (thấp = đỡ tốn điện): <b id="lvV">10</b>/255</label>
+    <div class="row"><input type="range" class="grow" id="lvIn" min="1" max="60" value="10"><button class="btn sm" id="lvSave">Lưu</button></div>
+  </div>
+</section>
+
+<!-- ================= CÀI ĐẶT ================= -->
+<section id="tab-set" class="tab hidden">
+  <div class="card" id="wifiCard">
+    <h2><span data-i="wifi"></span>WiFi</h2>
+    <div class="sp"></div>
+    <div class="wifi-now" id="wifiNow"></div>
+    <div id="wifiForm">
+      <div class="sp"></div>
+      <button class="btn" id="scanBtn" style="width:100%"><span data-i="search"></span>Quét WiFi xung quanh</button>
+      <div class="list" id="scanList" style="margin-top:10px"></div>
+      <label class="lbl">Tên WiFi (SSID)</label>
+      <input type="text" id="wSsid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chọn ở danh sách hoặc gõ tên">
+      <label class="lbl">Mật khẩu WiFi</label>
+      <div class="pw"><input type="password" id="wPass" autocomplete="off" placeholder="Mật khẩu WiFi nhà bạn"><button id="pwEye" aria-label="Hiện mật khẩu"><span data-i="eye"></span></button></div>
+      <div class="sp"></div>
+      <button class="btn primary" id="wSave" style="width:100%">Kết nối</button>
+      <div id="wProg"></div>
+      <div class="sp"></div>
+      <div class="grid2"><button class="btn sm" id="wPortal">Bật lại WiFi cài đặt</button><button class="btn sm danger" id="wForget">Quên WiFi</button></div>
+    </div>
+    <div class="note hidden" id="wifiRemote">Đổi WiFi: giữ nút <b>BOOT</b> trên mạch 5 giây, dùng điện thoại vào WiFi <b id="apName2">htp.phuc-XXXX</b> (mật khẩu = mật khẩu thiết bị) rồi mở <b>http://192.168.4.1</b>.</div>
+  </div>
+
+  <div class="card">
+    <h2><span data-i="chip"></span>Thiết bị (các chân GPIO)</h2>
+    <p class="muted">Mức <b>LOW = BẬT</b> (hợp với module relay kích mức thấp). Tắt “Hiện” để ẩn chân không dùng khỏi màn hình điều khiển.</p>
+    <div id="pinCfgList"></div>
+    <div class="sp"></div>
+    <button class="btn primary" id="pinCfgSave" style="width:100%">Lưu tên &amp; hiển thị</button>
+  </div>
+
+  <div class="card">
+    <h2><span data-i="gear"></span>Hệ thống</h2>
+    <label class="lbl">Tên thiết bị</label>
+    <input type="text" id="sName">
+    <div class="opt" style="margin-top:8px"><div>Nhớ trạng thái khi mất điện<small>Có điện lại thì bật/tắt như trước</small></div><label class="tg"><input type="checkbox" id="sRestore"><span></span></label></div>
+    <button class="btn" id="sSave" style="width:100%">Lưu</button>
+    <div class="sp"></div>
+    <div class="kv" id="sysInfo"></div>
+    <div class="sp"></div>
+    <button class="btn danger sm" id="sReboot">Khởi động lại mạch</button>
+  </div>
+
+  <div class="card" id="secCard">
+    <h2><span data-i="lock"></span>Bảo mật &amp; mật khẩu</h2>
+    <p class="muted">Chỉ ai biết <b>mật khẩu thiết bị</b> mới điều khiển được. Mọi lệnh đều được ký bằng mật khẩu (kể cả khi điều khiển từ xa), nên nhà khác dùng chung máy chủ cũng không gửi lệnh được.</p>
+    <div class="warn-note hidden" id="defpwNote">⚠ Mạch đang dùng mật khẩu mặc định <b>htp12345</b>. Hãy đổi ngay bên dưới.</div>
+    <label class="lbl">Mật khẩu hiện tại</label>
+    <input type="password" id="pwOld" autocomplete="current-password">
+    <label class="lbl">Mật khẩu mới (ít nhất 8 ký tự)</label>
+    <input type="password" id="pwNew" autocomplete="new-password">
+    <div class="meter"><i id="pwMeter"></i></div>
+    <label class="lbl">Nhập lại mật khẩu mới</label>
+    <input type="password" id="pwNew2" autocomplete="new-password">
+    <div class="sp"></div>
+    <button class="btn primary" id="pwSave" style="width:100%">Đổi mật khẩu</button>
+    <div class="note">Đổi xong, các điện thoại khác phải đăng nhập lại; WiFi cài đặt <b>htp.phuc-XXXX</b> cũng dùng mật khẩu mới. <b>Quên mật khẩu:</b> giữ nút BOOT trên mạch 15 giây để về mật khẩu trong code (config.h).</div>
+    <div id="apiBox" class="hidden">
+      <label class="lbl">Khoá API cho Siri Phím tắt / tự động hoá (chỉ dùng trong WiFi nhà, chỉ bật/tắt được)</label>
+      <div class="item"><b class="mono grow" id="apiKeyV" style="font-size:15px"></b><button class="btn sm" id="apiCopy"><span data-i="copy"></span>Chép</button><button class="btn sm" id="apiNew">Đổi khoá</button></div>
+    </div>
+    <div class="sp"></div>
+    <button class="btn danger sm" id="logoutBtn">Đăng xuất khỏi máy này</button>
+  </div>
+
+  <div class="card" id="boardCard">
+    <h2><span data-i="chip"></span>Loại mạch</h2>
+    <div class="kv" id="chipKv" style="margin-top:8px"></div>
+    <p class="muted" style="margin-top:12px">Chọn đúng phiên bản bo để có đúng danh sách chân và đèn báo. Mạch sẽ khởi động lại sau khi đổi.</p>
+    <div class="list blist" id="boardList"></div>
+    <div class="note hidden" id="boardRemote">Đổi loại mạch trên web của mạch (khi điện thoại ở cùng WiFi nhà).</div>
+    <div class="sp"></div>
+    <button class="btn primary" id="boardSave" style="width:100%">Lưu &amp; khởi động lại</button>
+    <div class="sp"></div>
+    <button class="btn" id="genOpen2" style="width:100%"><span data-i="plus"></span>Tạo code nạp cho mạch mới</button>
+  </div>
+
+  <div class="card" id="cloudCard">
+    <h2><span data-i="cloud"></span>App điện thoại &amp; điều khiển từ xa</h2>
+    <p class="muted" id="cloudIntro"></p>
+    <div id="cloudBody"></div>
+  </div>
+
+  <div class="card">
+    <h2><span data-i="phone"></span>Cài app lên điện thoại</h2>
+    <button class="btn primary hidden" id="installBtn" style="width:100%;margin:8px 0">Cài app htp.phuc</button>
+    <ol class="steps">
+      <li><b>Android (Chrome):</b> mở link app → menu ⋮ → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li>
+      <li><b>iPhone (Safari):</b> mở link app → nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>.</li>
+    </ol>
+    <div class="note" id="installNote"></div>
+  </div>
+  <div class="foot"><b>htp.phuc</b> · Smart Switch ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: htp.phuc</div>
+</section>
+</main>
+
+<!-- ================= ĐĂNG NHẬP ================= -->
+<div class="login hidden" id="login">
+  <div class="login-box">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg2)"/><path d="M32 11.5a14.5 14.5 0 0 0-8.6 26.2c1.5 1.1 2.4 2.9 2.4 4.8v1.5h12.4v-1.5c0-1.9.9-3.7 2.4-4.8A14.5 14.5 0 0 0 32 11.5z" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="M26.5 50h11M28.5 55.5h7" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M34.5 18.5 26 31h6.5l-3 9.5L38 27.5h-6.5z" fill="#fff"/></svg>
+    <div class="word">htp<span>.</span>phuc</div>
+    <div class="lg-dev" id="lgDev"></div>
+    <form id="lgForm" autocomplete="on" onsubmit="return false">
+      <div id="lgCloud" class="hidden">
+        <label class="lbl">Mã thiết bị</label>
+        <input type="text" id="lgKey" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="VD: k8sm2p7qxa (xem trên web của mạch)">
+        <details class="adv"><summary>Máy chủ MQTT (nâng cao)</summary>
+          <label class="lbl">Địa chỉ WSS</label><input type="url" id="lgWs">
+          <div class="grid2"><div><label class="lbl">Tài khoản</label><input type="text" id="lgUser" autocapitalize="off"></div><div><label class="lbl">Mật khẩu máy chủ</label><input type="password" id="lgBpass"></div></div>
+        </details>
+      </div>
+      <label class="lbl">Mật khẩu thiết bị</label>
+      <div class="pw"><input type="password" id="lgPass" autocomplete="current-password" placeholder="Mật khẩu đặt khi nạp code"><button type="button" id="lgEye" aria-label="Hiện mật khẩu"><span data-i="eye"></span></button></div>
+      <label class="chk"><input type="checkbox" id="lgRemember" checked>Ghi nhớ trên máy này</label>
+      <button class="btn primary" id="lgBtn" style="width:100%">Đăng nhập</button>
+      <div class="err hidden" id="lgErr"></div>
+      <div class="warn-note hidden" id="lgHint"></div>
+    </form>
+    <p class="muted" style="font-size:12.5px;margin-top:16px">Mật khẩu thiết bị là mật khẩu bạn đặt trong code (config.h) khi nạp. Quên mật khẩu: giữ nút BOOT trên mạch 15 giây.</p>
+    <button class="linkbtn" id="lgGen">Chưa có mạch? Chọn loại mạch &amp; tải code nạp</button>
+  </div>
+</div>
+
+<!-- ================= TẠO CODE NẠP ================= -->
+<div class="ov hidden" id="gen">
+  <div class="ov-top"><button class="icon-btn" id="genClose" aria-label="Quay lại">←</button><b>Tạo code nạp cho mạch</b></div>
+  <div class="ov-body">
+    <div class="card">
+      <h2>1 · Chọn loại mạch</h2>
+      <p class="muted">Mỗi loại mạch có danh sách chân an toàn và đèn báo riêng. Không chắc bản nào: chọn gần đúng, sau khi nạp vẫn đổi được trong <b>Cài đặt → Loại mạch</b> trên web của mạch.</p>
+      <div class="boards" id="genBoards"></div>
+    </div>
+    <div class="card">
+      <h2>2 · Mật khẩu thiết bị</h2>
+      <p class="muted">Web/app phải nhập đúng mật khẩu này mới vào được. Nhà khác không biết mật khẩu thì không điều khiển được mạch của bạn.</p>
+      <label class="lbl">Mật khẩu thiết bị (8–64 ký tự)</label>
+      <div class="pw"><input type="password" id="gPass" autocomplete="new-password" placeholder="VD: NhaPhuc@2026"><button type="button" id="gEye" aria-label="Hiện mật khẩu"><span data-i="eye"></span></button></div>
+      <div class="meter"><i id="gMeter"></i></div>
+      <div class="muted" id="gPassMsg" style="font-size:12.5px;margin-top:6px"></div>
+      <div class="opt" style="margin-top:6px"><div>WiFi cài đặt cũng cần mật khẩu này<small>WiFi htp.phuc-XXXX do mạch phát ra sẽ có mật khẩu, người lạ không vào được</small></div><label class="tg"><input type="checkbox" id="gApPw" checked><span></span></label></div>
+      <details class="adv"><summary>Điều khiển từ xa (nâng cao)</summary>
+        <label class="lbl">Link app của bạn (GitHub Pages)</label><input type="url" id="gApp" placeholder="https://ten-ban.github.io/htp-phuc/">
+        <div class="grid2"><div><label class="lbl">Máy chủ MQTT</label><input type="text" id="gHost" value="broker.emqx.io" autocapitalize="off"></div><div><label class="lbl">Cổng</label><input type="number" id="gPort" value="1883"></div></div>
+        <div class="grid2"><div><label class="lbl">Tài khoản</label><input type="text" id="gUser" autocapitalize="off"></div><div><label class="lbl">Mật khẩu máy chủ</label><input type="password" id="gBpass"></div></div>
+        <div class="opt"><div>Mã hoá TLS (cổng 8883)</div><label class="tg"><input type="checkbox" id="gTls"><span></span></label></div>
+        <label class="lbl">Địa chỉ WSS cho app</label><input type="url" id="gWs" value="wss://broker.emqx.io:8084/mqtt">
+      </details>
+    </div>
+    <div class="card">
+      <h2>3 · Công cụ nạp</h2>
+      <div class="seg" id="gTool" style="margin-top:10px"><button data-v="arduino" class="on">Arduino IDE</button><button data-v="pio">PlatformIO</button></div>
+      <ol class="steps" id="gSteps"></ol>
+      <div class="sp"></div>
+      <button class="btn primary" id="gDownload" style="width:100%">Tải code (.zip)</button>
+      <details class="adv"><summary>Xem file config.h (cấu hình của bạn)</summary><pre class="code" id="gConfig"></pre><button class="btn sm" id="gCopy"><span data-i="copy"></span>Chép config.h</button></details>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="ctl" class="on"><span data-i="bulb"></span>Điều khiển</button>
+  <button data-tab="sch"><span data-i="clock"></span>Hẹn giờ</button>
+  <button data-tab="voice"><span data-i="mic"></span>Giọng nói</button>
+  <button data-tab="rgb"><span data-i="sun"></span>Đèn RGB</button>
+  <button data-tab="set"><span data-i="gear"></span>Cài đặt</button>
+</nav>
+<div class="sheet hidden" id="sheet"><div class="sheet-bg" id="sheetBg"></div><div class="sheet-body" id="sheetBody"></div></div>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+/* ====================== TIỆN ÍCH ====================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const fmtLeft = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${pad(m)}:${pad(x)}`; };
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('htp_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('htp_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const P = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const ICON = {
+  bulb: `<svg viewBox="0 0 24 24" ${P}><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  cal: `<svg viewBox="0 0 24 24" ${P}><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`,
+  mic: `<svg viewBox="0 0 24 24" ${P}><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>`,
+  sun: `<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`,
+  power: `<svg viewBox="0 0 24 24" ${P}><path d="M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10"/></svg>`,
+  wifi: `<svg viewBox="0 0 24 24" ${P}><path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0"/><circle cx="12" cy="20" r=".6"/></svg>`,
+  wifiOff: `<svg viewBox="0 0 24 24" ${P}><path d="M2 2l20 20M8.5 16.1a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 5-2.6M16.7 10.7a10 10 0 0 1 2.3 1.9M2 8.8a15 15 0 0 1 4.2-2.8M10.7 5.1A15 15 0 0 1 22 8.8"/><circle cx="12" cy="20" r=".6"/></svg>`,
+  lock: `<svg viewBox="0 0 24 24" ${P}><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" ${P}><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" ${P}><path d="M12 5v14M5 12h14"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" ${P}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  save: `<svg viewBox="0 0 24 24" ${P}><path d="M20 6 9 17l-5-5"/></svg>`,
+  list: `<svg viewBox="0 0 24 24" ${P}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`,
+  hand: `<svg viewBox="0 0 24 24" ${P}><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M4 11a8 8 0 0 0 16 0"/></svg>`,
+  info: `<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" ${P}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
+  chip: `<svg viewBox="0 0 24 24" ${P}><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>`,
+  cloud: `<svg viewBox="0 0 24 24" ${P}><path d="M17.5 19H7a5 5 0 1 1 .9-9.9A6 6 0 0 1 19.5 11 4 4 0 0 1 17.5 19z"/></svg>`,
+  phone: `<svg viewBox="0 0 24 24" ${P}><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>`,
+  copy: `<svg viewBox="0 0 24 24" ${P}><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`,
+};
+function paintIcons(root = document) { $$('[data-i]', root).forEach(e => { if (!e.firstChild) e.innerHTML = ICON[e.dataset.i] || ''; }); }
+
+function toast(msg, type = '') {
+  const d = document.createElement('div');
+  d.className = type; d.textContent = msg;
+  $('#toast').appendChild(d);
+  setTimeout(() => d.remove(), 2800);
+}
+function copyText(t) {
+  const done = () => toast('Đã sao chép', 'ok');
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => fallback());
+  else fallback();
+  function fallback() {
+    const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove();
+    if (ok) done(); else openSheet(`<h3>Sao chép nội dung này</h3><input type="text" readonly value="${esc(t)}" onclick="this.select()"><div class="sp"></div><button class="btn" style="width:100%" onclick="this.closest('.sheet').classList.add('hidden')">Đóng</button>`);
+  }
+}
+
+/* ====================== MÃ HOÁ (giống hệt trên mạch) ====================== */
+const HC = (() => {
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  const W = new Uint32Array(64);
+  function sha256(m) {
+    const l = m.length, n = ((l + 9 + 63) >> 6) << 6, p = new Uint8Array(n);
+    p.set(m); p[l] = 0x80;
+    const bits = l * 8; p[n - 4] = bits >>> 24; p[n - 3] = bits >>> 16; p[n - 2] = bits >>> 8; p[n - 1] = bits;
+    p[n - 5] = Math.floor(bits / 4294967296);
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a, h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    for (let o = 0; o < n; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = p[o + 4 * i] << 24 | p[o + 4 * i + 1] << 16 | p[o + 4 * i + 2] << 8 | p[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) {
+        const a = W[i - 15], b = W[i - 2];
+        W[i] = W[i - 16] + ((a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ (a >>> 3)) + W[i - 7] + ((b >>> 17 | b << 15) ^ (b >>> 19 | b << 13) ^ (b >>> 10));
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+        const t2 = (((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+    }
+    const out = new Uint8Array(32);
+    [h0, h1, h2, h3, h4, h5, h6, h7].forEach((v, i) => { out[4 * i] = v >>> 24; out[4 * i + 1] = v >>> 16; out[4 * i + 2] = v >>> 8; out[4 * i + 3] = v; });
+    return out;
+  }
+  const utf8 = s => new TextEncoder().encode(s);
+  const cat = (a, b) => { const r = new Uint8Array(a.length + b.length); r.set(a); r.set(b, a.length); return r; };
+  function hmac(key, msg) {
+    if (typeof key === 'string') key = utf8(key);
+    if (typeof msg === 'string') msg = utf8(msg);
+    if (key.length > 64) key = sha256(key);
+    const ip = new Uint8Array(64), op = new Uint8Array(64);
+    for (let i = 0; i < 64; i++) { const k = key[i] || 0; ip[i] = k ^ 0x36; op[i] = k ^ 0x5c; }
+    return sha256(cat(op, sha256(cat(ip, msg))));
+  }
+  function pbkdf2(pw, salt, iter) {
+    let u = hmac(pw, cat(utf8(salt), new Uint8Array([0, 0, 0, 1])));
+    const t = u.slice();
+    for (let i = 1; i < iter; i++) { u = hmac(pw, u); for (let j = 0; j < 32; j++) t[j] ^= u[j]; }
+    return t;
+  }
+  const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+  const unhex = h => new Uint8Array((String(h).match(/../g) || []).map(x => parseInt(x, 16)));
+  const deriveKey = pw => pbkdf2(pw, 'htp.phuc-v1', 2048);
+  function seal(key, label, nonce, text) {
+    const d = utf8(text), out = new Uint8Array(d.length);
+    for (let i = 0; i < d.length; i += 32) { const ks = hmac(key, `${label}|${nonce}|${i >> 5}`); for (let j = 0; j < 32 && i + j < d.length; j++) out[i + j] = d[i + j] ^ ks[j]; }
+    return hex(out);
+  }
+  function unseal(key, label, nonce, hx) {
+    const d = unhex(hx), out = new Uint8Array(d.length);
+    for (let i = 0; i < d.length; i += 32) { const ks = hmac(key, `${label}|${nonce}|${i >> 5}`); for (let j = 0; j < 32 && i + j < d.length; j++) out[i + j] = d[i + j] ^ ks[j]; }
+    return new TextDecoder().decode(out);
+  }
+  return { sha256, hmac, pbkdf2, hex, unhex, utf8, deriveKey, seal, unseal };
+})();
+
+/* ====================== CHẾ ĐỘ CHẠY ====================== */
+const DEMO = !!window.HTP_DEMO || /[?&]demo\b/.test(location.search);
+const MODE = DEMO ? 'demo' : (location.protocol === 'https:' || /[?&]cloud\b/.test(location.search) ? 'cloud' : 'local');
+const S = { status: null, config: null, sched: null, statusAt: 0, online: false, devOnline: null, sig: '', hello: null, loggedIn: false, polling: false };
+const rand8 = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('') + Math.random().toString(36).slice(2, 4);
+const SS = {
+  get(k) { try { return sessionStorage.getItem('htp_' + k); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem('htp_' + k, v); } catch (e) {} },
+  del(k) { try { sessionStorage.removeItem('htp_' + k); } catch (e) {} }
+};
+
+/* ---------- Phiên đăng nhập: chỉ lưu KHOÁ suy ra từ mật khẩu, không lưu mật khẩu ---------- */
+const AUTH = {
+  key: null, tsOff: 0,
+  id() { return MODE === 'cloud' ? 'c_' + (Cloud.cfg().key || '') : MODE === 'demo' ? 'demo' : 'l_' + location.host; },
+  load() { const h = LS.get('auth_' + this.id(), null) || SS.get('auth_' + this.id()); this.key = h ? HC.unhex(h) : null; return !!this.key; },
+  save(remember) {
+    const hx = HC.hex(this.key);
+    if (remember) LS.set('auth_' + this.id(), hx); else { LS.set('auth_' + this.id(), null); SS.set('auth_' + this.id(), hx); }
+  },
+  clear() { this.key = null; LS.set('auth_' + this.id(), null); SS.del('auth_' + this.id()); },
+  // Ký lệnh: các trường tên *_x được mã hoá trước khi gửi (mật khẩu WiFi, mật khẩu mới…)
+  sign(p) {
+    const n = rand8(), q = new URLSearchParams();
+    for (const [k, v] of Object.entries(p)) q.set(k, k.endsWith('_x') ? HC.seal(this.key, k.slice(0, -2), n, String(v)) : String(v));
+    q.set('ts', String(Math.floor(Date.now() / 1000) + this.tsOff));
+    q.set('n', n);
+    const body = q.toString();
+    return body + '&sig=' + HC.hex(HC.hmac(this.key, body));
+  },
+  body(p) { return p.a === 'hello' || !this.key ? new URLSearchParams(p.id ? { a: p.a, id: p.id } : { a: p.a }).toString() : this.sign(p); },
+  // Tin từ máy chủ MQTT có dạng "chữ_ký|json": chỉ tin khi chữ ký đúng
+  verify(txt) {
+    if (txt.charAt(64) !== '|') { try { return { j: JSON.parse(txt), trusted: false }; } catch (e) { return null; } }
+    const js = txt.slice(65);
+    let j; try { j = JSON.parse(js); } catch (e) { return null; }
+    return { j, trusted: !!this.key && HC.hex(HC.hmac(this.key, js)) === txt.slice(0, 64) };
+  }
+};
+
+/* ---------- Kết nối trực tiếp với mạch (web trên ESP) ---------- */
+const Local = {
+  async call(p) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), p.a === 'wifi_scan' ? 20000 : 8000);
+    try {
+      const r = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: AUTH.body(p), signal: ctl.signal });
+      const j = await r.json();
+      setOnline(true);
+      return j;
+    } catch (e) { setOnline(false); throw new Error('Không kết nối được với mạch'); }
+    finally { clearTimeout(t); }
+  },
+  async connect() { return true; },
+  poll() {
+    const tick = async () => {
+      if (!document.hidden && S.loggedIn) { try { await call({ a: 'status' }, true); } catch (e) {} }
+      setTimeout(tick, 2000);
+    };
+    setTimeout(tick, 2000);
+  }
+};
+
+/* ---------- Kết nối qua Internet (MQTT over WSS) cho app điện thoại ---------- */
+const Cloud = {
+  client: null, base: '', pending: {},
+  cfg() { return Object.assign({ ws: 'wss://broker.emqx.io:8084/mqtt', key: '', user: '', pass: '' }, LS.get('cloud', {})); },
+  loadLib() {
+    return new Promise((res, rej) => {
+      if (window.mqtt) return res();
+      const add = (src, next) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = next; document.head.appendChild(s); };
+      add('mqtt.min.js', () => add('https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js', () => rej(new Error('Không tải được thư viện MQTT'))));
+    });
+  },
+  async connect() {
+    const c = this.cfg();
+    if (!c.key) { setOnline(false, 'Chưa nhập mã thiết bị'); return false; }
+    try { await this.loadLib(); } catch (e) { toast(e.message, 'err'); return false; }
+    if (this.client) { try { this.client.end(true); } catch (e) {} }
+    this.base = 'htpphuc/' + c.key.trim();
+    setOnline(false, 'Đang kết nối…');
+    return new Promise(res => {
+      let first = true;
+      const cl = this.client = window.mqtt.connect(c.ws, {
+        clientId: 'htpapp-' + rand8(), username: c.user || undefined, password: c.pass || undefined,
+        keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, clean: true
+      });
+      const done = v => { if (first) { first = false; res(v); } };
+      cl.on('connect', () => {
+        cl.subscribe([this.base + '/state', this.base + '/resp', this.base + '/online']);
+        setOnline(true);
+        if (!first && S.loggedIn) loadAll().catch(() => {});
+        done(true);
+      });
+      cl.on('reconnect', () => setOnline(false, 'Đang kết nối lại…'));
+      cl.on('offline', () => setOnline(false));
+      cl.on('error', e => setOnline(false, e && e.message));
+      cl.on('message', (t, m) => {
+        const txt = m.toString();
+        if (t.endsWith('/online')) { setDevOnline(txt === '1'); return; }
+        const v = AUTH.verify(txt); if (!v) return;
+        if (t.endsWith('/state')) { if (v.trusted && S.loggedIn) { setDevOnline(true); onStatus(v.j); } }
+        else if (t.endsWith('/resp') && v.j.id && this.pending[v.j.id]) { const cb = this.pending[v.j.id]; delete this.pending[v.j.id]; cb(v.j, v.trusted); }
+      });
+      setTimeout(() => done(false), 12000);
+    });
+  },
+  call(p) {
+    return new Promise((res, rej) => {
+      if (!this.client || !this.client.connected) return rej(new Error('Chưa kết nối máy chủ MQTT'));
+      const id = rand8();
+      const t = setTimeout(() => { delete this.pending[id]; rej(new Error('Mạch không phản hồi (mạch offline hoặc sai mã thiết bị)')); }, 9000);
+      this.pending[id] = (j, trusted) => {
+        clearTimeout(t);
+        if (!trusted && j.ok !== false && !j.hello) return rej(new Error('Trả lời không có chữ ký hợp lệ'));
+        res(j);
+      };
+      this.client.publish(this.base + '/cmd', AUTH.body({ ...p, id }));
+    });
+  },
+  poll() {}
+};
+
+/* ---------- Bộ hiểu câu lệnh (bản JS, dùng cho chế độ demo) ---------- */
+const vnorm = s => ' ' + String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+function vparse(text, pins, wake, req) {
+  const s = vnorm(text), r = { err: 0, action: -1, all: false, idx: [], heard: s.trim(), wake: false };
+  if (!r.heard) { r.err = 4; return r; }
+  const split = c => String(c || '').split(/[,;|]/).map(vnorm).filter(x => x.trim());
+  const earliest = (str, ws) => { let pos = -1, len = 0; for (const w of ws) { const p = str.indexOf(w); if (p >= 0 && (pos < 0 || p < pos)) { pos = p; len = w.length; } } return [pos, len]; };
+  const [wp, wl] = earliest(s, split(wake));
+  let start = 0; if (wp >= 0) { r.wake = true; start = wp + wl - 1; }
+  if (req && !r.wake) { r.err = 1; return r; }
+  const rest = s.slice(start);
+  const [pOn, lOn] = earliest(rest, [' bat ', ' mo ', ' on ']), [pOff, lOff] = earliest(rest, [' tat ', ' dong ', ' off ']);
+  if (pOn < 0 && pOff < 0) { r.err = 2; return r; }
+  let end; if (pOn >= 0 && (pOff < 0 || pOn < pOff)) { r.action = 1; end = pOn + lOn - 1; } else { r.action = 0; end = pOff + lOff - 1; }
+  const obj = rest.slice(end);
+  if (earliest(obj, [' tat ca ', ' het ', ' toan bo ', ' moi ', ' ca nha ', ' all '])[0] >= 0) { r.all = true; pins.forEach((p, i) => { if (!p.h) r.idx.push(i); }); return r; }
+  let best = '';
+  for (const hay of [obj, rest]) { if (best) break; pins.forEach(p => { for (const ph of split(p.v + ',' + p.n)) if (ph.length > best.length && hay.includes(ph)) best = ph; }); }
+  if (best) { pins.forEach((p, i) => { if (split(p.v + ',' + p.n).includes(best)) r.idx.push(i); }); return r; }
+  const m = obj.match(/ (?:gpio|chan|so) (\d{1,3}) /);
+  if (m) { const i = pins.findIndex(p => p.g == m[1]); if (i >= 0) { r.idx.push(i); return r; } }
+  r.err = 3; return r;
+}
+
+/* ====================== DANH SÁCH LOẠI MẠCH (khớp với boards.h) ====================== */
+const BOARD_CAT = [
+  { id: 's3-oct-v10', chip: 'ESP32-S3', name: 'ESP32-S3-DevKitC-1 N16R8 / N8R8 · bản v1.0', pins: [1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,38,39,40,41,42,47], led: 'LED RGB · GPIO48', env: 'esp32s3_n16r8', core: 'esp32',
+    ard: ['Board: <b>ESP32S3 Dev Module</b>', 'Flash Size: <b>16MB (128Mb)</b> (N8R8 chọn 8MB)', 'PSRAM: <b>OPI PSRAM</b>', 'Partition Scheme: <b>16M Flash (3MB APP/9.9MB FATFS)</b> (N8R8: <b>8M with spiffs</b>)', 'USB CDC On Boot: <b>Disabled</b> nếu cắm cổng UART/COM, <b>Enabled</b> nếu cắm cổng USB'], note: 'Phổ biến nhất. GPIO35–37 dành cho PSRAM.' },
+  { id: 's3-oct-v11', chip: 'ESP32-S3', name: 'ESP32-S3-DevKitC-1 N16R8 / N8R8 · bản v1.1', pins: [1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,39,40,41,42,47,48], led: 'LED RGB · GPIO38', env: 'esp32s3_n16r8', core: 'esp32',
+    ard: ['Board: <b>ESP32S3 Dev Module</b>', 'Flash Size: <b>16MB (128Mb)</b>', 'PSRAM: <b>OPI PSRAM</b>', 'Partition Scheme: <b>16M Flash (3MB APP/9.9MB FATFS)</b>', 'USB CDC On Boot: <b>Disabled</b> (cổng UART) / <b>Enabled</b> (cổng USB)'], note: 'Bản v1.1 có LED RGB ở GPIO38 (in chữ v1.1 trên mạch).' },
+  { id: 's3-n8', chip: 'ESP32-S3', name: 'ESP32-S3 N4 / N8 / N8R2 (không PSRAM octal)', pins: [1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,35,36,37,38,39,40,41,42,47], led: 'LED RGB · GPIO48', env: 'esp32s3', core: 'esp32',
+    ard: ['Board: <b>ESP32S3 Dev Module</b>', 'Flash Size: <b>8MB</b> hoặc <b>4MB</b> theo mạch', 'PSRAM: <b>Disabled</b> (N8R2: QSPI PSRAM)', 'Partition Scheme: <b>Huge APP (3MB No OTA/1MB SPIFFS)</b>'], note: 'Dùng thêm được GPIO35, 36, 37.' },
+  { id: 's3-noled', chip: 'ESP32-S3', name: 'ESP32-S3 khác (không có LED RGB)', pins: [1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,38,39,40,41,42,47,48], led: 'Không có đèn báo', env: 'esp32s3', core: 'esp32',
+    ard: ['Board: <b>ESP32S3 Dev Module</b>', 'Flash/PSRAM chọn theo mạch', 'Partition Scheme: <b>Huge APP</b>'], note: 'Không dùng đèn báo trạng thái.' },
+  { id: 'esp32-devkit', chip: 'ESP32', name: 'ESP32 DevKit V1 / ESP-WROOM-32 (30 & 38 chân)', pins: [4,5,13,14,16,17,18,19,21,22,23,25,26,27,32,33], led: 'LED xanh · GPIO2', env: 'esp32dev', core: 'esp32',
+    ard: ['Board: <b>ESP32 Dev Module</b>', 'Partition Scheme: <b>Huge APP (3MB No OTA/1MB SPIFFS)</b>', 'Upload Speed: <b>921600</b> (lỗi thì chọn 115200)', 'Nếu không nạp được: giữ nút BOOT khi thấy “Connecting…”'], note: 'GPIO34–39 chỉ là chân vào nên không có.' },
+  { id: 'esp32-wrover', chip: 'ESP32', name: 'ESP32 WROVER (có PSRAM)', pins: [4,5,13,14,18,19,21,22,23,25,26,27,32,33], led: 'LED xanh · GPIO2', env: 'esp32wrover', core: 'esp32',
+    ard: ['Board: <b>ESP32 Wrover Module</b>', 'Partition Scheme: <b>Huge APP (3MB No OTA/1MB SPIFFS)</b>'], note: 'GPIO16, 17 dành cho PSRAM.' },
+  { id: 'c3-supermini', chip: 'ESP32-C3', name: 'ESP32-C3 SuperMini', pins: [0,1,3,4,5,6,7,10], led: 'LED xanh · GPIO8', env: 'esp32c3', core: 'esp32',
+    ard: ['Board: <b>ESP32C3 Dev Module</b>', 'USB CDC On Boot: <b>Enabled</b>', 'Partition Scheme: <b>Huge APP (3MB No OTA/1MB SPIFFS)</b>', 'Không nạp được: giữ BOOT, nhấn RESET, thả BOOT rồi nạp lại'], note: 'Nhỏ gọn, 8 chân điều khiển.' },
+  { id: 'c3-devkitm', chip: 'ESP32-C3', name: 'ESP32-C3-DevKitM-1', pins: [0,1,3,4,5,6,7,10], led: 'LED RGB · GPIO8', env: 'esp32c3', core: 'esp32',
+    ard: ['Board: <b>ESP32C3 Dev Module</b>', 'USB CDC On Boot: <b>Enabled</b>', 'Partition Scheme: <b>Huge APP (3MB No OTA/1MB SPIFFS)</b>'], note: 'Có LED RGB như ESP32-S3.' },
+  { id: 'esp8266-nodemcu', chip: 'ESP8266', name: 'NodeMCU v2/v3 · Wemos D1 mini', pins: ['D1','D2','D5','D6','D7','D0'], led: 'LED xanh · GPIO2 (D4)', env: 'nodemcuv2', core: 'esp8266',
+    ard: ['Board: <b>NodeMCU 1.0 (ESP-12E Module)</b> hoặc <b>LOLIN(WEMOS) D1 R2 &amp; mini</b>', 'Flash Size: <b>4MB (FS:2MB OTA:~1019KB)</b>', 'Upload Speed: <b>921600</b>'], note: 'Dùng D1, D2, D5, D6, D7, D0. Wemos D1 mini với PlatformIO: đổi env thành d1_mini.' },
+  { id: 'esp8266-esp01', chip: 'ESP8266', name: 'ESP-01 / ESP-01S (1MB)', pins: ['GPIO0','GPIO2'], led: 'Không có đèn báo', env: 'esp01_1m', core: 'esp8266',
+    ard: ['Board: <b>Generic ESP8266 Module</b>', 'Flash Size: <b>1MB (FS:64KB OTA:~470KB)</b>', 'Cần mạch nạp USB–ESP01 (giữ GPIO0 xuống GND khi nạp)'], note: '2 chân, hợp với module relay 1–2 kênh cho ESP-01.' },
+];
+const CHIP_COLOR = { 'ESP32-S3': '#22d3a6', 'ESP32': '#3b82f6', 'ESP32-C3': '#f59e0b', 'ESP8266': '#ec4899' };
+
+/* ---------- Thiết bị giả lập (xem thử giao diện) ---------- */
+const Demo = (() => {
+  const nm = [['Đèn phòng khách', 'đèn phòng khách, phòng khách'], ['Đèn phòng ngủ', 'đèn phòng ngủ, phòng ngủ'], ['Đèn bếp', 'đèn bếp, nhà bếp'], ['Quạt', 'quạt'], ['Đèn cổng', 'đèn cổng, cổng'], ['Đèn sân', 'đèn sân, sân'], ['Bơm nước', 'máy bơm, bơm nước'], ['Đèn cầu thang', 'cầu thang']];
+  const d = {
+    key: HC.deriveKey('htp12345'), pw: 'htp12345', seen: new Set(), apikey: 'k7m2xq9p4tza',
+    name: 'htp.phuc · Nhà Phúc', devKey: 'demo7k2p9x', restore: 1, wake: 'hey, hây, hê', ledlv: 10, appurl: 'https://htp-phuc.github.io/app/', wsurl: 'wss://broker.emqx.io:8084/mqtt',
+    mqtt: { en: 1, host: 'broker.emqx.io', port: 1883, user: '', hasPass: 0, tls: 0 }, board: 's3-oct-v10', pins: [],
+    sched: [{ en: 1, g: 1, v: 1, hh: 18, mm: 0, d: 127 }, { en: 1, g: 1, v: 0, hh: 23, mm: 30, d: 127 }, { en: 0, g: 5, v: 1, hh: 6, mm: 15, d: 62 }],
+    rgb: { mode: 'status', tr: 255, tg: 0, tb: 0, tbr: 40, at: 0 }, wakeAt: Date.now() - (600 - 437) * 1000, start: Date.now() - 5234e3,
+    wifi: { ssid: 'Nha Phuc 5G', ip: '192.168.1.50' }, tr: 'idle', trySsid: '', tryAt: 0, tryPass: ''
+  };
+  const setBoard = id => {
+    const b = BOARD_CAT.find(x => x.id === id) || BOARD_CAT[0];
+    d.board = b.id;
+    d.pins = b.pins.map((g, i) => ({ g, n: (nm[i] || ['Thiết bị ' + (i + 1) + ' (GPIO' + g + ')'])[0], v: (nm[i] || ['', ''])[1], h: i >= 8 ? 1 : 0, on: i === 0 || i === 2 ? 1 : 0, tEnd: i === 2 ? Date.now() + 1490e3 : 0, ta: 0 }));
+  };
+  setBoard('s3-oct-v10');
+  const brd = () => BOARD_CAT.find(x => x.id === d.board);
+  const rgbNow = () => {
+    const x = d.rgb, now = Date.now(), kind = brd().led.startsWith('LED RGB') ? 'ws2812' : brd().led.startsWith('Không') ? 'none' : 'single';
+    if (x.mode !== 'status' && now - x.at > 300e3) x.mode = 'status';
+    let r = 0, g = 0, b = 0, st, pat = 'on';
+    if (x.mode === 'test') { r = Math.round(x.tr * x.tbr / 255); g = Math.round(x.tg * x.tbr / 255); b = Math.round(x.tb * x.tbr / 255); st = 'test'; }
+    else if (x.mode === 'rainbow') { st = 'rainbow'; r = x.tbr; }
+    else if (d.tr === 'run') { r = d.ledlv; g = Math.round(d.ledlv * .55); st = 'yellow'; pat = 'fast'; }
+    else if (now - d.wakeAt < 600e3) { g = d.ledlv; st = 'green'; } else { st = 'standby'; pat = 'off'; }
+    return { mode: x.mode, st, pat, kind, pin: parseInt((brd().led.match(/GPIO(\d+)/) || [0, -1])[1]), r, g, b, tr: x.tr, tg: x.tg, tb: x.tb, tbr: x.tbr, standby: st === 'green' ? Math.round((600e3 - (now - d.wakeAt)) / 1000) : -1, testLeft: x.mode !== 'status' ? Math.round((300e3 - (now - x.at)) / 1000) : -1, lv: d.ledlv };
+  };
+  const status = () => {
+    const now = Date.now(), t = new Date();
+    d.pins.forEach(p => { if (p.tEnd && now >= p.tEnd) { p.on = p.ta; p.tEnd = 0; } });
+    if (d.tr === 'run' && now - d.tryAt > 3500) { if (d.tryPass.length >= 8) { d.tr = 'ok'; d.wifi.ssid = d.trySsid; d.wakeAt = now; } else d.tr = 'fail'; }
+    return {
+      ok: true, t: `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`, tok: 1, wday: t.getDay(), up: Math.round((now - d.start) / 1000), heap: 241336, chip: brd().chip, board: d.board,
+      wifi: { sta: 1, ssid: d.wifi.ssid, ip: d.wifi.ip, rssi: -54, saved: 1, ap: d.tr === 'run' ? 1 : 0, apSsid: 'htp.phuc-1A2B', apIp: '', apClients: 0, try: d.tr, trySsid: d.trySsid, tryMsg: d.tr === 'ok' ? d.wifi.ip : d.tr === 'fail' ? 'Sai mật khẩu hoặc WiFi không phản hồi' : '', host: 'htpphuc-1a2b.local' },
+      mqtt: { en: 1, conn: 1 }, rgb: rgbNow(),
+      pins: d.pins.map(p => ({ g: p.g, on: p.on, tm: p.tEnd ? Math.round((p.tEnd - now) / 1000) : 0, ta: p.ta }))
+    };
+  };
+  const label = g => typeof g === 'string' ? g : 'GPIO ' + g;
+  const config = () => ({
+    ok: true, name: d.name, fw: '2.0.0', key: d.devKey, restore: d.restore, wake: d.wake, ledlv: d.ledlv, rgbPin: rgbNow().pin, appurl: d.appurl, wsurl: d.wsurl,
+    defpw: d.pw === 'htp12345' ? 1 : 0, apikey: d.apikey, boardName: brd().name, host: 'htpphuc-1a2b.local', chip: brd().chip, board: d.board,
+    chipInfo: { chip: brd().chip, model: brd().chip, rev: 0, flash: 16777216, psram: 8388608, mhz: 240, mac: '24:6F:28:1A:2B:3C' },
+    boards: BOARD_CAT.filter(b => b.chip === brd().chip).map(b => ({ id: b.id, name: b.name, n: b.pins.length, note: b.note })),
+    mqtt: { ...d.mqtt }, pins: d.pins.map(p => ({ g: p.g, l: label(p.g), n: p.n, v: p.v, h: p.h }))
+  });
+  const sched = () => ({ ok: true, max: 32, list: d.sched.map((x, i) => ({ id: i, ...x })) });
+  const pin = g => d.pins.find(p => p.g == g);
+  const hello = () => ({ ok: true, hello: 1, name: d.name, fw: '2.0.0', chip: brd().chip, board: d.board, boardName: brd().name, now: Math.floor(Date.now() / 1000), sta: 1, ap: 0, defpw: d.pw === 'htp12345' ? 1 : 0 });
+  function handle(p) {
+    const a = p.a || 'status';
+    if (a === 'hello') return hello();
+    if (a === 'status') return status();
+    if (a === 'config') return config();
+    if (a === 'sched_list') return sched();
+    if (a === 'set') { const x = pin(p.gpio); if (!x) return { ok: false, msg: 'Chân không hợp lệ' }; const on = p.v === 't' ? !x.on : p.v == 1; if (x.tEnd && x.ta == on) x.tEnd = 0; x.on = on ? 1 : 0; return status(); }
+    if (a === 'all') { d.pins.forEach(x => { if (!x.h) x.on = p.v == 1 ? 1 : 0; }); return status(); }
+    if (a === 'timer') { const x = pin(p.gpio); const sec = +(p.sec || (p.min || 0) * 60); if (sec <= 0) x.tEnd = 0; else { x.tEnd = Date.now() + sec * 1000; x.ta = p.v == 1 ? 1 : 0; } return status(); }
+    if (a === 'say') {
+      const r = vparse(p.text, d.pins, d.wake, p.w == 1);
+      if (r.err || !r.idx.length) { const M = { 1: ['nowake', 'Chưa nghe thấy từ đánh thức'], 2: ['noaction', 'Hãy nói "bật …" hoặc "tắt …"'], 3: ['nodevice', 'Không tìm thấy thiết bị khớp câu lệnh'], 4: ['empty', 'Không nghe rõ'] }[r.err || 3]; return { ok: false, err: M[0], msg: M[1], heard: r.heard }; }
+      r.idx.forEach(i => { d.pins[i].on = r.action; });
+      const names = r.idx.slice(0, 3).map(i => d.pins[i].n).join(', ') + (r.idx.length > 3 ? ` và ${r.idx.length - 3} thiết bị khác` : '');
+      return { ok: true, v: r.action, all: r.all ? 1 : 0, pins: r.idx.map(i => d.pins[i].g), msg: (r.action ? 'Đã bật ' : 'Đã tắt ') + (r.all ? `tất cả (${r.idx.length} thiết bị)` : names), heard: r.heard };
+    }
+    if (a === 'pincfg') { const x = pin(p.gpio); if ('name' in p) x.n = p.name || ('GPIO ' + x.g); if ('voice' in p) x.v = p.voice; if ('hidden' in p) x.h = p.hidden == 1 ? 1 : 0; return config(); }
+    if (a === 'sched_add') { const x = { en: 1, g: isNaN(+p.gpio) ? p.gpio : +p.gpio, v: p.v == 1 ? 1 : 0, hh: +p.hh, mm: +p.mm, d: +p.d }; if (p.id != null && p.id !== '' && d.sched[+p.id]) d.sched[+p.id] = x; else d.sched.push(x); return sched(); }
+    if (a === 'sched_del') { d.sched.splice(+p.id, 1); return sched(); }
+    if (a === 'sched_en') { d.sched[+p.id].en = p.en == 1 ? 1 : 0; return sched(); }
+    if (a === 'rgb') { if (p.br) d.rgb.tbr = +p.br; if (p.mode === 'test') Object.assign(d.rgb, { mode: 'test', tr: +p.r, tg: +p.g, tb: +p.b, at: Date.now() }); else if (p.mode === 'rainbow') Object.assign(d.rgb, { mode: 'rainbow', at: Date.now() }); else { d.rgb.mode = 'status'; d.wakeAt = Date.now(); } return { ok: true, rgb: rgbNow() }; }
+    if (a === 'settings') { ['name', 'wake', 'appurl', 'wsurl'].forEach(k => { if (k in p) d[k] = p[k]; }); if ('restore' in p) d.restore = +p.restore; if ('ledlv' in p) { d.ledlv = +p.ledlv; d.wakeAt = Date.now(); } return config(); }
+    if (a === 'passwd') { if (!p.new || p.new.length < 8) return { ok: false, err: 'bad', msg: 'Mật khẩu mới phải từ 8 đến 64 ký tự' }; setTimeout(() => { d.pw = p.new; d.key = HC.deriveKey(p.new); }, 300); return { ok: true }; }
+    if (a === 'board') { if (!config().boards.some(b => b.id === p.id)) return { ok: false, msg: 'Loại mạch không hợp lệ' }; setTimeout(() => setBoard(p.id), 800); return { ok: true, reboot: 1 }; }
+    if (a === 'newapikey') { d.apikey = rand8() + rand8().slice(0, 4); return config(); }
+    if (a === 'mqtt') { ['host', 'user'].forEach(k => { if (k in p) d.mqtt[k] = p[k]; }); if ('port' in p) d.mqtt.port = +p.port; if ('en' in p) d.mqtt.en = +p.en; if ('tls' in p) d.mqtt.tls = +p.tls; if (p.pass) d.mqtt.hasPass = 1; return config(); }
+    if (a === 'newkey') { d.devKey = rand8() + rand8().slice(0, 2); return config(); }
+    if (a === 'wifi_scan') return { ok: true, list: [{ ssid: 'Nha Phuc 5G', rssi: -48, lock: 1, ch: 6 }, { ssid: 'Nha Phuc', rssi: -55, lock: 1, ch: 6 }, { ssid: 'TP-LINK_7A21', rssi: -71, lock: 1, ch: 11 }, { ssid: 'Cafe Free', rssi: -83, lock: 0, ch: 1 }] };
+    if (a === 'wifi_save') { d.tr = 'run'; d.tryAt = Date.now(); d.trySsid = p.ssid; d.tryPass = p.pass || ''; return { ok: true }; }
+    if (a === 'wifi_forget' || a === 'portal') return status();
+    if (a === 'reboot') return { ok: true };
+    return { ok: false, msg: 'Lệnh không hợp lệ' };
+  }
+  // Mạch giả lập kiểm tra chữ ký y như mạch thật
+  function handleRaw(body) {
+    const i = body.lastIndexOf('&sig='), msg = i >= 0 ? body.slice(0, i) : body;
+    const p = Object.fromEntries(new URLSearchParams(msg));
+    if (p.a === 'hello') return hello();
+    if (i < 0) return { ok: false, err: 'auth', msg: 'Cần đăng nhập' };
+    if (HC.hex(HC.hmac(d.key, msg)) !== body.slice(i + 5)) return { ok: false, err: 'auth', msg: 'Sai mật khẩu' };
+    if (d.seen.has(p.n)) return { ok: false, err: 'replay', msg: 'Lệnh này đã dùng rồi' };
+    d.seen.add(p.n);
+    for (const k of Object.keys(p)) if (k.endsWith('_x')) p[k.slice(0, -2)] = HC.unseal(d.key, k.slice(0, -2), p.n, p[k]);
+    return handle(p);
+  }
+  return {
+    call(p) { const body = AUTH.body(p); return sleep(p.a === 'wifi_scan' ? 1200 : 120).then(() => JSON.parse(JSON.stringify(handleRaw(body)))); },
+    async connect() { setOnline(true); return true; },
+    poll() { setInterval(() => { if (S.loggedIn) onStatus(status()); }, 2000); }
+  };
+})();
+
+const API = MODE === 'local' ? Local : MODE === 'cloud' ? Cloud : Demo;
+async function call(p, quiet, retried) {
+  let j;
+  try { j = await API.call(p); }
+  catch (e) { if (!quiet) toast(e.message || 'Lỗi kết nối', 'err'); throw e; }
+  if (j && j.err === 'time' && j.now && !retried) { AUTH.tsOff = j.now - Math.floor(Date.now() / 1000); return call(p, quiet, true); }
+  if (j && j.err === 'auth' && S.loggedIn && p.a !== 'hello') { logout('Phiên đăng nhập đã hết hoặc mật khẩu vừa được đổi. Hãy đăng nhập lại.'); throw new Error(j.msg || 'Cần đăng nhập'); }
+  if (j && j.pins && 'tok' in j) onStatus(j);
+  if (j && j.ok === false && !quiet && j.msg) toast(j.msg, 'err');
+  return j;
+}
+async function loadAll() {
+  const c = await call({ a: 'config' }, true); if (c && c.ok) S.config = c;
+  const s = await call({ a: 'sched_list' }, true); if (s && s.ok) S.sched = s;
+  await call({ a: 'status' }, true);
+  renderAll();
+}
+
+/* ====================== ĐĂNG NHẬP ====================== */
+function lgErr(m) { const e = $('#lgErr'); e.textContent = m || ''; e.classList.toggle('hidden', !m); }
+function renderLoginInfo() {
+  const h = S.hello, info = $('#lgDev');
+  if (h) info.innerHTML = `<b>${esc(h.name)}</b><br><span>${esc(h.boardName || h.chip)} · v${esc(h.fw)}</span>`;
+  else info.innerHTML = MODE === 'cloud' ? 'Nhập mã thiết bị và mật khẩu để kết nối mạch của bạn qua Internet.' : 'Đang tìm mạch…';
+  $('#lgCloud').classList.toggle('hidden', MODE !== 'cloud');
+  if (MODE === 'cloud') {
+    const c = Cloud.cfg();
+    if (document.activeElement !== $('#lgKey')) $('#lgKey').value = c.key;
+    $('#lgWs').value = c.ws; $('#lgUser').value = c.user; $('#lgBpass').value = c.pass;
+  }
+  const hint = $('#lgHint');
+  hint.innerHTML = MODE === 'demo' ? 'Bản xem thử: mật khẩu là <b>htp12345</b>.'
+    : h && h.defpw ? '⚠ Mạch đang dùng mật khẩu mặc định <b>htp12345</b> – đăng nhập xong hãy đổi ngay.' : '';
+  hint.classList.toggle('hidden', !hint.innerHTML);
+  $('#lgGen').classList.toggle('hidden', MODE === 'local');
+}
+function showLogin(msg) {
+  S.loggedIn = false;
+  $('#login').classList.remove('hidden');
+  renderLoginInfo(); lgErr(msg || '');
+  setTimeout(() => { const k = $('#lgKey'); (MODE === 'cloud' && !k.value ? k : $('#lgPass')).focus(); }, 150);
+}
+function logout(msg) { AUTH.clear(); S.config = null; S.status = null; S.sig = ''; showLogin(msg); }
+function enterApp() {
+  S.loggedIn = true;
+  $('#login').classList.add('hidden');
+  loadAll().then(() => {
+    const st = S.status;
+    if (MODE === 'local' && st && st.wifi.ap && !st.wifi.sta) showTab('set');
+    if (V.auto && SR) { showTab('voice'); setTimeout(startListen, 400); }
+  }).catch(() => {});
+  if (!S.polling) { S.polling = true; API.poll(); }
+}
+async function fetchHello() {
+  try {
+    const h = await API.call({ a: 'hello' });
+    if (h && h.hello) { S.hello = h; if (h.now) AUTH.tsOff = h.now - Math.floor(Date.now() / 1000); }
+  } catch (e) {}
+  renderLoginInfo();
+}
+async function doLogin() {
+  const pw = $('#lgPass').value, btn = $('#lgBtn');
+  if (pw.length < 8) return lgErr('Mật khẩu thiết bị có ít nhất 8 ký tự.');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Đang kiểm tra…'; lgErr('');
+  try {
+    if (MODE === 'cloud') {
+      const key = $('#lgKey').value.trim();
+      if (!key) throw new Error('Nhập mã thiết bị (xem trên web của mạch hoặc Serial Monitor).');
+      const old = Cloud.cfg(), c = { ...old, key, ws: $('#lgWs').value.trim() || old.ws, user: $('#lgUser').value.trim(), pass: $('#lgBpass').value };
+      LS.set('cloud', c);
+      if (!Cloud.client || !Cloud.client.connected || JSON.stringify(old) !== JSON.stringify(c)) {
+        if (!await Cloud.connect()) throw new Error('Không kết nối được máy chủ MQTT. Kiểm tra Internet hoặc địa chỉ WSS.');
+      }
+      await fetchHello();
+    }
+    await sleep(30);
+    AUTH.key = HC.deriveKey(pw);
+    const j = await call({ a: 'status' }, true);
+    if (j && j.ok) {
+      AUTH.save($('#lgRemember').checked);
+      $('#lgPass').value = '';
+      enterApp();
+      toast('Đăng nhập thành công', 'ok');
+    } else {
+      AUTH.key = null;
+      lgErr(j && j.err === 'auth' ? 'Sai mật khẩu thiết bị.' : (j && j.msg) || 'Không đăng nhập được.');
+    }
+  } catch (e) { AUTH.key = null; lgErr(e.message || 'Không kết nối được với mạch.'); }
+  btn.disabled = false; btn.textContent = 'Đăng nhập';
+}
+
+/* ====================== TRẠNG THÁI KẾT NỐI ====================== */
+function setOnline(ok, why) { S.online = ok; S.onlineWhy = why || ''; renderConn(); }
+function setDevOnline(v) { S.devOnline = v; renderConn(); renderBanner(); }
+function renderConn() {
+  const c = $('#conn'); let txt, cls = '';
+  if (MODE === 'demo') { txt = 'Demo'; cls = 'ok'; }
+  else if (MODE === 'local') { txt = S.online ? 'Mạng nội bộ' : 'Mất kết nối'; cls = S.online ? 'ok' : ''; }
+  else { if (!S.online) txt = S.onlineWhy || 'Mất kết nối'; else if (S.devOnline === false) { txt = 'Mạch offline'; cls = 'warn'; } else { txt = 'Cloud'; cls = 'ok'; } }
+  c.className = 'conn ' + cls; c.querySelector('span').textContent = txt;
+}
+function renderBanner() {
+  const b = $('#banner'), st = S.status; let html = '';
+  if (MODE === 'demo') html = `<div><span>Bản <b>xem thử</b> với thiết bị giả lập — không điều khiển mạch thật.</span></div>`;
+  else if (MODE === 'local' && st && st.wifi.ap && !st.wifi.sta) html = `<div><span>Mạch đang ở <b>chế độ cài WiFi</b>. Chọn WiFi nhà bạn để kết nối.</span><button class="btn sm" data-go="set">Cài WiFi</button></div>`;
+  else if (S.loggedIn && S.config && S.config.defpw) html = `<div><span>Mạch đang dùng <b>mật khẩu mặc định</b>. Hãy đổi để nhà khác không vào được.</span><button class="btn sm" data-go="set" data-scroll="secCard">Đổi ngay</button></div>`;
+  else if (MODE === 'cloud' && S.online && S.devOnline === false) html = `<div><span>Mạch đang <b>offline</b> (mất điện hoặc mất WiFi).</span></div>`;
+  b.innerHTML = html;
+}
+
+/* ====================== NHẬN TRẠNG THÁI ====================== */
+function onStatus(st) {
+  if (!st || !st.pins) return;
+  if (S.config && st.pins.length !== S.config.pins.length && !S.reloading) { S.reloading = true; loadAll().finally(() => { S.reloading = false; }); }
+  S.status = st; S.statusAt = Date.now();
+  renderPins(); renderBanner(); renderLed(); renderWifiNow(); renderTimers(); renderClockInfo(); renderSys();
+}
+const pinCfg = g => S.config && S.config.pins.find(p => p.g == g);
+const pinSt = g => (S.status && S.status.pins.find(p => p.g == g)) || {};
+const tmLeft = st => st && st.tm ? Math.max(0, st.tm - (Date.now() - S.statusAt) / 1000) : 0;
+const visiblePins = () => S.config ? S.config.pins.filter(p => !p.h) : [];
+
+/* ====================== ĐIỀU KHIỂN ====================== */
+function renderPins(force) {
+  if (!S.config || !S.status) return;
+  const vis = visiblePins();
+  const sig = JSON.stringify([vis, S.status.pins.map(p => [p.g, p.on, p.tm > 0, p.ta])]);
+  const onN = vis.filter(p => pinSt(p.g).on).length;
+  $('#onCount').textContent = `${onN}/${vis.length} đang bật`;
+  if (!force && sig === S.sig) { tickTimers(); return; }
+  S.sig = sig;
+  $('#pins').innerHTML = vis.map(p => {
+    const st = pinSt(p.g), left = tmLeft(st);
+    return `<div class="pin ${st.on ? 'on' : ''}">
+      <button class="pin-main" data-g="${p.g}" aria-pressed="${st.on ? 'true' : 'false'}">
+        <span class="pin-top"><span class="bulb">${ICON.bulb}</span><span class="sw"><i></i></span></span>
+        <span class="pin-txt"><b>${esc(p.n)}</b><small>${esc(p.l || 'GPIO ' + p.g)} · ${st.on ? 'Đang bật' : 'Đang tắt'}</small></span>
+      </button>
+      <button class="pin-tmr ${left ? 'act' : ''}" data-tg="${p.g}">${ICON.clock}<span data-left="${p.g}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button>
+    </div>`;
+  }).join('') || '<div class="empty">Chưa có thiết bị nào hiển thị.<br>Vào <b>Cài đặt → Thiết bị</b> để bật hiển thị.</div>';
+}
+function tickTimers() {
+  $$('[data-left]').forEach(el => { const st = pinSt(el.dataset.left), l = tmLeft(st); el.textContent = l ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(l)}` : 'Hẹn giờ'; el.parentElement.classList.toggle('act', !!l); });
+  $$('[data-tleft]').forEach(el => { el.textContent = fmtLeft(tmLeft(pinSt(el.dataset.tleft))); });
+}
+$('#pins').addEventListener('click', e => {
+  const m = e.target.closest('.pin-main'), t = e.target.closest('.pin-tmr');
+  if (m) {
+    const g = +m.dataset.g, st = pinSt(g), on = st.on ? 0 : 1;
+    st.on = on; S.sig = ''; renderPins();
+    if (navigator.vibrate) navigator.vibrate(12);
+    call({ a: 'set', gpio: g, v: on }).catch(() => { st.on = on ? 0 : 1; S.sig = ''; renderPins(); });
+  } else if (t) openTimer(+t.dataset.tg);
+});
+$('#allOn').onclick = () => call({ a: 'all', v: 1 }).then(() => toast('Đã bật tất cả', 'ok'));
+$('#allOff').onclick = () => call({ a: 'all', v: 0 }).then(() => toast('Đã tắt tất cả', 'ok'));
+
+/* ---------- Bảng hẹn giờ đếm ngược ---------- */
+function openSheet(html, onClose) {
+  $('#sheetBody').innerHTML = html; paintIcons($('#sheetBody'));
+  $('#sheet').classList.remove('hidden');
+  $('#sheetBg').onclick = () => { closeSheet(); if (onClose) onClose(); };
+}
+function closeSheet() { $('#sheet').classList.add('hidden'); }
+function ask(msg, okText = 'Đồng ý', danger = false) {
+  return new Promise(res => {
+    openSheet(`<h3>${esc(msg)}</h3><div class="sp"></div><div class="grid2"><button class="btn" id="askNo">Huỷ</button><button class="btn ${danger ? 'danger' : 'primary'}" id="askYes">${esc(okText)}</button></div>`, () => res(false));
+    $('#askNo').onclick = () => { closeSheet(); res(false); };
+    $('#askYes').onclick = () => { closeSheet(); res(true); };
+  });
+}
+function openTimer(g) {
+  const p = pinCfg(g), st = pinSt(g), left = tmLeft(st);
+  let act = st.on ? 0 : 1, mins = 30;
+  openSheet(`<h3>Hẹn giờ · ${esc(p ? p.n : 'GPIO ' + g)}</h3>
+    <p class="muted" style="margin:0 0 12px;font-size:13px">Hiện đang <b>${st.on ? 'bật' : 'tắt'}</b>${left ? ` · đã hẹn <b>${st.ta ? 'bật' : 'tắt'}</b> sau <b data-tleft="${g}">${fmtLeft(left)}</b>` : ''}</p>
+    <div class="seg" id="tAct"><button data-v="0" class="${act ? '' : 'on'}">Tắt sau</button><button data-v="1" class="${act ? 'on' : ''}">Bật sau</button></div>
+    <div class="chips" id="tMin">${[1, 5, 15, 30, 60, 120, 240].map(m => `<button class="chip ${m === mins ? 'on' : ''}" data-m="${m}">${m < 60 ? m + ' phút' : m / 60 + ' giờ'}</button>`).join('')}</div>
+    <label class="lbl">Hoặc nhập số phút</label><input type="number" id="tCustom" min="1" max="10080" inputmode="numeric" placeholder="VD: 45">
+    <div class="sp"></div>
+    <div class="row"><button class="btn primary grow" id="tGo">Bắt đầu</button>${left ? '<button class="btn danger" id="tCancel">Huỷ hẹn giờ</button>' : ''}</div>`);
+  $('#tAct').onclick = e => { const b = e.target.closest('button'); if (!b) return; act = +b.dataset.v; $$('#tAct button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#tMin').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; mins = +b.dataset.m; $('#tCustom').value = ''; $$('#tMin .chip').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#tGo').onclick = async () => {
+    const c = +$('#tCustom').value; const m = c > 0 ? c : mins;
+    await call({ a: 'timer', gpio: g, min: m, v: act });
+    closeSheet(); toast(`Sẽ ${act ? 'bật' : 'tắt'} sau ${m} phút`, 'ok');
+  };
+  const cc = $('#tCancel'); if (cc) cc.onclick = async () => { await call({ a: 'timer', gpio: g, sec: 0 }); closeSheet(); toast('Đã huỷ hẹn giờ'); };
+}
+
+/* ====================== HẸN GIỜ / LỊCH ====================== */
+const DAYS = [[1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], [0, 'CN']];
+let scDays = 127, scAct = 1, scEdit = -1;
+function fmtDays(d) {
+  if (d === 127) return 'Hằng ngày';
+  if (d === 62) return 'Thứ 2 – Thứ 6';
+  if (d === 65) return 'Cuối tuần';
+  return DAYS.filter(([b]) => d >> b & 1).map(x => x[1]).join(', ');
+}
+function renderDaysChips() {
+  $('#scDays').innerHTML = DAYS.map(([b, l]) => `<button class="chip ${scDays >> b & 1 ? 'on' : ''}" data-b="${b}">${l}</button>`).join('')
+    + `<button class="chip" data-preset="127">Mỗi ngày</button><button class="chip" data-preset="62">T2–T6</button>`;
+}
+$('#scDays').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.dataset.preset) scDays = +b.dataset.preset; else scDays ^= 1 << +b.dataset.b;
+  renderDaysChips();
+};
+$('#scAct').onclick = e => { const b = e.target.closest('button'); if (!b) return; scAct = +b.dataset.v; $$('#scAct button').forEach(x => x.classList.toggle('on', x === b)); };
+function renderSchedForm() {
+  const sel = $('#scDev'), cur = sel.value;
+  sel.innerHTML = (S.config ? S.config.pins : []).map(p => `<option value="${p.g}">${esc(p.n)} (${esc(p.l || 'GPIO ' + p.g)})${p.h ? ' · ẩn' : ''}</option>`).join('');
+  if (cur) sel.value = cur;
+  renderDaysChips();
+}
+function renderSched() {
+  const L = S.sched ? S.sched.list : [];
+  const sorted = [...L].sort((a, b) => a.hh * 60 + a.mm - (b.hh * 60 + b.mm));
+  $('#schList').innerHTML = sorted.map(x => {
+    const p = pinCfg(x.g);
+    return `<div class="item" style="${x.en ? '' : 'opacity:.55'}">
+      <div class="time-big">${pad(x.hh)}:${pad(x.mm)}</div>
+      <div class="grow" data-edit="${x.id}" style="cursor:pointer"><b>${esc(p ? p.n : 'GPIO ' + x.g)}</b><small><span class="badge ${x.v ? 'on' : 'off'}">${x.v ? 'BẬT' : 'TẮT'}</span> · ${fmtDays(x.d)}</small></div>
+      <label class="tg"><input type="checkbox" data-en="${x.id}" ${x.en ? 'checked' : ''}><span></span></label>
+      <button class="icon-btn" data-del="${x.id}" aria-label="Xoá">${ICON.trash}</button></div>`;
+  }).join('') || '<div class="empty">Chưa có lịch nào. Thêm lịch ở bên dưới.</div>';
+}
+$('#schList').addEventListener('click', async e => {
+  const del = e.target.closest('[data-del]'), ed = e.target.closest('[data-edit]');
+  if (del) { if (!await ask('Xoá lịch này?', 'Xoá', true)) return; S.sched = await call({ a: 'sched_del', id: del.dataset.del }); renderSched(); resetSchedForm(); }
+  else if (ed) {
+    const x = S.sched.list.find(i => i.id == ed.dataset.edit); if (!x) return;
+    scEdit = x.id; scDays = x.d; scAct = x.v;
+    $('#scDev').value = x.g; $('#scTime').value = `${pad(x.hh)}:${pad(x.mm)}`;
+    $$('#scAct button').forEach(b => b.classList.toggle('on', +b.dataset.v === scAct));
+    renderDaysChips();
+    $('#schFormTitle').textContent = 'Sửa lịch'; $('#scSave').textContent = 'Lưu thay đổi'; $('#scCancel').classList.remove('hidden');
+    $('#schForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+$('#schList').addEventListener('change', async e => {
+  const en = e.target.closest('[data-en]'); if (!en) return;
+  S.sched = await call({ a: 'sched_en', id: en.dataset.en, en: en.checked ? 1 : 0 }); renderSched();
+});
+function resetSchedForm() {
+  scEdit = -1; $('#schFormTitle').textContent = 'Thêm lịch'; $('#scSave').textContent = 'Thêm lịch'; $('#scCancel').classList.add('hidden');
+}
+$('#scCancel').onclick = resetSchedForm;
+$('#scSave').onclick = async () => {
+  const [hh, mm] = ($('#scTime').value || '').split(':').map(Number);
+  if (isNaN(hh) || isNaN(mm)) return toast('Chọn giờ hợp lệ', 'err');
+  if (!scDays) return toast('Chọn ít nhất một ngày', 'err');
+  const p = { a: 'sched_add', gpio: $('#scDev').value, v: scAct, hh, mm, d: scDays };
+  if (scEdit >= 0) p.id = scEdit;
+  const r = await call(p);
+  if (r && r.ok) { S.sched = r; renderSched(); toast(scEdit >= 0 ? 'Đã lưu lịch' : 'Đã thêm lịch', 'ok'); resetSchedForm(); }
+};
+function renderTimers() {
+  if (!S.config || !S.status) return;
+  const act = S.status.pins.filter(p => p.tm > 0);
+  const html = act.map(st => {
+    const p = pinCfg(st.g);
+    return `<div class="item"><div class="time-big" data-tleft="${st.g}">${fmtLeft(tmLeft(st))}</div><div class="grow"><b>${esc(p ? p.n : 'GPIO ' + st.g)}</b><small>Sẽ <b>${st.ta ? 'bật' : 'tắt'}</b> khi hết giờ</small></div><button class="btn sm" data-tcancel="${st.g}">Huỷ</button></div>`;
+  }).join('') || '<div class="empty">Không có hẹn giờ nào đang chạy.</div>';
+  const box = $('#tmrList'), sig = JSON.stringify(act.map(a => [a.g, a.ta]));
+  if (box.dataset.sig !== sig) { box.innerHTML = html; box.dataset.sig = sig; }
+}
+$('#tmrList').addEventListener('click', e => { const b = e.target.closest('[data-tcancel]'); if (b) call({ a: 'timer', gpio: b.dataset.tcancel, sec: 0 }).then(() => toast('Đã huỷ hẹn giờ')); });
+function renderClockInfo() {
+  const st = S.status; if (!st) return;
+  $('#clockInfo').innerHTML = st.tok ? `Giờ trên mạch: <b>${st.t}</b> (đồng bộ Internet, giờ Việt Nam). Lịch vẫn chạy khi đóng app.` : `<span style="color:var(--yellow)">Mạch chưa có giờ Internet</span> — lịch hẹn sẽ chạy khi mạch kết nối WiFi có Internet.`;
+}
+
+/* ====================== GIỌNG NÓI ====================== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const V = { rec: null, live: false, wantCont: LS.get('vCont', false), speak: LS.get('vSpeak', true), auto: LS.get('vAuto', false), stopReq: false };
+$('#vCont').checked = V.wantCont; $('#vSpeak').checked = V.speak; $('#vAuto').checked = V.auto;
+$('#vCont').onchange = e => { V.wantCont = e.target.checked; LS.set('vCont', V.wantCont); if (V.live) stopListen(); };
+$('#vSpeak').onchange = e => { V.speak = e.target.checked; LS.set('vSpeak', V.speak); };
+$('#vAuto').onchange = e => { V.auto = e.target.checked; LS.set('vAuto', V.auto); };
+function voiceSupportNote() {
+  const n = $('#vSupport'); let msg = '';
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (DEMO) msg = '<b>Bản xem thử:</b> khung xem trước chặn micro, hãy dùng ô <b>Gõ thử</b> bên dưới để thử câu lệnh (ví dụ “hey tắt tất cả”). Trên app thật, nhấn mic và nói.';
+  else if (!SR) msg = ios && standalone ? '<b>iPhone:</b> nhận giọng nói chỉ chạy trong <b>Safari</b>, không chạy khi mở từ biểu tượng ngoài màn hình chính. Hãy mở link app bằng Safari, hoặc dùng <b>Siri Phím tắt</b> (bên dưới).' : 'Trình duyệt này chưa hỗ trợ nhận giọng nói. Android: dùng <b>Chrome</b>. iPhone: dùng <b>Safari</b>. Bạn vẫn có thể gõ lệnh bên dưới.';
+  else if (MODE === 'local' && !window.isSecureContext) msg = 'Web trên mạch dùng <b>http</b> nên trình duyệt có thể chặn micro. Để nói lệnh, hãy dùng <b>app htp.phuc</b> (https, xem Cài đặt → App điện thoại) hoặc Siri Phím tắt. Ô gõ lệnh bên dưới vẫn dùng được.';
+  n.innerHTML = msg; n.classList.toggle('hidden', !msg);
+}
+function setLive(on, text) {
+  V.live = on; $('#micBtn').classList.toggle('live', on);
+  $('#vState').textContent = text || (on ? (V.wantCont ? 'Đang nghe liên tục… nói “hey bật …”' : 'Đang nghe… hãy nói lệnh') : 'Nhấn mic rồi nói: “hey bật đèn phòng khách”');
+}
+function startListen() {
+  if (!SR) { voiceSupportNote(); toast('Trình duyệt chưa hỗ trợ giọng nói', 'err'); return; }
+  try { if (V.rec) V.rec.abort(); } catch (e) {}
+  const rec = new SR(); V.rec = rec; V.stopReq = false;
+  rec.lang = 'vi-VN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = V.wantCont;
+  rec.onresult = e => {
+    let fin = '', tmp = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else tmp += r[0].transcript; }
+    $('#vHeard').textContent = '“' + (fin || tmp) + '”';
+    if (fin.trim()) runVoice(fin.trim(), V.wantCont);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { V.stopReq = true; voiceSupportNote(); $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Không được phép dùng micro (cần https và cho phép micro).'; }
+    else if (e.error === 'network') { $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Nhận giọng nói cần Internet.'; }
+  };
+  rec.onend = () => { if (V.wantCont && !V.stopReq) setTimeout(() => { if (!V.stopReq && V.rec === rec) { try { rec.start(); } catch (e) {} } }, 300); else setLive(false); };
+  try { rec.start(); setLive(true); } catch (e) { setLive(false); }
+}
+function stopListen() { V.stopReq = true; try { V.rec && V.rec.stop(); } catch (e) {} setLive(false); }
+$('#micBtn').onclick = () => { V.live ? stopListen() : startListen(); };
+async function runVoice(text, requireWake) {
+  let r;
+  try { r = await call({ a: 'say', text, w: requireWake ? 1 : 0 }, true); } catch (e) { $('#vRes').className = 'vres bad'; $('#vRes').textContent = e.message; return; }
+  if (r.ok) { $('#vRes').className = 'vres ok'; $('#vRes').textContent = '✓ ' + r.msg; speakOut(r.msg); }
+  else if (r.err === 'nowake' && requireWake) { $('#vRes').className = 'vres'; $('#vRes').textContent = ''; }
+  else { $('#vRes').className = 'vres bad'; $('#vRes').textContent = r.msg || 'Không hiểu lệnh'; speakOut(r.msg); }
+}
+function speakOut(t) {
+  if (!V.speak || !t || !window.speechSynthesis) return;
+  try {
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'vi-VN';
+    const vv = speechSynthesis.getVoices().find(v => /^vi/i.test(v.lang)); if (vv) u.voice = vv;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+$('#vSend').onclick = () => { const t = $('#vText').value.trim(); if (!t) return; $('#vHeard').textContent = '“' + t + '”'; runVoice(t, false); };
+$('#vText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#vSend').click(); });
+function renderVoice() {
+  if (!S.config) return;
+  $('#voiceList').innerHTML = S.config.pins.filter(p => !p.h || p.v).map(p => `<div class="vrow"><div><div class="nm">${esc(p.n)} <small>· ${esc(p.l || 'GPIO ' + p.g)}</small></div><input type="text" data-vg="${p.g}" value="${esc(p.v)}" placeholder="VD: đèn phòng khách, phòng khách"></div><button class="icon-btn" data-vsave="${p.g}" aria-label="Lưu">${ICON.save}</button></div>`).join('');
+  if (document.activeElement !== $('#wakeIn')) $('#wakeIn').value = S.config.wake || '';
+  const host = MODE === 'local' ? location.host : (S.status && (S.status.wifi.ip || S.status.wifi.host)) || 'htpphuc.local';
+  const first = visiblePins()[0] || { g: 1 };
+  const ak = S.config.apikey || 'KHOÁ-API';
+  $('#siriUrl').textContent = `http://${host}/api?a=say&key=${ak}&text=[Văn bản đã mã hoá URL]`;
+  $('#siriUrl2').textContent = `http://${host}/api?a=set&gpio=${first.g}&v=1&key=${ak}`;
+}
+$('#voiceList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-vsave]'); if (!b) return;
+  const g = b.dataset.vsave, v = $(`[data-vg="${g}"]`).value.trim();
+  const r = await call({ a: 'pincfg', gpio: g, voice: v }); if (r && r.ok) { S.config = r; toast('Đã lưu câu lệnh', 'ok'); }
+});
+$('#voiceList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.vg) $(`[data-vsave="${e.target.dataset.vg}"]`).click(); });
+$('#wakeSave').onclick = async () => { const r = await call({ a: 'settings', wake: $('#wakeIn').value.trim() }); if (r && r.ok) { S.config = r; toast('Đã lưu từ đánh thức', 'ok'); } };
+
+/* ====================== ĐÈN RGB ====================== */
+const PRESETS = [['#ff0000', 'Đỏ'], ['#00ff00', 'Xanh lá'], ['#0000ff', 'Xanh dương'], ['#ffb000', 'Vàng'], ['#a020f0', 'Tím'], ['#00e5ff', 'Lơ'], ['#ffffff', 'Trắng']];
+$('#presets').innerHTML = PRESETS.map(([c, n]) => `<button class="pre" style="background:${c}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join('');
+$('#presets').onclick = e => { const b = e.target.closest('.pre'); if (!b) return; $('#rgbColor').value = b.dataset.c; markPreset(); applyRgb(); };
+function markPreset() { $$('#presets .pre').forEach(p => p.classList.toggle('sel', p.dataset.c === $('#rgbColor').value.toLowerCase())); }
+$('#rgbColor').oninput = markPreset;
+$('#rgbBr').oninput = () => { $('#rgbBrV').textContent = $('#rgbBr').value; };
+const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const toHex = (r, g, b) => '#' + [r, g, b].map(x => pad((+x).toString(16))).join('').toUpperCase();
+async function applyRgb(hex) {
+  const [r, g, b] = hexToRgb(hex || $('#rgbColor').value);
+  const j = await call({ a: 'rgb', mode: 'test', r, g, b, br: $('#rgbBr').value }, true);
+  if (j && j.rgb) setRgb(j.rgb);
+}
+function setRgb(rgb) { if (S.status) { S.status.rgb = rgb; renderLed(); } }
+$('#rgbApply').onclick = () => applyRgb(S.status && S.status.rgb && S.status.rgb.kind === 'single' ? '#ffffff' : undefined);
+$('#rgbRainbow').onclick = async () => { const j = await call({ a: 'rgb', mode: 'rainbow', br: $('#rgbBr').value }); if (j && j.rgb) setRgb(j.rgb); };
+$('#rgbOff').onclick = async () => { const j = await call({ a: 'rgb', mode: 'test', r: 0, g: 0, b: 0 }); if (j && j.rgb) setRgb(j.rgb); };
+$('#rgbStatus').onclick = async () => { const j = await call({ a: 'rgb', mode: 'status' }); if (j && j.rgb) { setRgb(j.rgb); toast('Đèn báo trạng thái hiện lại 10 phút', 'ok'); } };
+$('#rgbSeq').onclick = async () => {
+  const btn = $('#rgbSeq'); btn.disabled = true;
+  const single = S.status && S.status.rgb && S.status.rgb.kind === 'single';
+  for (const c of single ? ['#ffffff', '#000000', '#ffffff', '#000000'] : ['#ff0000', '#00ff00', '#0000ff', '#ffffff']) { await applyRgb(c).catch(() => {}); await sleep(900); }
+  btn.disabled = false; toast(single ? 'Đã test xong: bật – tắt – bật – tắt' : 'Đã test xong Đỏ → Xanh lá → Xanh dương → Trắng', 'ok');
+};
+let lvDirty = false;
+$('#lvIn').oninput = () => { lvDirty = true; $('#lvV').textContent = $('#lvIn').value; };
+$('#lvSave').onclick = async () => { const r = await call({ a: 'settings', ledlv: $('#lvIn').value }); if (r && r.ok) { S.config = r; lvDirty = false; toast('Đã lưu độ sáng đèn báo', 'ok'); } };
+function renderLed() {
+  const st = S.status; if (!st || !st.rgb) return;
+  const x = st.rgb, dot = $('#ledDot'), kind = x.kind || 'ws2812', pin = x.pin != null ? x.pin : (S.config && S.config.rgbPin);
+  const mx = Math.max(x.r, x.g, x.b);
+  dot.className = 'led-dot' + (kind === 'single' ? ' single' : '');
+  $('#ledHead').textContent = kind === 'ws2812' ? 'ĐÈN RGB TRÊN MẠCH' : kind === 'single' ? 'ĐÈN BÁO 1 MÀU TRÊN MẠCH' : 'ĐÈN BÁO';
+  $('#rgbNone').classList.toggle('hidden', kind !== 'none');
+  $('#rgbCtl').classList.toggle('hidden', kind === 'none');
+  $('#rgbColorBox').classList.toggle('hidden', kind !== 'ws2812');
+  $('#rgbTestTitle').textContent = kind === 'ws2812' ? 'Test đèn RGB' : 'Test đèn báo';
+  $('#rgbDesc').textContent = kind === 'ws2812' ? `LED RGB WS2812 trên mạch (GPIO ${pin}). Chế độ test tự về đèn trạng thái sau 5 phút.`
+    : kind === 'single' ? `LED 1 màu trên mạch (GPIO ${pin}): chỉ bật/tắt và chỉnh độ sáng. Test tự về trạng thái sau 5 phút.` : '';
+  $('#rgbApply').textContent = kind === 'ws2812' ? 'Bật màu này' : 'Bật đèn';
+  $('#rgbRainbow').textContent = kind === 'ws2812' ? 'Cầu vồng' : 'Sáng dần (thở)';
+  if (kind === 'single') {
+    const blue = '#4aa8ff', lit = x.st === 'rainbow' || mx > 0 || x.pat === 'slow' || x.pat === 'fast';
+    dot.style.background = lit ? blue : '#1a2133'; dot.style.boxShadow = lit ? `0 0 26px ${blue}` : 'none'; dot.style.opacity = 1;
+    if (x.pat === 'slow' && x.st === 'red') dot.classList.add('blink-slow');
+    if (x.pat === 'fast') dot.classList.add('blink-fast');
+    if (x.st === 'rainbow') dot.classList.add('blink-slow');
+  } else if (x.st === 'rainbow') { dot.classList.add('rainbow'); dot.style.background = ''; dot.style.boxShadow = '0 0 30px #ff3b3b'; dot.style.opacity = 1; }
+  else if (mx > 0) {
+    const f = 255 / mx, c = `rgb(${Math.round(x.r * f)},${Math.round(x.g * f)},${Math.round(x.b * f)})`, a = Math.min(1, .35 + mx / 120);
+    dot.style.background = c; dot.style.boxShadow = `0 0 ${14 + mx / 4}px ${c}, 0 0 4px ${c} inset`; dot.style.opacity = a;
+  } else { dot.style.background = '#1a2133'; dot.style.boxShadow = 'none'; dot.style.opacity = 1; }
+  const sb = 'Tự tắt sau <b data-rleft="standby">' + fmtLeft(x.standby) + '</b> để tiết kiệm điện', tl = 'Tự về đèn trạng thái sau <b data-rleft="test">' + fmtLeft(x.testLeft) + '</b>';
+  const T = kind === 'single' ? {
+    green: ['Sáng · Đã kết nối WiFi', sb], standby: ['Tắt · Đang chờ', 'Đã kết nối WiFi; đèn tắt sau 10 phút để tiết kiệm điện'],
+    red: ['Nháy chậm · Chưa kết nối WiFi', 'Mạch đang phát WiFi cài đặt hoặc đang thử kết nối lại'], yellow: ['Nháy nhanh · Đang cài WiFi', 'Điện thoại đang kết nối vào mạch / đang thử mật khẩu'],
+    test: [mx ? 'Test · Đèn đang bật' : 'Test · Đèn tắt', tl], rainbow: ['Test · Sáng dần', tl]
+  }[x.st] : {
+    green: ['Xanh · Đã kết nối WiFi', sb], standby: ['Tắt · Đang chờ', 'Đã kết nối WiFi; đèn tắt sau 10 phút để tiết kiệm điện'],
+    red: ['Đỏ · Chưa kết nối WiFi', 'Mạch đang phát WiFi cài đặt hoặc đang thử kết nối lại'], yellow: ['Vàng · Đang cài WiFi', 'Điện thoại đang kết nối vào mạch / đang thử mật khẩu'],
+    test: [mx ? 'Test màu ' + toHex(x.tr, x.tg, x.tb) : 'Test · LED tắt', tl], rainbow: ['Đang chạy cầu vồng', tl]
+  }[x.st];
+  const TT = kind === 'none' ? ['Mạch không có đèn báo', 'Trạng thái WiFi xem ở mục Cài đặt'] : (T || [x.st, '']);
+  $('#ledTitle').textContent = TT[0]; $('#ledSub').innerHTML = TT[1];
+  $('#ledVal').textContent = kind === 'none' ? '' : x.st === 'rainbow' ? `Độ sáng ${x.tbr}/255` : `Đầu ra thực: R${x.r} G${x.g} B${x.b} (/255)`;
+  $('#ledLegend').innerHTML = kind === 'single'
+    ? '<div><i style="background:#4aa8ff;opacity:.5"></i>Nháy chậm – chưa kết nối WiFi</div><div><i style="background:#4aa8ff"></i>Nháy nhanh – đang cài WiFi (điện thoại đang kết nối vào mạch)</div><div><i style="background:#4aa8ff;box-shadow:0 0 8px #4aa8ff"></i>Sáng – đã kết nối WiFi</div><div><i style="background:#1a2133;border:1px solid #3a4668"></i>Tắt – đã sáng 10 phút, tắt để tiết kiệm điện (nhấn BOOT để hiện lại)</div>'
+    : kind === 'none' ? '<div>Mạch này không có đèn báo.</div>'
+    : '<div><i style="background:var(--red)"></i>Đỏ – chưa kết nối WiFi</div><div><i style="background:var(--yellow)"></i>Vàng – đang cài WiFi (điện thoại đang kết nối vào mạch)</div><div><i style="background:var(--green)"></i>Xanh – đã kết nối WiFi</div><div><i style="background:#1a2133;border:1px solid #3a4668"></i>Tắt – đã xanh 10 phút, tắt để tiết kiệm điện (nhấn BOOT để hiện lại)</div>';
+  if (!lvDirty) { $('#lvIn').value = x.lv; $('#lvV').textContent = x.lv; }
+}
+function tickLed() {
+  const st = S.status; if (!st || !st.rgb) return;
+  const el = (Date.now() - S.statusAt) / 1000;
+  $$('[data-rleft]').forEach(e => { const v = e.dataset.rleft === 'standby' ? st.rgb.standby : st.rgb.testLeft; e.textContent = fmtLeft(v - el); });
+}
+
+/* ====================== CÀI ĐẶT ====================== */
+const bars = r => { const n = r > -55 ? 4 : r > -67 ? 3 : r > -78 ? 2 : 1; return `<span class="bars">${[4, 7, 10, 13].map((h, i) => `<i class="${i < n ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span>`; };
+function renderWifiNow() {
+  const st = S.status; if (!st) return;
+  const w = st.wifi, box = $('#wifiNow');
+  let cls = '', ic = ICON.wifi, t, s;
+  if (w.sta) { t = `Đã kết nối: ${esc(w.ssid)}`; s = `IP ${w.ip} · ${w.host} · tín hiệu ${w.rssi} dBm`; }
+  else if (w.ap) { cls = w.apClients ? 'mid' : 'bad'; ic = ICON.wifiOff; t = 'Chưa kết nối WiFi nhà'; s = `Mạch đang phát WiFi cài đặt <b>${esc(w.apSsid)}</b>${w.apPw ? ' (có mật khẩu)' : ''} · http://${w.apIp || '192.168.4.1'}`; }
+  else { cls = 'bad'; ic = ICON.wifiOff; t = 'Đang kết nối…'; s = w.saved ? `Đang thử WiFi “${esc(w.ssid)}”` : 'Chưa lưu WiFi nào'; }
+  box.className = 'wifi-now ' + cls;
+  box.innerHTML = `<div class="ic">${ic}</div><div><b>${t}</b><div class="muted" style="font-size:12.5px">${s}</div></div>`;
+  $('#apName2').textContent = w.apSsid;
+  const local = MODE !== 'cloud';
+  $('#wifiForm').classList.toggle('hidden', !local);
+  $('#wifiRemote').classList.toggle('hidden', local);
+}
+$('#scanBtn').onclick = async () => {
+  const b = $('#scanBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Đang quét…';
+  try {
+    const r = await call({ a: 'wifi_scan' });
+    const seen = new Set(), L = (r.list || []).sort((a, b) => b.rssi - a.rssi).filter(n => !seen.has(n.ssid) && seen.add(n.ssid));
+    $('#scanList').innerHTML = L.map(n => `<button class="net" data-ssid="${esc(n.ssid)}">${bars(n.rssi)}<span class="grow" style="flex:1">${esc(n.ssid)}</span>${n.lock ? `<span class="muted">${ICON.lock}</span>` : '<small class="muted">mở</small>'}</button>`).join('') || '<div class="empty">Không thấy WiFi nào</div>';
+  } catch (e) {}
+  b.disabled = false; b.innerHTML = ICON.search + 'Quét lại';
+};
+$('#scanList').onclick = e => { const n = e.target.closest('.net'); if (!n) return; $$('#scanList .net').forEach(x => x.classList.toggle('sel', x === n)); $('#wSsid').value = n.dataset.ssid; $('#wPass').focus(); };
+$('#pwEye').onclick = () => { const i = $('#wPass'); i.type = i.type === 'password' ? 'text' : 'password'; };
+$('#wSave').onclick = async () => {
+  const ssid = $('#wSsid').value.trim(), pass = $('#wPass').value;
+  if (!ssid) return toast('Chọn hoặc nhập tên WiFi', 'err');
+  const prog = $('#wProg');
+  prog.className = 'prog run'; prog.innerHTML = `<span class="spin"></span>Đang kết nối “${esc(ssid)}”… <span class="muted">(đèn trên mạch: <b style="color:var(--yellow)">vàng</b>)</span>`;
+  $('#wSave').disabled = true;
+  try { await call({ a: 'wifi_save', ssid, pass_x: pass }); } catch (e) { $('#wSave').disabled = false; prog.className = 'prog fail'; prog.textContent = 'Không gửi được lệnh tới mạch.'; return; }
+  const t0 = Date.now(); let lost = 0;
+  while (Date.now() - t0 < 32000) {
+    await sleep(1500);
+    let st; try { st = await call({ a: 'status' }, true); lost = 0; } catch (e) { lost++; }
+    if (lost >= 2) { prog.className = 'prog run'; prog.innerHTML = `Điện thoại vừa bị ngắt khỏi WiFi của mạch (bình thường khi mạch đổi kênh). Hãy nhìn đèn trên mạch: <b style="color:var(--green)">xanh</b> = thành công. Sau đó chuyển điện thoại về WiFi nhà và mở <b>http://htpphuc.local</b>.`; }
+    if (!st) continue;
+    const w = st.wifi;
+    if (w.try === 'ok') { prog.className = 'prog ok'; prog.innerHTML = `✓ Đã kết nối <b>${esc(w.ssid)}</b>!<br>Chuyển điện thoại về WiFi nhà rồi mở <b>http://${w.ip}</b> hoặc <b>http://${w.host}</b>. Đèn trên mạch đã chuyển <b style="color:var(--green)">xanh</b>.<div class="row" style="margin-top:8px"><button class="btn sm" data-copy="http://${w.ip}">${ICON.copy}Sao chép địa chỉ</button>${S.config && S.config.appurl ? `<a class="btn sm" href="${esc(appLink())}">Mở app điều khiển từ xa</a>` : ''}</div>${S.config ? `<div style="margin-top:8px">Mã thiết bị cho app: <b class="mono">${esc(S.config.key)}</b></div>` : ''}`; break; }
+    if (w.try === 'fail') { prog.className = 'prog fail'; prog.innerHTML = `✗ ${esc(w.tryMsg || 'Không kết nối được')}. Kiểm tra lại mật khẩu (phân biệt hoa/thường) và dùng WiFi 2.4GHz.`; break; }
+  }
+  $('#wSave').disabled = false;
+};
+$('#wPortal').onclick = async () => { await call({ a: 'portal' }); toast('Đã bật WiFi cài đặt trong 10 phút', 'ok'); };
+$('#wForget').onclick = async () => { if (!await ask('Xoá WiFi đã lưu? Mạch sẽ ngắt WiFi nhà và phát WiFi cài đặt.', 'Quên WiFi', true)) return; await call({ a: 'wifi_forget' }); toast('Đã xoá WiFi'); };
+document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c) copyText(c.dataset.copy); const g = e.target.closest('[data-go]'); if (g) { showTab(g.dataset.go); if (g.dataset.scroll) setTimeout(() => $('#' + g.dataset.scroll).scrollIntoView({ behavior: 'smooth' }), 50); } });
+
+function renderPinCfg() {
+  if (!S.config) return;
+  $('#pinCfgList').innerHTML = S.config.pins.map(p => `<div class="pcfg"><span class="g">${esc(p.l || 'GPIO ' + p.g)}</span><input type="text" data-ng="${p.g}" value="${esc(p.n)}" maxlength="40"><label class="tg" title="Hiện"><input type="checkbox" data-hg="${p.g}" ${p.h ? '' : 'checked'}><span></span></label></div>`).join('');
+}
+$('#pinCfgSave').onclick = async () => {
+  const b = $('#pinCfgSave'); b.disabled = true; let n = 0;
+  for (const p of S.config.pins) {
+    const nm = $(`[data-ng="${p.g}"]`).value.trim(), h = $(`[data-hg="${p.g}"]`).checked ? 0 : 1;
+    if (nm !== p.n || h !== p.h) { const r = await call({ a: 'pincfg', gpio: p.g, name: nm, hidden: h }).catch(() => null); if (r && r.ok) { S.config = r; n++; } }
+  }
+  b.disabled = false; S.sig = ''; renderAll(); toast(n ? `Đã lưu ${n} thay đổi` : 'Không có gì thay đổi', n ? 'ok' : '');
+};
+function renderSystem() {
+  if (!S.config) return;
+  $('#devName').textContent = S.config.name && S.config.name !== 'htp.phuc' ? S.config.name : 'Điều khiển thông minh';
+  if (document.activeElement !== $('#sName')) $('#sName').value = S.config.name || '';
+  $('#sRestore').checked = !!S.config.restore;
+}
+function renderSys() {
+  const st = S.status, c = S.config; if (!st) return;
+  const up = st.up, d = Math.floor(up / 86400), h = Math.floor(up % 86400 / 3600), m = Math.floor(up % 3600 / 60);
+  $('#sysInfo').innerHTML = `<span>Phiên bản</span><span>${c ? c.fw : '-'}</span><span>Chạy được</span><span>${d ? d + ' ngày ' : ''}${h} giờ ${m} phút</span><span>Giờ mạch</span><span>${st.tok ? st.t : 'chưa đồng bộ'}</span><span>RAM trống</span><span>${Math.round(st.heap / 1024)} KB</span><span>Cloud (MQTT)</span><span>${st.mqtt.en ? (st.mqtt.conn ? 'đã kết nối' : 'chưa kết nối') : 'tắt'}</span>`;
+}
+$('#sSave').onclick = async () => { const r = await call({ a: 'settings', name: $('#sName').value.trim(), restore: $('#sRestore').checked ? 1 : 0 }); if (r && r.ok) { S.config = r; renderSystem(); toast('Đã lưu', 'ok'); } };
+$('#sReboot').onclick = async () => { if (!await ask('Khởi động lại mạch?', 'Khởi động lại', true)) return; await call({ a: 'reboot' }); toast('Mạch đang khởi động lại…'); };
+
+function appLink() {
+  const c = S.config; if (!c || !c.appurl) return '';
+  const q = new URLSearchParams({ k: c.key, w: c.wsurl || '' });
+  const u = $('#mqUser') ? $('#mqUser').value.trim() : c.mqtt.user, pw = $('#mqPass') ? $('#mqPass').value : '';
+  if (u) q.set('u', u); if (pw) q.set('p', pw);  // tài khoản máy chủ MQTT (không phải mật khẩu thiết bị)
+  return c.appurl.replace(/#.*$/, '') + '#' + q.toString();
+}
+function renderCloud() {
+  const body = $('#cloudBody');
+  if (MODE === 'cloud') {
+    const c = Cloud.cfg();
+    $('#cloudIntro').textContent = 'App này điều khiển mạch qua Internet (MQTT). Mọi lệnh được ký bằng mật khẩu thiết bị.';
+    body.innerHTML = `<div class="kv"><span>Mã thiết bị</span><span class="mono">${esc(c.key)}</span><span>Máy chủ</span><span class="mono">${esc(c.ws)}</span></div>
+      <div class="sp"></div><button class="btn" id="cSwitch" style="width:100%">Đổi sang mạch khác</button>`;
+    $('#cSwitch').onclick = () => logout('');
+    return;
+  }
+  const c = S.config; if (!c) return;
+  $('#cloudIntro').innerHTML = 'Để <b>nói lệnh bằng giọng</b> và điều khiển khi <b>ra khỏi nhà</b>, mạch gửi/nhận lệnh qua máy chủ MQTT; app điện thoại (https) kết nối cùng máy chủ đó.';
+  const st = S.status;
+  body.innerHTML = `<div class="item"><div class="grow"><small>Mã thiết bị (nhập vào app)</small><b class="mono" style="font-size:16px">${esc(c.key)}</b></div><button class="btn sm" data-copy="${esc(c.key)}">${ICON.copy}Chép</button></div>
+    <div class="opt" style="margin-top:6px"><div>Bật kết nối cloud<small>${st && st.mqtt.conn ? '<span style="color:var(--green)">● đang kết nối</span>' : 'chưa kết nối'}</small></div><label class="tg"><input type="checkbox" id="mqEn" ${c.mqtt.en ? 'checked' : ''}><span></span></label></div>
+    <div class="grid2"><div><label class="lbl">Máy chủ MQTT</label><input type="text" id="mqHost" value="${esc(c.mqtt.host)}" autocapitalize="off"></div><div><label class="lbl">Cổng (TCP)</label><input type="number" id="mqPort" value="${c.mqtt.port}"></div></div>
+    <div class="grid2"><div><label class="lbl">Tài khoản</label><input type="text" id="mqUser" value="${esc(c.mqtt.user)}" autocapitalize="off"></div><div><label class="lbl">Mật khẩu</label><input type="password" id="mqPass" placeholder="${c.mqtt.hasPass ? '(giữ nguyên)' : ''}"></div></div>
+    <div class="opt"><div>Mã hoá TLS<small>Bật khi dùng HiveMQ Cloud / cổng 8883</small></div><label class="tg"><input type="checkbox" id="mqTls" ${c.mqtt.tls ? 'checked' : ''}><span></span></label></div>
+    <label class="lbl">Địa chỉ WSS cho app</label><input type="url" id="sWs" value="${esc(c.wsurl)}">
+    <label class="lbl">Link app của bạn (GitHub Pages)</label><input type="url" id="sApp" value="${esc(c.appurl)}" placeholder="https://ten-ban.github.io/htp-phuc/">
+    <div class="sp"></div>
+    <div class="grid2"><button class="btn primary" id="mqSave">Lưu</button><button class="btn" id="linkCopy">${ICON.copy}Link cài app</button></div>
+    <div class="note"><b>Lưu ý bảo mật:</b> máy chủ mặc định <code>broker.emqx.io</code> là máy chủ <b>công cộng</b>, chỉ nên dùng để thử. Dùng lâu dài nên tạo máy chủ riêng miễn phí (HiveMQ Cloud / EMQX Serverless) có tài khoản + TLS. <button class="btn sm" id="newKey" style="margin-top:8px">Tạo mã thiết bị mới</button></div>`;
+  $('#mqSave').onclick = async () => {
+    const p = { a: 'mqtt', en: $('#mqEn').checked ? 1 : 0, host: $('#mqHost').value.trim(), port: $('#mqPort').value, user: $('#mqUser').value.trim(), tls: $('#mqTls').checked ? 1 : 0 };
+    if ($('#mqPass').value) p.pass_x = $('#mqPass').value;
+    const r1 = await call(p); const r2 = await call({ a: 'settings', wsurl: $('#sWs').value.trim(), appurl: $('#sApp').value.trim() });
+    if (r2 && r2.ok) { S.config = r2; toast('Đã lưu cài đặt cloud', 'ok'); }
+  };
+  $('#linkCopy').onclick = () => { const l = appLink(); if (!l) return toast('Nhập “Link app của bạn” rồi bấm Lưu trước', 'err'); copyText(l); };
+  $('#newKey').onclick = async () => { if (!await ask('Tạo mã mới? App trên điện thoại sẽ phải nhập lại mã.', 'Tạo mã mới', true)) return; const r = await call({ a: 'newkey' }); if (r && r.ok) { S.config = r; renderCloud(); } };
+}
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('#installBtn').classList.remove('hidden'); });
+$('#installBtn').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall = null; $('#installBtn').classList.add('hidden'); };
+function renderInstall() {
+  const c = S.config;
+  $('#installNote').innerHTML = MODE === 'local'
+    ? 'Web trên mạch (http) chỉ dùng trong WiFi nhà và không cài thành app được. Hãy mở <b>link app (https)</b> ở mục trên để cài — app chạy được cả khi ra ngoài.' + (c && c.appurl ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-copy="${esc(appLink())}">${ICON.copy}Sao chép link app</button></div>` : '')
+    : 'Sau khi cài, app mở toàn màn hình như app thật và nhớ mã thiết bị của bạn.';
+}
+
+/* ====================== BẢO MẬT ====================== */
+function pwScore(pw) {
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (pw.length >= 12) s++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+  if (/\d/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  if (/^(.)\1+$/.test(pw) || /^(12345678|123456789|password|htp12345|11111111|00000000|87654321|qwertyui)$/i.test(pw)) s = 0;
+  return Math.min(4, s);
+}
+const PW_TXT = ['Rất yếu', 'Yếu', 'Tạm được', 'Mạnh', 'Rất mạnh'];
+function paintMeter(el, pw) {
+  const sc = pw ? pwScore(pw) : 0;
+  el.style.width = (pw ? 20 + sc * 20 : 0) + '%';
+  el.style.background = ['#ff5d6c', '#ff8a5c', '#ffc857', '#7ddc6f', '#22d3a6'][sc];
+  return sc;
+}
+function renderSecurity() {
+  const c = S.config; if (!c) return;
+  $('#defpwNote').classList.toggle('hidden', !c.defpw);
+  $('#apiBox').classList.toggle('hidden', !c.apikey);
+  $('#apiKeyV').textContent = c.apikey || '';
+}
+$('#pwNew').oninput = () => paintMeter($('#pwMeter'), $('#pwNew').value);
+$('#pwSave').onclick = async () => {
+  const o = $('#pwOld').value, n = $('#pwNew').value, n2 = $('#pwNew2').value;
+  if (!AUTH.key || HC.hex(HC.deriveKey(o)) !== HC.hex(AUTH.key)) return toast('Mật khẩu hiện tại không đúng', 'err');
+  if (n.length < 8 || n.length > 64) return toast('Mật khẩu mới phải từ 8 đến 64 ký tự', 'err');
+  if (n !== n2) return toast('Hai lần nhập mật khẩu mới không giống nhau', 'err');
+  if (n === o) return toast('Mật khẩu mới trùng mật khẩu cũ', 'err');
+  if (pwScore(n) < 2 && !await ask('Mật khẩu mới khá yếu, dễ bị đoán. Vẫn dùng?', 'Vẫn dùng')) return;
+  const b = $('#pwSave'); b.disabled = true;
+  try {
+    const r = await call({ a: 'passwd', new_x: n });
+    if (r && r.ok) {
+      const remember = LS.get('auth_' + AUTH.id(), null) != null, oldKey = AUTH.key, newKey = HC.deriveKey(n);
+      // Mạch đổi khoá ngay sau khi trả lời: thử khoá mới vài lần cho chắc
+      let okNew = false;
+      for (let i = 0; i < 8 && !okNew; i++) {
+        await sleep(i ? 600 : 900);
+        AUTH.key = newKey;
+        try { const j = await API.call({ a: 'status' }); okNew = !!(j && j.ok); } catch (e) {}
+      }
+      if (!okNew) { AUTH.key = oldKey; toast('Mạch chưa nhận mật khẩu mới, hãy thử lại', 'err'); b.disabled = false; return; }
+      AUTH.save(remember);
+      $('#pwOld').value = $('#pwNew').value = $('#pwNew2').value = ''; paintMeter($('#pwMeter'), '');
+      toast('Đã đổi mật khẩu thiết bị', 'ok');
+      await loadAll();
+    }
+  } catch (e) {}
+  b.disabled = false;
+};
+$('#apiCopy').onclick = () => copyText($('#apiKeyV').textContent);
+$('#apiNew').onclick = async () => {
+  if (!await ask('Đổi khoá API? Các Siri Phím tắt cũ sẽ ngừng chạy cho tới khi bạn dán khoá mới.', 'Đổi khoá', true)) return;
+  const r = await call({ a: 'newapikey' }); if (r && r.ok) { S.config = r; renderSecurity(); renderVoice(); toast('Đã tạo khoá API mới', 'ok'); }
+};
+$('#logoutBtn').onclick = async () => { if (!await ask('Đăng xuất khỏi máy này? Lần sau phải nhập lại mật khẩu thiết bị.', 'Đăng xuất', true)) return; logout(''); };
+
+/* ====================== LOẠI MẠCH ====================== */
+let boardSel = null;
+function renderBoard() {
+  const c = S.config; if (!c) return;
+  const ci = c.chipInfo || {}, mb = v => v ? (v / 1048576).toFixed(v % 1048576 ? 1 : 0) + ' MB' : 'không có';
+  $('#chipKv').innerHTML = `<span>Chip</span><span>${esc(ci.model || c.chip || '-')}${ci.rev != null ? ' (rev ' + esc(ci.rev) + ')' : ''} · ${esc(ci.mhz || '-')} MHz</span><span>Flash</span><span>${mb(ci.flash)}</span><span>PSRAM</span><span>${mb(ci.psram)}</span><span>MAC</span><span class="mono">${esc(ci.mac || '-')}</span><span>Đang dùng</span><span>${esc(c.boardName || c.board || '-')}</span>`;
+  if (boardSel == null || !(c.boards || []).some(b => b.id === boardSel)) boardSel = c.board;
+  $('#boardList').innerHTML = (c.boards || []).map(b => `<div class="item ${b.id === boardSel ? 'sel' : ''}" data-bid="${esc(b.id)}"><div class="grow"><b>${esc(b.name)}${b.id === c.board ? ' <span class="badge on">đang dùng</span>' : ''}</b><small>${esc(b.n)} chân điều khiển · ${esc(b.note)}</small></div></div>`).join('');
+  const remote = MODE === 'cloud';
+  $('#boardRemote').classList.toggle('hidden', !remote);
+  $('#boardSave').classList.toggle('hidden', remote);
+  $('#boardSave').disabled = boardSel === c.board;
+  $('#genOpen2').classList.toggle('hidden', MODE === 'local' && !c.appurl);
+}
+$('#boardList').onclick = e => { const it = e.target.closest('[data-bid]'); if (!it || MODE === 'cloud') return; boardSel = it.dataset.bid; renderBoard(); };
+$('#boardSave').onclick = async () => {
+  const b = (S.config.boards || []).find(x => x.id === boardSel); if (!b) return;
+  if (!await ask(`Đổi sang “${b.name}”? Mạch sẽ khởi động lại và dùng danh sách chân mới.`, 'Đổi & khởi động lại')) return;
+  const r = await call({ a: 'board', id: boardSel });
+  if (r && r.ok) { toast('Mạch đang khởi động lại…', 'ok'); S.sig = ''; setTimeout(() => loadAll().catch(() => {}), MODE === 'demo' ? 1200 : 8000); }
+};
+
+/* ====================== TẠO CODE NẠP (Arduino IDE / PlatformIO) ====================== */
+const GEN = { board: 's3-oct-v10', tool: LS.get('genTool', 'arduino') };
+const chipSvg = col => `<svg class="chipic" viewBox="0 0 42 42"><rect x="9" y="9" width="24" height="24" rx="4" fill="${col}"/><rect x="15" y="15" width="12" height="12" rx="2" fill="#0a0f1c" opacity=".35"/>${[11, 17, 23, 29].map(v => `<path d="M${v + 1} 9V4M${v + 1} 38v-5M9 ${v + 1}H4M38 ${v + 1}h-5" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`).join('')}</svg>`;
+const cstr = v => '"' + String(v).replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+const genBoard = () => BOARD_CAT.find(x => x.id === GEN.board) || BOARD_CAT[0];
+function genConfig() {
+  const b = genBoard(), pw = $('#gPass').value || 'htp12345';
+  return `/*********************************************************************
+ *  htp.phuc – CẤU HÌNH CỦA BẠN (tạo bằng app htp.phuc ngày ${new Date().toLocaleDateString('vi-VN')})
+ *  Mạch: ${b.name} (${b.chip})
+ *********************************************************************/
+#pragma once
+
+// Mật khẩu thiết bị: web/app phải nhập đúng mới vào được (8–64 ký tự).
+// Quên mật khẩu: giữ nút BOOT 15 giây để quay về mật khẩu này.
+#define DEVICE_PASSWORD ${cstr(pw)}
+
+// WiFi cài đặt "htp.phuc-XXXX" dùng mật khẩu thiết bị (true) hay để mở (false)
+#define AP_USE_PASSWORD ${$('#gApPw').checked ? 'true' : 'false'}
+
+// Loại mạch – đổi được trên web của mạch: Cài đặt → Loại mạch
+#define HTP_DEFAULT_BOARD ${cstr(b.id)}
+
+// Điều khiển từ xa (app điện thoại)
+#define APP_URL ${cstr($('#gApp').value.trim())}
+#define MQTT_HOST ${cstr($('#gHost').value.trim() || 'broker.emqx.io')}
+#define MQTT_PORT ${parseInt($('#gPort').value) || 1883}
+#define MQTT_TLS ${$('#gTls').checked ? 'true' : 'false'}
+#define MQTT_USER ${cstr($('#gUser').value.trim())}
+#define MQTT_PASS ${cstr($('#gBpass').value)}
+#define MQTT_WSS ${cstr($('#gWs').value.trim() || 'wss://broker.emqx.io:8084/mqtt')}
+`;
+}
+function genSteps(b, tool) {
+  const core = b.core === 'esp8266'
+    ? 'Vào <b>File → Preferences</b>, ô “Additional boards manager URLs” dán <code>http://arduino.esp8266.com/stable/package_esp8266com_index.json</code>, rồi vào <b>Boards Manager</b> cài <b>esp8266 by ESP8266 Community</b>.'
+    : 'Vào <b>Boards Manager</b> cài <b>esp32 by Espressif Systems</b> (bản 3.x).';
+  const last = 'Mạch phát WiFi <b>htp.phuc-XXXX</b>' + ($('#gApPw').checked ? ' (mật khẩu WiFi = mật khẩu thiết bị)' : '') + ' → điện thoại vào WiFi đó → mở <b>http://192.168.4.1</b> → đăng nhập → chọn WiFi nhà.';
+  if (tool === 'arduino') return [
+    'Cài <b>Arduino IDE 2</b> (arduino.cc).', core,
+    'Vào <b>Library Manager</b> cài <b>PubSubClient</b> (Nick O’Leary).',
+    'Tải code bên dưới, giải nén, mở <b>htp_phuc/htp_phuc.ino</b>. Mật khẩu đã điền sẵn trong <b>config.h</b>.',
+    'Menu <b>Tools</b>:<br>' + b.ard.join('<br>'),
+    'Chọn cổng COM của mạch → bấm <b>Upload</b>. Mở <b>Serial Monitor 115200</b> để xem mã thiết bị.', last
+  ];
+  return [
+    'Cài <b>VS Code</b> và tiện ích <b>PlatformIO IDE</b>.',
+    'Tải code bên dưới, giải nén, <b>File → Open Folder</b> chọn thư mục có file <b>platformio.ini</b>.',
+    `Môi trường đã chọn sẵn: <code>env:${b.env}</code>${b.id === 'esp8266-nodemcu' ? ' (Wemos D1 mini: đổi default_envs thành <code>d1_mini</code>)' : ''}. PlatformIO tự tải nền tảng ${b.core === 'esp8266' ? 'espressif8266' : 'espressif32'} và thư viện PubSubClient.`,
+    'Bấm <b>→ Upload</b> ở thanh dưới cùng, rồi bấm biểu tượng ổ cắm để mở <b>Serial Monitor</b> (115200).',
+    b.chip === 'ESP32-S3' ? 'ESP32-S3 cắm cổng <b>USB</b> (không phải cổng UART): sửa <code>-DARDUINO_USB_CDC_ON_BOOT=0</code> thành <code>1</code> trong platformio.ini.' : 'Không nạp được: giữ nút BOOT khi thấy “Connecting…”.',
+    last
+  ];
+}
+function genReadme(b) {
+  const plain = t => t.replace(/<br>/g, '\n   ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+  return `htp.phuc – Smart Switch
+Ý tưởng & phát triển: htp.phuc
+
+Mạch    : ${b.name} (${b.chip})
+Chân    : ${b.pins.map(x => typeof x === 'number' ? 'GPIO' + x : x).join(', ')}  (mức LOW = BẬT)
+Đèn báo : ${b.led}
+Công cụ : ${GEN.tool === 'pio' ? 'PlatformIO' : 'Arduino IDE'}
+
+CÁC BƯỚC NẠP
+${genSteps(b, GEN.tool).map((t, i) => `${i + 1}. ${plain(t)}`).join('\n')}
+
+Mật khẩu thiết bị nằm trong htp_phuc/config.h (DEVICE_PASSWORD).
+Quên mật khẩu: giữ nút BOOT trên mạch 15 giây để về mật khẩu trong config.h.
+`;
+}
+function renderGen() {
+  $('#genBoards').innerHTML = BOARD_CAT.map(b => `<button class="bcard ${b.id === GEN.board ? 'sel' : ''}" data-gb="${b.id}">${chipSvg(CHIP_COLOR[b.chip])}<span><span class="cbadge" style="background:${CHIP_COLOR[b.chip]}">${b.chip}</span><b>${esc(b.name)}</b><small>${b.pins.length} chân · ${esc(b.led)}</small><small>${esc(b.note)}</small></span></button>`).join('');
+  $$('#gTool button').forEach(x => x.classList.toggle('on', x.dataset.v === GEN.tool));
+  $('#gSteps').innerHTML = genSteps(genBoard(), GEN.tool).map(t => `<li>${t}</li>`).join('');
+  $('#gConfig').textContent = genConfig();
+  const pw = $('#gPass').value, sc = paintMeter($('#gMeter'), pw);
+  const apBad = pw && $('#gApPw').checked && (pw.length > 63 || /[^\x20-\x7e]/.test(pw));
+  $('#gPassMsg').textContent = (!pw ? 'Chưa nhập: code sẽ dùng mật khẩu mặc định htp12345 (không an toàn).' : pw.length < 8 ? 'Cần ít nhất 8 ký tự.' : pw.length > 64 ? 'Tối đa 64 ký tự.' : 'Độ mạnh: ' + PW_TXT[sc])
+    + (apBad ? ' · Lưu ý: WiFi chỉ nhận chữ không dấu, số và ký hiệu thường, nên WiFi cài đặt htp.phuc-XXXX sẽ để mở (web vẫn bắt nhập mật khẩu). Muốn WiFi cài đặt cũng có mật khẩu: dùng mật khẩu không dấu.' : '');
+}
+function openGen() {
+  if (!$('#gApp').value) $('#gApp').value = MODE === 'cloud' && location.protocol === 'https:' ? location.origin + location.pathname.replace(/index\.html$/, '') : (S.config && S.config.appurl) || '';
+  if (S.config && S.config.board && BOARD_CAT.some(b => b.id === S.config.board) && !GEN.touched) GEN.board = S.config.board;
+  $('#gen').classList.remove('hidden');
+  renderGen();
+}
+function closeGen() { $('#gen').classList.add('hidden'); if (location.hash === '#gen') history.replaceState(null, '', location.pathname + location.search); }
+function loadScript(src, globalName) {
+  return new Promise((res, rej) => {
+    if (window[globalName]) return res();
+    const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Không tải được ' + src)); document.head.appendChild(s);
+  });
+}
+async function genDownload() {
+  const pw = $('#gPass').value, b = genBoard(), btn = $('#gDownload');
+  if (pw && (pw.length < 8 || pw.length > 64)) return toast('Mật khẩu thiết bị phải từ 8 đến 64 ký tự', 'err');
+  if (!pw && !await ask('Chưa đặt mật khẩu. Code sẽ dùng mật khẩu mặc định htp12345 – ai biết cũng vào được. Vẫn tải?', 'Vẫn tải')) return;
+  if (pw && pwScore(pw) < 2 && !await ask('Mật khẩu khá yếu, dễ bị đoán. Vẫn dùng?', 'Vẫn dùng')) return;
+  const name = `htp_phuc_${b.env}_${GEN.tool === 'pio' ? 'platformio' : 'arduino'}.zip`;
+  if (MODE === 'demo') {
+    openSheet(`<h3>Bản xem trước không tải file được</h3><p class="muted" style="font-size:13.5px">Trên app thật, nút này tải về <b>${esc(name)}</b> gồm toàn bộ code + config.h đã điền mật khẩu. Nội dung config.h:</p><pre class="code">${esc(genConfig())}</pre><div class="sp"></div><button class="btn" style="width:100%" id="shClose">Đóng</button>`);
+    $('#shClose').onclick = closeSheet; return;
+  }
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Đang đóng gói…';
+  try {
+    await loadScript('jszip.min.js', 'JSZip');
+    const files = ['htp_phuc.ino', 'boards.h', 'htp_crypto.h', 'voice_match.h', 'web_index.h', 'platformio.ini'];
+    const got = await Promise.all(files.map(f => fetch('firmware/' + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Thiếu file firmware/' + f + ' trên trang app'); return r.text(); })));
+    const zip = new JSZip(), root = name.replace(/\.zip$/, '') + '/';
+    files.slice(0, 5).forEach((f, i) => zip.file(root + 'htp_phuc/' + f, got[i]));
+    zip.file(root + 'htp_phuc/config.h', genConfig());
+    if (GEN.tool === 'pio') zip.file(root + 'platformio.ini', got[5].replace(/^src_dir\s*=.*$/m, 'src_dir = htp_phuc').replace(/^default_envs\s*=.*$/m, 'default_envs = ' + b.env));
+    zip.file(root + 'HUONG_DAN_NAP.txt', genReadme(b));
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+    toast('Đã tạo ' + name + ' – xem thư mục Tải về', 'ok');
+  } catch (e) { toast(e.message || 'Không tạo được file', 'err'); }
+  btn.disabled = false; btn.textContent = 'Tải code (.zip)';
+}
+$('#genBoards').onclick = e => { const c = e.target.closest('[data-gb]'); if (!c) return; GEN.board = c.dataset.gb; GEN.touched = true; renderGen(); };
+$('#gTool').onclick = e => { const b = e.target.closest('button'); if (!b) return; GEN.tool = b.dataset.v; LS.set('genTool', GEN.tool); renderGen(); };
+['gPass', 'gApp', 'gHost', 'gPort', 'gUser', 'gBpass', 'gWs'].forEach(id => $('#' + id).addEventListener('input', renderGen));
+$('#gApPw').onchange = renderGen;
+$('#gTls').onchange = () => { const p = $('#gPort'); if ($('#gTls').checked && p.value == '1883') p.value = 8883; if (!$('#gTls').checked && p.value == '8883') p.value = 1883; renderGen(); };
+$('#gEye').onclick = () => { const i = $('#gPass'); i.type = i.type === 'password' ? 'text' : 'password'; };
+$('#gDownload').onclick = genDownload;
+$('#gCopy').onclick = () => copyText(genConfig());
+$('#genClose').onclick = closeGen;
+$('#lgGen').onclick = openGen;
+$('#genOpen2').onclick = () => {
+  if (MODE !== 'local') return openGen();
+  const u = S.config && S.config.appurl;
+  if (u) window.open(u.replace(/#.*$/, '') + '#gen', '_blank'); else toast('Trang tạo code nằm trên app htp.phuc (GitHub Pages)', 'err');
+};
+
+/* ---------- Đăng nhập: nút & phím ---------- */
+$('#lgBtn').onclick = doLogin;
+$('#lgEye').onclick = () => { const i = $('#lgPass'); i.type = i.type === 'password' ? 'text' : 'password'; };
+if (location.hash === '#gen' && MODE !== 'local') setTimeout(openGen, 60);
+
+/* ====================== TAB & VẼ ====================== */
+function showTab(t) {
+  $$('.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + t));
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  LS.set('tab', t); window.scrollTo(0, 0);
+  if (t === 'voice') voiceSupportNote();
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
+function renderAll() {
+  renderConn(); renderBanner(); renderSystem(); renderPins(true); renderSchedForm(); renderSched(); renderTimers(); renderClockInfo();
+  renderVoice(); renderLed(); renderWifiNow(); renderPinCfg(); renderSys(); renderCloud(); renderInstall(); renderSecurity(); renderBoard();
+}
+setInterval(() => { tickTimers(); tickLed(); }, 1000);
+
+/* ====================== KHỞI ĐỘNG ====================== */
+function readHashCfg() {
+  if (MODE !== 'cloud' || !location.hash.includes('k=')) return;
+  const q = new URLSearchParams(location.hash.slice(1)), c = Cloud.cfg();
+  if (q.get('k')) c.key = q.get('k'); if (q.get('w')) c.ws = q.get('w'); if (q.get('u')) c.user = q.get('u'); if (q.get('p')) c.pass = q.get('p');
+  LS.set('cloud', c); history.replaceState(null, '', location.pathname + location.search);
+  toast('Đã nhận cài đặt từ link', 'ok');
+}
+async function boot() {
+  paintIcons(); renderDaysChips(); showTab(LS.get('tab', 'ctl')); voiceSupportNote(); readHashCfg();
+  renderConn(); renderBanner(); renderInstall();
+  await API.connect();
+  await fetchHello();
+  if (AUTH.load()) {
+    try { const j = await call({ a: 'status' }, true); if (j && j.ok) { enterApp(); return; } } catch (e) {}
+    AUTH.key = null;
+  }
+  showLogin();
+}
+boot();
+if (MODE === 'cloud' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && MODE === 'local' && S.loggedIn) call({ a: 'status' }, true).catch(() => {}); });
+})();
+</script>
+</body>
+</html>
