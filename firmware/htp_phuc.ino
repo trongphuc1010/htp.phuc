@@ -74,7 +74,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.3.0"
+#define FW_VERSION        "2.4.0"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -782,9 +782,20 @@ void applyTxPower() {
 #endif
 }
 
+// Phản hồi nhanh: TẮT chế độ ngủ WiFi (modem sleep). Mặc định ESP8266/ESP32 ngủ giữa các nhịp
+// beacon của router nên lệnh bật/tắt tới mạch bị giữ lại 0,1–3 giây (rõ nhất trên ESP8266).
+void wifiFast() {
+#if defined(ESP8266)
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+#else
+  WiFi.setSleep(false);
+#endif
+}
+
 void beginSta() {
   if (!wSsid.length()) return;
   applyTxPower();
+  wifiFast();
   staPaused = false;
   WiFi.begin(wSsid.c_str(), wPass.c_str());
 }
@@ -844,6 +855,7 @@ void startNtp() {
 }
 
 void onStaUp() {
+  wifiFast();
   startNtp();
   Serial.printf("[WIFI] Da ket noi %s, IP: %s  ->  http://%s.local\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), hostName.c_str());
   if (mdnsOn) MDNS.end();
@@ -1438,11 +1450,14 @@ void mqttTask() {
   }
   uint32_t now = millis();
   if (!mqtt.connected()) {
-    if (lastMqttTry && now - lastMqttTry < 15000) return;
+    if (lastMqttTry && now - lastMqttTry < 5000) return;   // mất kết nối: thử lại sau 5 giây
     lastMqttTry = now ? now : 1;
     if (mqTls) netTls.setInsecure();
     mqtt.setClient(mqTls ? (Client&)netTls : (Client&)netPlain);
     mqtt.setServer(mqHost.c_str(), mqPort);
+#if defined(ESP8266)
+    WiFiClient::setDefaultNoDelay(true);   // gửi gói tin ngay, không gom (Nagle) → trả lời nhanh hơn
+#endif
     String cid = String("htpphuc-") + devKey + "-" + String((uint32_t)(HTP_RANDOM() & 0xFFFF), HEX);
     String willT = topicBase() + "/online";
     bool ok = mqtt.connect(cid.c_str(),
@@ -1450,12 +1465,13 @@ void mqttTask() {
                            mqUser.length() ? mqPass.c_str() : nullptr,
                            willT.c_str(), 0, true, "0");
     if (ok) {
+      if (!mqTls) netPlain.setNoDelay(true);
       mqtt.subscribe((topicBase() + "/cmd").c_str());
       mqtt.publish(willT.c_str(), "1", true);
       Serial.printf("[MQTT] Da ket noi %s:%u, topic: %s/#\n", mqHost.c_str(), (unsigned)mqPort, topicBase().c_str());
       markState();
     } else {
-      Serial.printf("[MQTT] Ket noi loi (%d), thu lai sau 15s\n", mqtt.state());
+      Serial.printf("[MQTT] Ket noi loi (%d), thu lai sau 5s\n", mqtt.state());
     }
     return;
   }

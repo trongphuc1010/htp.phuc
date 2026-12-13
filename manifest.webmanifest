@@ -1,7 +1,7 @@
 {
-  "name": "htp.phuc – Điều khiển thông minh",
-  "short_name": "htp.phuc",
-  "description": "Bật tắt đèn, thiết bị ESP32-S3 bằng app và giọng nói – htp.phuc",
+  "name": "Trọng Phúc Smart",
+  "short_name": "Trọng Phúc Smart",
+  "description": "Bật tắt đèn, thiết bị ESP32 / ESP8266 bằng app và giọng nói – Trọng Phúc Smart",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
@@ -10,8 +10,23 @@
   "background_color": "#0a0f1c",
   "theme_color": "#0a0f1c",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

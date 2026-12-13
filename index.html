@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="htp.phuc">
+<meta name="apple-mobile-web-app-title" content="Trọng Phúc Smart">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3a6'/%3E%3Cstop offset='1' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 11.5a14.5 14.5 0 0 0-8.6 26.2c1.5 1.1 2.4 2.9 2.4 4.8v1.5h12.4v-1.5c0-1.9.9-3.7 2.4-4.8A14.5 14.5 0 0 0 32 11.5z' fill='none' stroke='%23fff' stroke-width='3.4'/%3E%3Cpath d='M26.5 50h11M28.5 55.5h7' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3Cpath d='M34.5 18.5 26 31h6.5l-3 9.5L38 27.5h-6.5z' fill='%23fff'/%3E%3C/svg%3E">
-<title>htp.phuc · Điều khiển thông minh</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3a6'/%3E%3Cstop offset='1' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url%28%23g%29'/%3E%3Cg transform='scale%28.125%29'%3E%3Cg transform='translate%28-3 0%29'%3E%3Crect x='98' y='150' width='168' height='44' rx='9' fill='%23fff'/%3E%3Crect x='160' y='150' width='44' height='212' rx='9' fill='%23fff'/%3E%3Crect x='288' y='150' width='44' height='212' rx='9' fill='%23fff'/%3E%3Cpath d='M310 172H352A46 46 0 0 1 352 264H310' fill='none' stroke='%23fff' stroke-width='44'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<title>Trọng Phúc Smart · Điều khiển thông minh</title>
 <style>
 :root{
   --bg:#0a0f1c;--bg2:#0e1526;--card:#121a2d;--card2:#18223a;--line:#24304d;--text:#e8eefc;--muted:#8a97b5;
@@ -34,6 +34,8 @@ svg{width:1em;height:1em;flex:none}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand .logo{width:38px;height:38px;border-radius:11px;box-shadow:0 6px 20px #22d3a633}
 .word{font-weight:800;font-size:20px;letter-spacing:-.3px;line-height:1}
+.top .word{font-size:clamp(15px,4.6vw,20px);white-space:nowrap}
+.brand>div{min-width:0}
 .word span{color:var(--acc)}
 .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .conn{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:12.5px;white-space:nowrap}
@@ -288,8 +290,8 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 <body>
 <header class="top">
   <div class="brand">
-    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg)"/><path d="M32 11.5a14.5 14.5 0 0 0-8.6 26.2c1.5 1.1 2.4 2.9 2.4 4.8v1.5h12.4v-1.5c0-1.9.9-3.7 2.4-4.8A14.5 14.5 0 0 0 32 11.5z" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="M26.5 50h11M28.5 55.5h7" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M34.5 18.5 26 31h6.5l-3 9.5L38 27.5h-6.5z" fill="#fff"/></svg>
-    <div><div class="word">htp<span>.</span>phuc</div><div class="sub" id="devName">Điều khiển thông minh</div></div>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg)"/><g transform="scale(.125)"><g transform="translate(-3 0)"><rect x="98" y="150" width="168" height="44" rx="9" fill="#fff"/><rect x="160" y="150" width="44" height="212" rx="9" fill="#fff"/><rect x="288" y="150" width="44" height="212" rx="9" fill="#fff"/><path d="M310 172H352A46 46 0 0 1 352 264H310" fill="none" stroke="#fff" stroke-width="44"/></g></g></svg>
+    <div><div class="word">Trọng Phúc <span>Smart</span></div><div class="sub" id="devName">Điều khiển thông minh</div></div>
   </div>
   <div class="conn" id="conn"><i></i><span>Đang kết nối…</span></div>
 </header>
@@ -339,22 +341,23 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 <section id="tab-voice" class="tab hidden">
   <div class="card voice-hero">
     <button class="mic" id="micBtn" aria-label="Nói lệnh"><span data-i="mic"></span></button>
-    <div class="vstate" id="vState">Nhấn mic rồi nói: “hey bật đèn phòng khách”</div>
+    <div class="vstate" id="vState">Nhấn mic rồi nói: “bật đèn phòng khách”</div>
     <div class="heard" id="vHeard"></div>
     <div class="vres" id="vRes"></div>
     <div class="note hidden" id="vSupport" style="text-align:left"></div>
     <div style="text-align:left;margin-top:12px">
-      <div class="opt"><div>Nghe liên tục<small>Luôn nghe khi app đang mở, chỉ làm theo câu bắt đầu bằng từ đánh thức (“hey…”)</small></div><label class="tg"><input type="checkbox" id="vCont"><span></span></label></div>
+      <div class="opt"><div>Nghe liên tục<small>Luôn nghe khi app đang mở, nghe được “bật/tắt + tên thiết bị” là làm ngay</small></div><label class="tg"><input type="checkbox" id="vCont"><span></span></label></div>
+      <div class="opt"><div>Bắt buộc từ đánh thức<small>Chỉ làm theo câu có từ đánh thức (VD “hey bật…”) – nên bật nếu nghe liên tục ở chỗ đông người</small></div><label class="tg"><input type="checkbox" id="vWake"><span></span></label></div>
       <div class="opt"><div>Tự nghe khi mở app<small>Mở app là nghe ngay, không cần bấm mic</small></div><label class="tg"><input type="checkbox" id="vAuto"><span></span></label></div>
       <div class="opt"><div>Đọc phản hồi<small>Điện thoại nói “Đã bật …” sau mỗi lệnh</small></div><label class="tg"><input type="checkbox" id="vSpeak"><span></span></label></div>
     </div>
-    <div class="row" style="margin-top:10px"><input type="text" class="grow" id="vText" placeholder="Gõ thử: hey bật đèn phòng khách"><button class="btn" id="vSend">Gửi</button></div>
+    <div class="row" style="margin-top:10px"><input type="text" class="grow" id="vText" placeholder="Gõ thử: bật đèn phòng khách"><button class="btn" id="vSend">Gửi</button></div>
   </div>
   <div class="card">
     <h2><span data-i="list"></span>Câu lệnh của từng thiết bị</h2>
-    <p class="muted"><span id="vMultiNote"></span>Câu nói = <b>[từ đánh thức]</b> + <b>bật/tắt</b> + <b>câu lệnh</b>. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói “tắt tất cả / tắt hết” để tắt mọi thứ.</p>
+    <p class="muted"><span id="vMultiNote"></span>Câu nói = <b>bật/tắt</b> + <b>tên thiết bị</b> (hoặc câu lệnh riêng), không cần “hey”. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói “tắt tất cả / tắt hết” để tắt mọi thứ.</p>
     <div id="voiceList"></div>
-    <label class="lbl">Từ đánh thức (cách nhau dấu phẩy)</label>
+    <label class="lbl">Từ đánh thức (không bắt buộc, chỉ dùng khi bật “Bắt buộc từ đánh thức”)</label>
     <div class="row"><input type="text" class="grow" id="wakeIn"><button class="btn" id="wakeSave">Lưu</button></div>
   </div>
   <div class="card">
@@ -371,8 +374,8 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
     <div class="sp"></div>
     <b>Android</b>
     <ol class="steps">
-      <li>Cài app htp.phuc ra màn hình chính, bật <b>Tự nghe khi mở app</b> ở trên.</li>
-      <li>Nói <i>“Hey Google, mở htp.phuc”</i> → app mở và nghe ngay → nói <i>“bật đèn phòng khách”</i>.</li>
+      <li>Cài app Trọng Phúc Smart ra màn hình chính, bật <b>Tự nghe khi mở app</b> ở trên.</li>
+      <li>Nói <i>“Hey Google, mở Trọng Phúc Smart”</i> → app mở và nghe ngay → nói <i>“bật đèn phòng khách”</i>.</li>
     </ol>
     <div class="note">Các địa chỉ http ở trên chỉ chạy khi điện thoại đang dùng <b>WiFi nhà</b>.</div>
   </div>
@@ -501,22 +504,22 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 
   <div class="card">
     <h2><span data-i="phone"></span>Cài app lên điện thoại</h2>
-    <button class="btn primary hidden" id="installBtn" style="width:100%;margin:8px 0">Cài app htp.phuc</button>
+    <button class="btn primary hidden" id="installBtn" style="width:100%;margin:8px 0">Cài app Trọng Phúc Smart</button>
     <ol class="steps">
       <li><b>Android (Chrome):</b> mở link app → menu ⋮ → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li>
       <li><b>iPhone (Safari):</b> mở link app → nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>.</li>
     </ol>
     <div class="note" id="installNote"></div>
   </div>
-  <div class="foot"><b>htp.phuc</b> · Smart Switch ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: htp.phuc</div>
+  <div class="foot"><b>Trọng Phúc Smart</b> · ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: Trọng Phúc (htp.phuc)</div>
 </section>
 </main>
 
 <!-- ================= ĐĂNG NHẬP ================= -->
 <div class="login hidden" id="login">
   <div class="login-box">
-    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg2)"/><path d="M32 11.5a14.5 14.5 0 0 0-8.6 26.2c1.5 1.1 2.4 2.9 2.4 4.8v1.5h12.4v-1.5c0-1.9.9-3.7 2.4-4.8A14.5 14.5 0 0 0 32 11.5z" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="M26.5 50h11M28.5 55.5h7" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M34.5 18.5 26 31h6.5l-3 9.5L38 27.5h-6.5z" fill="#fff"/></svg>
-    <div class="word">htp<span>.</span>phuc</div>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg2)"/><g transform="scale(.125)"><g transform="translate(-3 0)"><rect x="98" y="150" width="168" height="44" rx="9" fill="#fff"/><rect x="160" y="150" width="44" height="212" rx="9" fill="#fff"/><rect x="288" y="150" width="44" height="212" rx="9" fill="#fff"/><path d="M310 172H352A46 46 0 0 1 352 264H310" fill="none" stroke="#fff" stroke-width="44"/></g></g></svg>
+    <div class="word">Trọng Phúc <span>Smart</span></div>
     <div class="lg-dev" id="lgDev"></div>
     <form id="lgForm" autocomplete="on" onsubmit="return false">
       <div id="lgCloud" class="hidden">
@@ -840,7 +843,7 @@ const Cloud = {
       let first = true;
       const cl = this.client = window.mqtt.connect(c.ws, {
         clientId: 'htpapp-' + rand8(), username: c.user || undefined, password: c.pass || undefined,
-        keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, clean: true
+        keepalive: 20, reconnectPeriod: 1500, connectTimeout: 8000, clean: true
       });
       const done = v => { if (first) { first = false; res(v); } };
       cl.on('connect', () => {
@@ -865,7 +868,25 @@ const Cloud = {
       setTimeout(() => done(false), 12000);
     });
   },
-  callK(k, p) {
+  // Đang kết nối lại (vừa mở app từ nền…): giữ lệnh tối đa 5 giây rồi gửi ngay khi có kết nối
+  waitConn(ms) {
+    const cl = this.client;
+    if (cl && cl.connected) return Promise.resolve(true);
+    if (!cl) return Promise.resolve(false);
+    return new Promise(res => {
+      const done = v => { clearTimeout(t); cl.removeListener('connect', on); res(v); };
+      const on = () => done(true), t = setTimeout(() => done(!!cl.connected), ms);
+      cl.on('connect', on);
+    });
+  },
+  // Mở lại app sau khi chạy nền lâu: kết nối cũ thường đã chết mà chưa biết → nối lại ngay
+  resume(hiddenMs) {
+    if (!this.client || !S.loggedIn) return;
+    if (hiddenMs > 15000 || !this.client.connected) { this.cfgSig = ''; this.connect(); }
+  },
+  async callK(k, p) {
+    if (this.connecting) await this.connecting;
+    if (!(this.client && this.client.connected) && !(await this.waitConn(5000))) throw new Error('Chưa kết nối máy chủ MQTT');
     return new Promise((res, rej) => {
       if (!this.client || !this.client.connected) return rej(new Error('Chưa kết nối máy chủ MQTT'));
       this.watch(k);
@@ -902,7 +923,7 @@ function vparse(text, pins, wake, req) {
   if (earliest(obj, [' tat ca ', ' het ', ' toan bo ', ' moi ', ' ca nha ', ' all '])[0] >= 0) { r.all = true; pins.forEach((p, i) => { if (!p.h) r.idx.push(i); }); return r; }
   let best = '';
   for (const hay of [obj, rest]) { if (best) break; pins.forEach(p => { for (const ph of split(p.v + ',' + p.n)) if (ph.length > best.length && hay.includes(ph)) best = ph; }); }
-  if (best) { pins.forEach((p, i) => { if (split(p.v + ',' + p.n).includes(best)) r.idx.push(i); }); return r; }
+  if (best) { r.best = best; r.phr = pins.flatMap(p => split(p.v + ',' + p.n)); pins.forEach((p, i) => { if (split(p.v + ',' + p.n).includes(best)) r.idx.push(i); }); return r; }
   const m = obj.match(/ (?:gpio|chan|so) (\d{1,3}) /);
   if (m) { const i = pins.findIndex(p => p.g == m[1]); if (i >= 0) { r.idx.push(i); return r; } }
   r.err = 3; return r;
@@ -1055,8 +1076,8 @@ API.call = p => API.callK(BR.active, p);
 // Gửi lệnh tới 1 mạch cụ thể (k = mã thiết bị)
 async function callOn(k, p, quiet, retried) {
   const b = BR.s(k);
-  let j;
-  try { j = await API.callK(k, p); }
+  let j; const t0 = performance.now();
+  try { j = await API.callK(k, p); b.rtt = Math.round(performance.now() - t0); }
   catch (e) { if (!quiet) toast((BR.list.length > 1 ? bName(k) + ': ' : '') + (e.message || 'Lỗi kết nối'), 'err'); throw e; }
   if (j && j.err === 'time' && j.now && !retried) { b.tsOff = j.now - Math.floor(Date.now() / 1000); return callOn(k, p, quiet, true); }
   if (j && j.err === 'auth' && S.loggedIn && p.a !== 'hello') { authLost(k); throw new Error(j.msg || 'Cần đăng nhập'); }
@@ -1092,7 +1113,7 @@ async function loadAll() {
 function lgErr(m) { const e = $('#lgErr'); e.textContent = m || ''; e.classList.toggle('hidden', !m); }
 function renderLoginInfo() {
   const h = S.hello, info = $('#lgDev');
-  if (h) info.innerHTML = `<b>${esc(h.name)}</b><br><span>${esc(h.boardName || h.chip)} · v${esc(h.fw)}</span>`;
+  if (h) info.innerHTML = `<b>${esc(!h.name || h.name === 'htp.phuc' ? 'Mạch ' + (h.chip || '') : h.name)}</b><br><span>${esc(h.boardName || h.chip)} · v${esc(h.fw)}</span>`;
   else info.innerHTML = MODE === 'cloud' ? 'Nhập mã thiết bị và mật khẩu để kết nối mạch của bạn qua Internet.' : 'Đang tìm mạch…';
   $('#lgCloud').classList.toggle('hidden', MODE !== 'cloud');
   if (MODE === 'cloud') {
@@ -1545,22 +1566,24 @@ function renderClockInfo() {
 
 /* ====================== GIỌNG NÓI ====================== */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const V = { rec: null, live: false, wantCont: LS.get('vCont', false), speak: LS.get('vSpeak', true), auto: LS.get('vAuto', false), stopReq: false };
-$('#vCont').checked = V.wantCont; $('#vSpeak').checked = V.speak; $('#vAuto').checked = V.auto;
+const V = { rec: null, live: false, wantCont: LS.get('vCont', false), needWake: LS.get('vWake', false), speak: LS.get('vSpeak', true), auto: LS.get('vAuto', false), stopReq: false, it: 0, lastSig: '', lastAt: 0 };
+$('#vCont').checked = V.wantCont; $('#vWake').checked = V.needWake; $('#vSpeak').checked = V.speak; $('#vAuto').checked = V.auto;
+$('#vWake').onchange = e => { V.needWake = e.target.checked; LS.set('vWake', V.needWake); setLive(V.live); };
 $('#vCont').onchange = e => { V.wantCont = e.target.checked; LS.set('vCont', V.wantCont); if (V.live) stopListen(); };
 $('#vSpeak').onchange = e => { V.speak = e.target.checked; LS.set('vSpeak', V.speak); };
 $('#vAuto').onchange = e => { V.auto = e.target.checked; LS.set('vAuto', V.auto); };
 function voiceSupportNote() {
   const n = $('#vSupport'); let msg = '';
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  if (DEMO) msg = '<b>Bản xem thử:</b> khung xem trước chặn micro, hãy dùng ô <b>Gõ thử</b> bên dưới để thử câu lệnh (ví dụ “hey tắt tất cả”). Trên app thật, nhấn mic và nói.';
+  if (DEMO) msg = '<b>Bản xem thử:</b> khung xem trước chặn micro, hãy dùng ô <b>Gõ thử</b> bên dưới để thử câu lệnh (ví dụ “tắt tất cả”). Trên app thật, nhấn mic và nói.';
   else if (!SR) msg = ios && standalone ? '<b>iPhone:</b> nhận giọng nói chỉ chạy trong <b>Safari</b>, không chạy khi mở từ biểu tượng ngoài màn hình chính. Hãy mở link app bằng Safari, hoặc dùng <b>Siri Phím tắt</b> (bên dưới).' : 'Trình duyệt này chưa hỗ trợ nhận giọng nói. Android: dùng <b>Chrome</b>. iPhone: dùng <b>Safari</b>. Bạn vẫn có thể gõ lệnh bên dưới.';
-  else if (MODE === 'local' && !window.isSecureContext) msg = 'Web trên mạch dùng <b>http</b> nên trình duyệt có thể chặn micro. Để nói lệnh, hãy dùng <b>app htp.phuc</b> (https, xem Cài đặt → App điện thoại) hoặc Siri Phím tắt. Ô gõ lệnh bên dưới vẫn dùng được.';
+  else if (MODE === 'local' && !window.isSecureContext) msg = 'Web trên mạch dùng <b>http</b> nên trình duyệt có thể chặn micro. Để nói lệnh, hãy dùng <b>app Trọng Phúc Smart</b> (https, xem Cài đặt → App điện thoại) hoặc Siri Phím tắt. Ô gõ lệnh bên dưới vẫn dùng được.';
   n.innerHTML = msg; n.classList.toggle('hidden', !msg);
 }
 function setLive(on, text) {
   V.live = on; $('#micBtn').classList.toggle('live', on);
-  $('#vState').textContent = text || (on ? (V.wantCont ? 'Đang nghe liên tục… nói “hey bật …”' : 'Đang nghe… hãy nói lệnh') : 'Nhấn mic rồi nói: “hey bật đèn phòng khách”');
+  const ex = (V.needWake ? 'hey ' : '') + 'bật đèn phòng khách';
+  $('#vState').textContent = text || (on ? (V.wantCont ? `Đang nghe liên tục… nói “${ex}”` : 'Đang nghe… hãy nói lệnh') : `Nhấn mic rồi nói: “${ex}”`);
 }
 function startListen() {
   if (!SR) { voiceSupportNote(); toast('Trình duyệt chưa hỗ trợ giọng nói', 'err'); return; }
@@ -1571,7 +1594,13 @@ function startListen() {
     let fin = '', tmp = '';
     for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else tmp += r[0].transcript; }
     $('#vHeard').textContent = '“' + (fin || tmp) + '”';
-    if (fin.trim()) runVoice(fin.trim(), V.wantCont);
+    if (fin.trim()) { clearTimeout(V.it); V.itSig = ''; fireVoice(fin.trim(), rec); return; }
+    // Chưa nói hết câu nhưng đã đủ "bật/tắt + tên thiết bị" → làm ngay, không chờ Google báo hết câu
+    const pr = voiceParse(tmp.trim());
+    if (!pr || !pr.early) { clearTimeout(V.it); V.itSig = ''; return; }
+    if (pr.sig === V.itSig) return;
+    clearTimeout(V.it); V.itSig = pr.sig;
+    V.it = setTimeout(() => { V.itSig = ''; fireVoice(tmp.trim(), rec); }, 300);
   };
   rec.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { V.stopReq = true; voiceSupportNote(); $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Không được phép dùng micro (cần https và cho phép micro).'; }
@@ -1580,18 +1609,39 @@ function startListen() {
   rec.onend = () => { if (V.wantCont && !V.stopReq) setTimeout(() => { if (!V.stopReq && V.rec === rec) { try { rec.start(); } catch (e) {} } }, 300); else setLive(false); };
   try { rec.start(); setLive(true); } catch (e) { setLive(false); }
 }
-function stopListen() { V.stopReq = true; try { V.rec && V.rec.stop(); } catch (e) {} setLive(false); }
-$('#micBtn').onclick = () => { V.live ? stopListen() : startListen(); };
-// Nhiều mạch: app tự hiểu câu lệnh rồi gửi lệnh tới ĐÚNG mạch có thiết bị đó
-async function sayMulti(text, requireWake) {
+function stopListen() { V.stopReq = true; clearTimeout(V.it); try { V.rec && V.rec.stop(); } catch (e) {} setLive(false); }
+// Hiểu câu ngay trên điện thoại (tất cả mạch). early = đủ chắc để chạy khi chưa nói hết câu
+function voiceParse(text) {
+  if (!text) return null;
   const items = [], wakes = new Set();
   BR.ready().forEach(({ k }) => {
     const c = BR.s(k).config; if (!c) return;
     c.pins.filter(p => !p.h).forEach(p => items.push({ k, p }));
     String(c.wake || '').split(/[,;|]/).forEach(w => { if (w.trim()) wakes.add(w.trim()); });
   });
+  if (!items.length) return null;
   if (!wakes.size) ['hey', 'hây', 'hê'].forEach(w => wakes.add(w));
-  const r = vparse(text, items.map(x => x.p), [...wakes].join(','), requireWake);
+  const r = vparse(text, items.map(x => x.p), [...wakes].join(','), V.needWake && V.wantCont);
+  r.items = items;
+  r.sig = r.err ? '' : r.action + ':' + (r.all ? 'all' : r.idx.map(i => items[i].k + '/' + items[i].p.g).join(','));
+  // tên vừa khớp mà là phần đầu của tên dài hơn ("đèn" / "đèn sân") → chờ nói hết câu
+  r.early = !r.err && r.idx.length > 0 && (r.all || (!!r.best && !r.phr.some(x => x !== r.best && x.trim().startsWith(r.best.trim() + ' '))));
+  return r;
+}
+function fireVoice(text, rec) {
+  const pr = voiceParse(text);
+  if (pr && pr.sig && pr.sig === V.lastSig && Date.now() - V.lastAt < 4000) return;   // đã làm lệnh này từ kết quả tạm
+  if (pr && pr.sig) { V.lastSig = pr.sig; V.lastAt = Date.now(); }
+  if (rec && !V.wantCont && pr && pr.sig) { try { rec.stop(); } catch (e) {} }        // xong lệnh: thôi nghe luôn
+  runVoice(text, V.needWake && V.wantCont, pr);
+}
+$('#micBtn').onclick = () => { V.live ? stopListen() : startListen(); };
+// Nhiều mạch: app tự hiểu câu lệnh rồi gửi lệnh tới ĐÚNG mạch có thiết bị đó
+async function sayMulti(text, requireWake, pre) {
+  const r = pre && pre.items ? pre : voiceParse(text);
+  if (!r) return { ok: false, err: 'nodevice', msg: 'Chưa có thiết bị nào' };
+  const items = r.items;
+  if (requireWake && !r.err && !r.wake) r.err = 1;
   if (r.err || !r.idx.length) {
     const M = { 1: ['nowake', 'Chưa nghe thấy từ đánh thức'], 2: ['noaction', 'Hãy nói "bật …" hoặc "tắt …"'], 3: ['nodevice', 'Không tìm thấy thiết bị khớp câu lệnh'], 4: ['empty', 'Không nghe rõ'] }[r.err || 3];
     return { ok: false, err: M[0], msg: M[1] };
@@ -1599,6 +1649,10 @@ async function sayMulti(text, requireWake) {
   const by = {};
   r.idx.forEach(i => { const x = items[i]; (by[x.k] = by[x.k] || []).push(x.p); });
   const ks = Object.keys(by), done = [], fail = [];
+  // hiện ngay trên màn hình, không chờ mạch trả lời
+  const pv = r.idx.map(i => items[i].p.n);
+  $('#vRes').className = 'vres'; $('#vRes').textContent = (r.action ? 'Đang bật ' : 'Đang tắt ') + (r.all ? 'tất cả…' : pv.slice(0, 3).join(', ') + '…');
+  r.idx.forEach(i => { const st = pinStK(items[i].k, items[i].p.g); if (st) st.on = r.action; }); S.sig = ''; renderPins();
   await Promise.all(ks.map(async k => {
     try {
       if (r.all) { const j = await callOn(k, { a: 'all', v: r.action }, true); if (!j || !j.ok) throw 0; }
@@ -1610,9 +1664,9 @@ async function sayMulti(text, requireWake) {
   const names = done.slice(0, 3).map(p => p.n).join(', ') + (done.length > 3 ? ` và ${done.length - 3} thiết bị khác` : '');
   return { ok: true, msg: (r.action ? 'Đã bật ' : 'Đã tắt ') + (r.all ? `tất cả (${done.length} thiết bị)` : names) + (fail.length ? `. ${fail.join(', ')} không phản hồi` : '') };
 }
-async function runVoice(text, requireWake) {
+async function runVoice(text, requireWake, pre) {
   let r;
-  try { r = MULTI && BR.ready().length > 1 ? await sayMulti(text, requireWake) : await call({ a: 'say', text, w: requireWake ? 1 : 0 }, true); } catch (e) { $('#vRes').className = 'vres bad'; $('#vRes').textContent = e.message; return; }
+  try { r = BR.ready().some(b => BR.s(b.k).config) ? await sayMulti(text, requireWake, pre) : await call({ a: 'say', text, w: requireWake ? 1 : 0 }, true); } catch (e) { $('#vRes').className = 'vres bad'; $('#vRes').textContent = e.message; return; }
   if (r.ok) { $('#vRes').className = 'vres ok'; $('#vRes').textContent = '✓ ' + r.msg; speakOut(r.msg); }
   else if (r.err === 'nowake' && requireWake) { $('#vRes').className = 'vres'; $('#vRes').textContent = ''; }
   else { $('#vRes').className = 'vres bad'; $('#vRes').textContent = r.msg || 'Không hiểu lệnh'; speakOut(r.msg); }
@@ -1812,7 +1866,7 @@ function renderCloud() {
     $('#cloudIntro').innerHTML = 'Các mạch app đang điều khiển qua Internet (MQTT). Mỗi mạch có mã thiết bị và mật khẩu riêng; mọi lệnh đều được ký bằng mật khẩu của đúng mạch đó.';
     body.innerHTML = `<div class="list">${BR.list.map(b => {
       const x = BR.s(b.k), cfg = x.config, dot = bDot(b.k);
-      const sub = !x.key ? 'Cần đăng nhập lại' : x.devOnline === false ? 'Offline' : `${cfg ? cfg.chip : ''}${cfg ? ` · ${cfg.pins.filter(p => !p.h).length} thiết bị` : ''}`;
+      const sub = !x.key ? 'Cần đăng nhập lại' : x.devOnline === false ? 'Offline' : `${cfg ? cfg.chip : ''}${cfg ? ` · ${cfg.pins.filter(p => !p.h).length} thiết bị` : ''}${x.rtt ? ` · trễ ${x.rtt} ms` : ''}`;
       return `<div class="item brow"><i class="dot ${dot}"></i><div class="grow"><b>${esc(bName(b.k))}</b><small><span class="mono">${esc(b.k)}</span> · ${esc(sub)}</small></div>${!x.key ? `<button class="btn sm" data-relog="${esc(b.k)}">Đăng nhập</button>` : b.k === BR.active ? '<span class="badge on">đang chọn</span>' : `<button class="btn sm" data-bk="${esc(b.k)}">Chọn</button>`}<button class="icon-btn" data-bdel="${esc(b.k)}" aria-label="Xoá khỏi app">${ICON.trash}</button></div>`;
     }).join('')}</div>
       <div class="sp"></div><button class="btn primary" id="cAdd" style="width:100%">${ICON.plus}Thêm mạch</button>
@@ -1949,7 +2003,7 @@ const genBoard = () => BOARD_CAT.find(x => x.id === GEN.board) || BOARD_CAT[0];
 function genConfig() {
   const b = genBoard(), pw = $('#gPass').value || 'htp12345';
   return `/*********************************************************************
- *  htp.phuc – CẤU HÌNH CỦA BẠN (tạo bằng app htp.phuc ngày ${new Date().toLocaleDateString('vi-VN')})
+ *  Trọng Phúc Smart – CẤU HÌNH CỦA BẠN (tạo bằng app Trọng Phúc Smart ngày ${new Date().toLocaleDateString('vi-VN')})
  *  Mạch: ${b.name} (${b.chip})
  *********************************************************************/
 #pragma once
@@ -1997,8 +2051,8 @@ function genSteps(b, tool) {
 }
 function genReadme(b) {
   const plain = t => t.replace(/<br>/g, '\n   ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
-  return `htp.phuc – Smart Switch
-Ý tưởng & phát triển: htp.phuc
+  return `Trọng Phúc Smart – Công tắc thông minh
+Ý tưởng & phát triển: Trọng Phúc (htp.phuc)
 
 Mạch    : ${b.name} (${b.chip})
 Chân    : ${b.pins.map(x => typeof x === 'number' ? 'GPIO' + x : x).join(', ')}  (mặc định LOW = BẬT; đổi sang HIGH = BẬT trong app: ✎ trên thiết bị → Mức tín hiệu kích relay)
@@ -2076,7 +2130,7 @@ $('#lgGen').onclick = openGen;
 $('#genOpen2').onclick = () => {
   if (MODE !== 'local') return openGen();
   const u = S.config && S.config.appurl;
-  if (u) window.open(u.replace(/#.*$/, '') + '#gen', '_blank'); else toast('Trang tạo code nằm trên app htp.phuc (GitHub Pages)', 'err');
+  if (u) window.open(u.replace(/#.*$/, '') + '#gen', '_blank'); else toast('Trang tạo code nằm trên app Trọng Phúc Smart (GitHub Pages)', 'err');
 };
 
 /* ---------- Đăng nhập: nút & phím ---------- */
@@ -2167,7 +2221,12 @@ function enterAppLite() {
 if (/[?&]test\b/.test(location.search)) window.__htp = { BR, AUTH, Cloud, setActive };  // chỉ dùng khi kiểm thử
 boot();
 if (MODE === 'cloud' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-document.addEventListener('visibilitychange', () => { if (!document.hidden && MODE === 'local' && S.loggedIn) call({ a: 'status' }, true).catch(() => {}); });
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (MODE === 'local' && S.loggedIn) call({ a: 'status' }, true).catch(() => {});
+  if (MODE === 'cloud') Cloud.resume(hiddenAt ? Date.now() - hiddenAt : 0);
+});
 })();
 </script>
 </body>
