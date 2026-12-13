@@ -74,7 +74,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.2.0"
+#define FW_VERSION        "2.3.0"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -104,6 +104,7 @@ struct OutPin {
   uint32_t tmrStart;
   uint32_t tmrDur;   // 0 = không hẹn giờ
   bool tmrAct;       // true = bật khi hết giờ, false = tắt
+  uint8_t lv;        // mức kích: 0 = LOW bật (tắt thả nổi), 1 = HIGH bật, 2 = LOW bật (tắt xuất HIGH)
 };
 
 struct Sched {       // 6 byte
@@ -217,6 +218,10 @@ uint32_t connectStart = 0;
 bool staPaused = false;
 uint32_t lastStaRetry = 0;
 bool lowTx = false;   // giảm công suất phát WiFi khi nguồn yếu (chống sụt áp)
+// Kiểu ngõ ra khi TẮT:
+//   true  = thả nổi chân (khuyên dùng): module relay 5V kích mức thấp tự kéo lên 5V → nhả hẳn.
+//   false = xuất mức cao 3.3V (kiểu cũ) – relay 5V có thể KHÔNG tắt được vì 3.3V chưa đủ cao.
+bool odOut = true;
 uint8_t apClients = 0;
 uint32_t lastApCheck = 0;
 TryState tryState = TRY_IDLE;
@@ -549,8 +554,31 @@ String chipInfoJson() {
   return s;
 }
 
-// ======================= CHÂN RA (LOW = BẬT) =======================
-void applyPin(uint8_t i) { digitalWrite(pins[i].gpio, pins[i].on ? LOW : HIGH); }
+// ======================= CHÂN RA (chọn mức kích cho từng chân) =======================
+// lv = 0: LOW = BẬT, TẮT = thả nổi (mặc định – hợp relay 5V có opto kích mức thấp)
+// lv = 1: HIGH = BẬT, TẮT = LOW   (relay kích mức cao, module transistor/MOSFET, LED)
+// lv = 2: LOW = BẬT, TẮT = xuất HIGH 3.3V (module kích mức thấp cần mức cao rõ ràng)
+static inline void outLevel(uint8_t g, bool high) {
+#if defined(ESP32)
+  gpio_set_level((gpio_num_t)g, high ? 1 : 0);
+#else
+  digitalWrite(g, high ? HIGH : LOW);
+#endif
+}
+// Đặt mức trước rồi mới đổi chế độ chân → relay không bị nháy.
+void applyPin(uint8_t i) {
+  uint8_t g = pins[i].gpio;
+  bool on = pins[i].on;
+  if (pins[i].lv == 1) {           // HIGH = BẬT, TẮT = LOW
+    outLevel(g, on);
+    pinMode(g, OUTPUT);
+    outLevel(g, on);
+    return;
+  }
+  outLevel(g, !on);                // LOW = BẬT
+  if (!on && pins[i].lv == 0 && odOut) pinMode(g, INPUT);
+  else { pinMode(g, OUTPUT); outLevel(g, !on); }
+}
 
 void setPinEx(uint8_t i, bool on, bool fromTimer) {
   if (i >= nPins) return;
@@ -571,6 +599,13 @@ void savePinCfg(uint8_t i) {
   uint64_t hid = 0;
   for (uint8_t j = 0; j < nPins; j++) if (pins[j].hidden) hid |= (1ULL << pins[j].gpio);
   store.putStr("hid", u64str(hid));
+  uint64_t lh = 0, lp = 0;
+  for (uint8_t j = 0; j < nPins; j++) {
+    if (pins[j].lv == 1) lh |= (1ULL << pins[j].gpio);
+    if (pins[j].lv == 2) lp |= (1ULL << pins[j].gpio);
+  }
+  store.putStr("lvh", u64str(lh));
+  store.putStr("lvp", u64str(lp));
 }
 
 void saveStates() {
@@ -602,6 +637,7 @@ void initPins() {
   uint64_t st = strU64(store.getStr("st", "0"));
   String hs = store.getStr("hid", "");
   uint64_t hid = hs.length() ? strU64(hs) : ~0ULL;   // mạch mới: chưa gán chân nào, người dùng tự thêm thiết bị
+  uint64_t lvh = strU64(store.getStr("lvh", "0")), lvp = strU64(store.getStr("lvp", "0"));
   nPins = 0;
   for (uint8_t k = 0; k < board->nPins && nPins < MAX_PINS; k++) {
     uint8_t g = board->pins[k];
@@ -613,18 +649,12 @@ void initPins() {
     p.name = store.getStr(kn, defaultName(k, g));
     p.voice = store.getStr(kv, defaultVoice(k));
     p.hidden = (hid >> g) & 1ULL;
+    p.lv = p.hidden ? 0 : ((lvh >> g) & 1ULL) ? 1 : ((lvp >> g) & 1ULL) ? 2 : 0;
     p.on = restoreStates && ((st >> g) & 1ULL) && !p.hidden;
     p.tmrDur = 0;
     p.tmrStart = 0;
     p.tmrAct = false;
-    // Đặt mức trước khi bật OUTPUT để relay không bị nháy lúc khởi động
-#if defined(ESP32)
-    gpio_set_level((gpio_num_t)g, p.on ? 0 : 1);
-#else
-    digitalWrite(g, p.on ? LOW : HIGH);
-#endif
-    pinMode(g, OUTPUT);
-    applyPin(nPins);
+    applyPin(nPins);   // đặt mức trước rồi mới đổi chế độ chân → relay không nháy lúc khởi động
     nPins++;
   }
 }
@@ -991,6 +1021,7 @@ String configJsonL(bool local) {
   s += "\",\"wsurl\":\""; s += jsonEsc(wssUrl);
   s += "\",\"defpw\":"; s += devPass == DEFAULT_PASSWORD_HINT ? 1 : 0;
   s += ",\"lowtx\":"; s += lowTx ? 1 : 0;
+  s += ",\"odr\":"; s += odOut ? 1 : 0;
   s += ",\"apikey\":\""; if (local) s += apiKey;
   s += "\",\"boardName\":\""; s += jsonEsc(board->name);
   s += "\",\"host\":\""; s += hostName;
@@ -1019,6 +1050,7 @@ String configJsonL(bool local) {
     s += "\",\"n\":\""; s += jsonEsc(pins[i].name);
     s += "\",\"v\":\""; s += jsonEsc(pins[i].voice);
     s += "\",\"h\":"; s += pins[i].hidden ? 1 : 0;
+    s += ",\"lv\":"; s += pins[i].lv;
     s += "}";
   }
   s += "]}";
@@ -1157,6 +1189,8 @@ String handleCmd(const Args& a, bool local) {
         pins[i].tmrDur = 0;
         pins[i].name = String("GPIO ") + pins[i].gpio;
         pins[i].voice = "";
+        pins[i].lv = 0;            // chân trống: trở về mặc định (tắt = thả nổi)
+        applyPin(i);
         uint8_t k = 0;
         for (uint8_t x = 0; x < nSch; x++) if (sch[x].gpio != pins[i].gpio) sch[k++] = sch[x];
         if (k != nSch) { nSch = k; saveSched(); }
@@ -1168,6 +1202,11 @@ String handleCmd(const Args& a, bool local) {
       pins[i].name = n.length() ? n : String("GPIO ") + pins[i].gpio;
     }
     if (a.has("voice")) pins[i].voice = clipUtf8(a.get("voice"), 160);
+    if (a.has("lv") && !pins[i].hidden) {
+      long lv = a.getInt("lv", 0);
+      if (lv < 0 || lv > 2) return errJson("bad", "Mức kích không hợp lệ");
+      if (pins[i].lv != (uint8_t)lv) { pins[i].lv = (uint8_t)lv; applyPin(i); }
+    }
     savePinCfg(i);
     markState();
     return configJsonL(local);
@@ -1231,6 +1270,7 @@ String handleCmd(const Args& a, bool local) {
     if (a.has("appurl")) { appUrl = clipUtf8(a.get("appurl"), 120); store.putStr("appurl", appUrl); }
     if (a.has("wsurl")) { wssUrl = clipUtf8(a.get("wsurl"), 120); store.putStr("wsurl", wssUrl); }
     if (a.has("lowtx")) { lowTx = a.get("lowtx") == "1"; store.putStr("lowtx", lowTx ? "1" : "0"); applyTxPower(); }
+    if (a.has("odr")) { odOut = a.get("odr") == "1"; store.putStr("odr", odOut ? "1" : "0"); for (uint8_t i = 0; i < nPins; i++) applyPin(i); }
     markState();
     return configJsonL(local);
   }
@@ -1491,6 +1531,7 @@ void setup() {
   Serial.println("\n===== htp.phuc Smart Switch v" FW_VERSION " – " HTP_CHIP " =====");
 
   loadSettings();
+  odOut = store.getStr("odr", "1") == "1";
   chooseBoard();
   initPins();
   loadSched();

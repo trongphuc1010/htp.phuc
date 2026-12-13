@@ -112,6 +112,14 @@ input:focus,select:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #3b82f633
 .pinpick button{padding:10px 4px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-weight:700;font-size:13px;min-height:44px}
 .pinpick button.on{border-color:var(--acc);background:#22d3a622;color:#aef6e2}
 .pinpick button small{display:block;font-weight:500;font-size:10.5px;color:var(--muted)}
+.lvpick{display:grid;gap:8px;margin-top:6px}
+.lvpick button{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);min-height:52px}
+.lvpick button b{font-size:14px;white-space:nowrap}
+.lvpick button small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
+.lvpick button i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #4a5675}
+.lvpick button.on{border-color:var(--acc);background:#22d3a622}
+.lvpick button.on i{border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--bg2);background:var(--acc)}
+.lvpick button:disabled{opacity:.45}
 .quick .btn{min-height:50px}
 /* nhiều mạch */
 .bsec{margin-bottom:16px}
@@ -298,7 +306,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
   </div>
   <div id="pins"><div class="empty">Đang tải…</div></div>
   <button class="board-add hidden" id="boardAdd"><span data-i="plus"></span>Thêm mạch (ESP32 / ESP8266)</button>
-  <p class="muted" style="font-size:12.5px;text-align:center;margin-top:14px">Bấm <b>✎</b> trên thiết bị để đổi tên, đổi chân hoặc xoá. Mức <b>LOW = BẬT</b> (relay kích mức thấp).</p>
+  <p class="muted" style="font-size:12.5px;text-align:center;margin-top:14px">Bấm <b>✎</b> trên thiết bị để đổi tên, đổi chân, chọn mức kích (LOW/HIGH = BẬT) hoặc xoá.</p>
 </section>
 
 <!-- ================= HẸN GIỜ ================= -->
@@ -432,7 +440,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 
   <div class="card">
     <h2><span data-i="chip"></span>Thiết bị &amp; chân GPIO</h2>
-    <p class="muted">Thêm, đổi tên, đổi chân hoặc xoá thiết bị ở tab <b>Điều khiển</b> (nút ＋ và ✎). Mức <b>LOW = BẬT</b>.</p>
+    <p class="muted">Thêm, đổi tên, đổi chân hoặc xoá thiết bị ở tab <b>Điều khiển</b> (nút ＋ và ✎). Mỗi thiết bị chọn được mức kích <b>LOW = BẬT</b> hoặc <b>HIGH = BẬT</b>.</p>
     <div id="pinCfgList"></div>
     <div class="sp"></div>
     <button class="btn primary" id="pinCfgSave" style="width:100%"><span data-i="plus"></span>Thêm thiết bị</button>
@@ -968,15 +976,15 @@ function makeDemo(o) {
     };
   };
   const config = () => ({
-    ok: true, name: d.name, fw: '2.2.0', key: d.devKey, restore: d.restore, wake: d.wake, ledlv: d.ledlv, rgbPin: rgbNow().pin, appurl: d.appurl, wsurl: d.wsurl,
+    ok: true, name: d.name, fw: '2.3.0', key: d.devKey, restore: d.restore, wake: d.wake, ledlv: d.ledlv, rgbPin: rgbNow().pin, appurl: d.appurl, wsurl: d.wsurl,
     defpw: d.pw === 'htp12345' ? 1 : 0, lowtx: d.lowtx ? 1 : 0, apikey: d.apikey, boardName: brd().name, host: 'htpphuc-1a2b.local', chip: brd().chip, board: d.board,
     chipInfo: { chip: brd().chip, model: brd().chip, rev: 0, flash: 16777216, psram: 8388608, mhz: 240, mac: '24:6F:28:1A:2B:3C' },
     boards: BOARD_CAT.filter(b => b.chip === brd().chip).map(b => ({ id: b.id, name: b.name, n: b.pins.length, note: b.note })),
-    mqtt: { ...d.mqtt }, pins: d.pins.map(p => ({ g: p.g, l: label(p.g), n: p.n, v: p.v, h: p.h }))
+    mqtt: { ...d.mqtt }, pins: d.pins.map(p => ({ g: p.g, l: label(p.g), n: p.n, v: p.v, h: p.h, lv: p.lv || 0 }))
   });
   const sched = () => ({ ok: true, max: 32, list: d.sched.map((x, i) => ({ id: i, ...x })) });
   const pin = g => d.pins.find(p => p.g == g);
-  const hello = () => ({ ok: true, hello: 1, name: d.name, fw: '2.2.0', chip: brd().chip, board: d.board, boardName: brd().name, now: Math.floor(Date.now() / 1000), sta: 1, ap: 0, defpw: d.pw === 'htp12345' ? 1 : 0 });
+  const hello = () => ({ ok: true, hello: 1, name: d.name, fw: '2.3.0', chip: brd().chip, board: d.board, boardName: brd().name, now: Math.floor(Date.now() / 1000), sta: 1, ap: 0, defpw: d.pw === 'htp12345' ? 1 : 0 });
   function handle(p) {
     const a = p.a || 'status';
     if (a === 'hello') return hello();
@@ -993,7 +1001,7 @@ function makeDemo(o) {
       const names = r.idx.slice(0, 3).map(i => d.pins[i].n).join(', ') + (r.idx.length > 3 ? ` và ${r.idx.length - 3} thiết bị khác` : '');
       return { ok: true, v: r.action, all: r.all ? 1 : 0, pins: r.idx.map(i => d.pins[i].g), msg: (r.action ? 'Đã bật ' : 'Đã tắt ') + (r.all ? `tất cả (${r.idx.length} thiết bị)` : names), heard: r.heard };
     }
-    if (a === 'pincfg') { const x = pin(p.gpio); if (!x) return { ok: false, msg: 'Chân không hợp lệ' }; if ('hidden' in p) { const h = p.hidden == 1 ? 1 : 0; if (h && !x.h) { x.on = 0; x.tEnd = 0; x.n = label(x.g); x.v = ''; d.sched = d.sched.filter(s => s.g != x.g); } x.h = h; } if ('name' in p) x.n = p.name || label(x.g); if ('voice' in p) x.v = p.voice; return config(); }
+    if (a === 'pincfg') { const x = pin(p.gpio); if (!x) return { ok: false, msg: 'Chân không hợp lệ' }; if ('hidden' in p) { const h = p.hidden == 1 ? 1 : 0; if (h && !x.h) { x.on = 0; x.tEnd = 0; x.n = label(x.g); x.v = ''; x.lv = 0; d.sched = d.sched.filter(s => s.g != x.g); } x.h = h; } if ('name' in p) x.n = p.name || label(x.g); if ('voice' in p) x.v = p.voice; if ('lv' in p && !x.h) { if (![0, 1, 2].includes(+p.lv)) return { ok: false, err: 'bad', msg: 'Mức kích không hợp lệ' }; x.lv = +p.lv; } return config(); }
     if (a === 'sched_add') { const x = { en: 1, g: isNaN(+p.gpio) ? p.gpio : +p.gpio, v: p.v == 1 ? 1 : 0, hh: +p.hh, mm: +p.mm, d: +p.d }; if (p.id != null && p.id !== '' && d.sched[+p.id]) d.sched[+p.id] = x; else d.sched.push(x); return sched(); }
     if (a === 'sched_del') { d.sched.splice(+p.id, 1); return sched(); }
     if (a === 'sched_en') { d.sched[+p.id].en = p.en == 1 ? 1 : 0; return sched(); }
@@ -1307,7 +1315,7 @@ function pinCard(k, p) {
   return `<div class="pin ${st.on ? 'on' : ''}">
       <button class="pin-main" data-k="${esc(k)}" data-g="${p.g}" aria-pressed="${st.on ? 'true' : 'false'}">
         <span class="pin-top"><span class="bulb">${ICON.bulb}</span><span class="sw"><i></i></span></span>
-        <span class="pin-txt"><b>${esc(p.n)}</b><small>${esc(p.l || 'GPIO ' + p.g)} · ${st.on ? 'Đang bật' : 'Đang tắt'}</small></span>
+        <span class="pin-txt"><b>${esc(p.n)}</b><small>${esc(String(p.l || 'GPIO ' + p.g).split(' · ')[0])}${p.lv === 1 ? ' · HIGH' : ''} · ${st.on ? 'Đang bật' : 'Đang tắt'}</small></span>
       </button>
       <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${esc(k)}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-edit" data-k="${esc(k)}" data-eg="${p.g}" aria-label="Sửa thiết bị">✎</button></div>
     </div>`;
@@ -1356,24 +1364,37 @@ $('#pins').addEventListener('click', e => {
 });
 $('#boardAdd').onclick = () => openAddBoard('');
 /* ---------- Thêm / sửa / xoá thiết bị ---------- */
+// Mức tín hiệu kích relay cho từng chân (firmware 2.3+)
+const LV_OPTS = [
+  ['LOW = BẬT', 'Tắt: thả nổi chân. Relay 5V kích mức thấp (loại phổ biến, có opto).'],
+  ['HIGH = BẬT', 'Tắt: xuất 0V. Relay kích mức cao (jumper H), module transistor/MOSFET, LED.'],
+  ['LOW = BẬT · tắt 3.3V', 'Tắt: xuất 3.3V. Module kích mức thấp chạy 3.3V, cần mức cao rõ ràng.']
+];
+const LV_TAG = ['', 'HIGH = bật', 'LOW = bật · tắt 3.3V'];
 const DEV_PRESETS = [['Đèn phòng khách', 'đèn phòng khách, phòng khách'], ['Đèn phòng ngủ', 'đèn phòng ngủ, phòng ngủ'], ['Đèn bếp', 'đèn bếp, nhà bếp'], ['Đèn cổng', 'đèn cổng, cổng'], ['Quạt', 'quạt'], ['Ổ cắm', 'ổ cắm'], ['Máy bơm', 'máy bơm, bơm nước']];
 function openDevice(g) {
   const edit = g != null, cur = edit ? pinCfg(g) : null;
   const free = S.config.pins.filter(p => p.h || p.g === g);
   if (!free.length) return toast('Đã dùng hết các chân của mạch', 'err');
   let pick = edit ? g : free[0].g;
+  const lvOk = S.config.pins.some(p => 'lv' in p);
+  let lv = edit && cur.lv ? cur.lv : 0;
   openSheet(`<h3>${edit ? 'Sửa thiết bị' : 'Thêm thiết bị'}</h3>
-    <p class="muted" style="margin:0 0 6px;font-size:13px">Đặt tên, chọn chân GPIO nối với relay (mức LOW = BẬT) và câu lệnh giọng nói.</p>
+    <p class="muted" style="margin:0 0 6px;font-size:13px">Đặt tên, chọn chân GPIO nối với relay, mức tín hiệu kích và câu lệnh giọng nói.</p>
     ${edit ? '' : `<div class="chips" id="dvPre">${DEV_PRESETS.map((x, i) => `<button class="chip" data-pi="${i}">${esc(x[0])}</button>`).join('')}</div>`}
     <label class="lbl">Tên thiết bị</label><input type="text" id="dvName" maxlength="40" value="${esc(edit ? cur.n : '')}" placeholder="VD: Đèn phòng khách">
     <label class="lbl">Chân điều khiển (${free.length} chân còn trống${edit ? ' + chân hiện tại' : ''})</label>
     <div class="pinpick" id="dvPins">${free.map(p => `<button data-pg="${p.g}" class="${p.g === pick ? 'on' : ''}">${esc(String(p.l || 'GPIO ' + p.g).split(' · ')[0])}${p.l && p.l.includes(' · ') ? `<small>${esc(p.l.split(' · ')[1])}</small>` : ''}</button>`).join('')}</div>
+    <label class="lbl">Mức tín hiệu kích relay</label>
+    <div class="lvpick" id="dvLv">${LV_OPTS.map((o, i) => `<button data-lv="${i}" class="${i === lv ? 'on' : ''}" ${lvOk ? '' : 'disabled'}><i></i><span><b>${o[0]}</b><small>${o[1]}</small></span></button>`).join('')}</div>
+    <p class="muted" style="font-size:12px;margin:6px 2px 0">${lvOk ? 'Bấm bật mà relay lại tắt (bị ngược), hoặc tắt không được → đổi mục này. Có hiệu lực ngay khi lưu.' : '⚠ Mạch đang chạy code cũ: hãy nạp code bản 2.3 trở lên để chọn mức kích (hiện cố định LOW = BẬT).'}</p>
     <label class="lbl">Câu lệnh giọng nói (không bắt buộc, cách nhau dấu phẩy)</label><input type="text" id="dvVoice" value="${esc(edit ? cur.v : '')}" placeholder="VD: đèn phòng khách, phòng khách">
     <div class="sp"></div>
     <button class="btn primary" id="dvSave" style="width:100%">${edit ? 'Lưu thay đổi' : 'Thêm thiết bị'}</button>
     ${edit ? '<div class="sp"></div><button class="btn danger" id="dvDel" style="width:100%">Xoá thiết bị này</button>' : ''}`);
   if (!edit) $('#dvPre').onclick = e => { const b = e.target.closest('[data-pi]'); if (!b) return; const x = DEV_PRESETS[+b.dataset.pi]; $('#dvName').value = x[0]; $('#dvVoice').value = x[1]; $$('#dvPre .chip').forEach(c => c.classList.toggle('on', c === b)); };
   $('#dvPins').onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; pick = +b.dataset.pg; $$('#dvPins button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#dvLv').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b || b.disabled) return; lv = +b.dataset.lv; $$('#dvLv button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#dvSave').onclick = async () => {
     const name = $('#dvName').value.trim(), voice = $('#dvVoice').value.trim();
     if (!name) return toast('Nhập tên thiết bị', 'err');
@@ -1383,7 +1404,7 @@ function openDevice(g) {
         if (!await ask(`Chuyển “${name}” sang chân mới? Hẹn giờ và lịch của chân cũ sẽ bị xoá.`, 'Chuyển chân')) { btn.disabled = false; return; }
         await call({ a: 'pincfg', gpio: g, hidden: 1 });
       }
-      const r = await call({ a: 'pincfg', gpio: pick, hidden: 0, name, voice });
+      const r = await call(lvOk ? { a: 'pincfg', gpio: pick, hidden: 0, name, voice, lv } : { a: 'pincfg', gpio: pick, hidden: 0, name, voice });
       if (r && r.ok) { S.config = r; S.sig = ''; closeSheet(); renderAll(); toast(edit ? 'Đã lưu thiết bị' : `Đã thêm “${name}”`, 'ok'); }
     } catch (e) {}
     btn.disabled = false;
@@ -1757,7 +1778,7 @@ function renderPinCfg() {
   if (!S.config) return;
   const used = S.config.pins.filter(p => !p.h);
   $('#pinCfgList').innerHTML = `<div class="kv"><span>Đã dùng</span><span><b>${used.length}</b> / ${S.config.pins.length} chân</span></div>`
-    + (used.length ? '<div class="list" style="margin-top:10px">' + used.map(p => `<div class="item"><div class="grow"><b>${esc(p.n)}</b><small>${esc(p.l || 'GPIO ' + p.g)}${p.v ? ' · “' + esc(p.v) + '”' : ''}</small></div><button class="icon-btn" data-cfge="${p.g}" aria-label="Sửa">✎</button></div>`).join('') + '</div>' : '')
+    + (used.length ? '<div class="list" style="margin-top:10px">' + used.map(p => `<div class="item"><div class="grow"><b>${esc(p.n)}</b><small>${esc(p.l || 'GPIO ' + p.g)}${'lv' in p ? ' · ' + (LV_TAG[p.lv] || 'LOW = bật') : ''}${p.v ? ' · “' + esc(p.v) + '”' : ''}</small></div><button class="icon-btn" data-cfge="${p.g}" aria-label="Sửa">✎</button></div>`).join('') + '</div>' : '')
     + `<div class="muted" style="font-size:12.5px;margin-top:10px">Chân còn trống: ${S.config.pins.filter(p => p.h).map(p => esc(String(p.l || 'GPIO ' + p.g).split(' · ')[0])).join(', ') || 'không còn'}</div>`;
 }
 $('#pinCfgList').onclick = e => { const b = e.target.closest('[data-cfge]'); if (b) openDevice(+b.dataset.cfge); };
@@ -1980,7 +2001,7 @@ function genReadme(b) {
 Ý tưởng & phát triển: htp.phuc
 
 Mạch    : ${b.name} (${b.chip})
-Chân    : ${b.pins.map(x => typeof x === 'number' ? 'GPIO' + x : x).join(', ')}  (mức LOW = BẬT)
+Chân    : ${b.pins.map(x => typeof x === 'number' ? 'GPIO' + x : x).join(', ')}  (mặc định LOW = BẬT; đổi sang HIGH = BẬT trong app: ✎ trên thiết bị → Mức tín hiệu kích relay)
 Đèn báo : ${b.led}
 Công cụ : ${GEN.tool === 'pio' ? 'PlatformIO' : 'Arduino IDE'}
 
