@@ -1588,12 +1588,14 @@ function setLive(on, text) {
 function startListen() {
   if (!SR) { voiceSupportNote(); toast('Trình duyệt chưa hỗ trợ giọng nói', 'err'); return; }
   try { if (V.rec) V.rec.abort(); } catch (e) {}
-  const rec = new SR(); V.rec = rec; V.stopReq = false;
+  const rec = new SR(); V.rec = rec; V.stopReq = false; V.done = false;
   rec.lang = 'vi-VN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = V.wantCont;
   rec.onresult = e => {
+    if (V.done) return;   // phiên này đã làm xong 1 lệnh, đang mở phiên nghe mới
     let fin = '', tmp = '';
     for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else tmp += r[0].transcript; }
-    $('#vHeard').textContent = '“' + (fin || tmp) + '”';
+    clearTimeout(V.clr);
+    $('#vHeard').textContent = '“' + lastCmdText(fin || tmp) + '”';
     if (fin.trim()) { clearTimeout(V.it); V.itSig = ''; fireVoice(fin.trim(), rec); return; }
     // Chưa nói hết câu nhưng đã đủ "bật/tắt + tên thiết bị" → làm ngay, không chờ Google báo hết câu
     const pr = voiceParse(tmp.trim());
@@ -1606,7 +1608,7 @@ function startListen() {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { V.stopReq = true; voiceSupportNote(); $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Không được phép dùng micro (cần https và cho phép micro).'; }
     else if (e.error === 'network') { $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Nhận giọng nói cần Internet.'; }
   };
-  rec.onend = () => { if (V.wantCont && !V.stopReq) setTimeout(() => { if (!V.stopReq && V.rec === rec) { try { rec.start(); } catch (e) {} } }, 300); else setLive(false); };
+  rec.onend = () => { if (V.wantCont && !V.stopReq) setTimeout(() => { if (!V.stopReq && V.rec === rec) { V.done = false; try { rec.start(); } catch (e) {} } }, 250); else setLive(false); };
   try { rec.start(); setLive(true); } catch (e) { setLive(false); }
 }
 function stopListen() { V.stopReq = true; clearTimeout(V.it); try { V.rec && V.rec.stop(); } catch (e) {} setLive(false); }
@@ -1621,19 +1623,41 @@ function voiceParse(text) {
   });
   if (!items.length) return null;
   if (!wakes.size) ['hey', 'hây', 'hê'].forEach(w => wakes.add(w));
-  const r = vparse(text, items.map(x => x.p), [...wakes].join(','), V.needWake && V.wantCont);
+  const pins = items.map(x => x.p), wk = [...wakes].join(','), n = vnorm(text);
+  // Câu có nhiều lệnh ("bật đèn ngủ tắt đèn ngủ" – Android hay gửi dồn cả câu cũ) → làm theo lệnh CUỐI CÙNG
+  const starts = [], re = / (?:bat|mo|on|tat|dong|off) /g; let m;
+  while ((m = re.exec(n))) { starts.push(m.index); re.lastIndex = m.index + 1; }
+  let r = null;
+  for (let i = starts.length - 1; i >= 0 && !r; i--) { const x = vparse(n.slice(starts[i]), pins, wk, false); if (!x.err && x.idx.length) r = x; }
+  const whole = vparse(n, pins, wk, false);
+  if (!r) r = whole;
+  r.wake = whole.wake;
+  if (V.needWake && V.wantCont && !whole.wake) r = { err: 1, action: -1, all: false, idx: [], wake: false };
   r.items = items;
   r.sig = r.err ? '' : r.action + ':' + (r.all ? 'all' : r.idx.map(i => items[i].k + '/' + items[i].p.g).join(','));
   // tên vừa khớp mà là phần đầu của tên dài hơn ("đèn" / "đèn sân") → chờ nói hết câu
   r.early = !r.err && r.idx.length > 0 && (r.all || (!!r.best && !r.phr.some(x => x !== r.best && x.trim().startsWith(r.best.trim() + ' '))));
   return r;
 }
+// Phần lệnh cuối cùng trong câu (để hiện lên màn hình), VD "bật đèn ngủ tắt đèn ngủ" → "tắt đèn ngủ"
+function lastCmdText(raw) {
+  raw = String(raw || '').trim();
+  const re = /(^|\s)(bật|mở|tắt|đóng|bat|tat)(?=\s|$)/giu; let idx = 0, m;
+  while ((m = re.exec(raw))) idx = m.index + m[1].length;
+  return raw.slice(idx);
+}
 function fireVoice(text, rec) {
   const pr = voiceParse(text);
-  if (pr && pr.sig && pr.sig === V.lastSig && Date.now() - V.lastAt < 4000) return;   // đã làm lệnh này từ kết quả tạm
-  if (pr && pr.sig) { V.lastSig = pr.sig; V.lastAt = Date.now(); }
-  if (rec && !V.wantCont && pr && pr.sig) { try { rec.stop(); } catch (e) {} }        // xong lệnh: thôi nghe luôn
-  runVoice(text, V.needWake && V.wantCont, pr);
+  if (pr && pr.sig && pr.sig === V.lastSig && Date.now() - V.lastAt < 2500) return;   // đã làm lệnh này từ kết quả tạm
+  if (pr && pr.sig) {
+    V.lastSig = pr.sig; V.lastAt = Date.now();
+    // xong 1 lệnh: bỏ phiên nghe cũ (để câu cũ không bị cộng dồn), nghe liên tục thì tự mở phiên mới
+    if (rec) { V.done = true; clearTimeout(V.it); try { V.wantCont ? rec.abort() : rec.stop(); } catch (e) {} }
+  }
+  runVoice(text, V.needWake && V.wantCont, pr).finally(() => {
+    clearTimeout(V.clr);
+    V.clr = setTimeout(() => { $('#vHeard').textContent = ''; }, 1500);   // xoá chữ đã nghe, sẵn sàng lệnh mới
+  });
 }
 $('#micBtn').onclick = () => { V.live ? stopListen() : startListen(); };
 // Nhiều mạch: app tự hiểu câu lệnh rồi gửi lệnh tới ĐÚNG mạch có thiết bị đó
