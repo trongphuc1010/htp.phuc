@@ -524,7 +524,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
     <form id="lgForm" autocomplete="on" onsubmit="return false">
       <div id="lgCloud" class="hidden">
         <label class="lbl">Mã thiết bị</label>
-        <input type="text" id="lgKey" autocapitalize="off" autocomplete="username" spellcheck="false" placeholder="VD: k8sm2p7qxa (xem trên web của mạch)">
+        <input type="text" id="lgKey" autocapitalize="off" autocorrect="off" autocomplete="username" spellcheck="false" placeholder="VD: k8sm2p7qxa (xem trên web của mạch)">
         <details class="adv"><summary>Máy chủ MQTT (nâng cao)</summary>
           <label class="lbl">Địa chỉ WSS</label><input type="url" id="lgWs">
           <div class="grid2"><div><label class="lbl">Tài khoản</label><input type="text" id="lgUser" autocapitalize="off"></div><div><label class="lbl">Mật khẩu máy chủ</label><input type="password" id="lgBpass"></div></div>
@@ -1158,7 +1158,7 @@ async function fetchHello() {
 }
 // Thêm (hoặc đăng nhập lại) một mạch: kiểm tra mật khẩu bằng lệnh có chữ ký
 async function addBoard(key, pw, remember) {
-  key = String(key || '').trim();
+  key = String(key || '').replace(/\s+/g, '').toLowerCase();   // iPhone hay tự viết hoa chữ đầu / thêm dấu cách
   if (!key) throw new Error('Nhập mã thiết bị (xem ở Serial Monitor hoặc web của mạch).');
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(key)) throw new Error('Mã thiết bị chỉ gồm chữ và số, không dấu cách.');
   if (pw.length < 8) throw new Error('Mật khẩu thiết bị có ít nhất 8 ký tự.');
@@ -1218,7 +1218,7 @@ function openAddBoard(preKey) {
   openSheet(`<h3>${re ? 'Đăng nhập lại · ' + esc(bName(preKey)) : 'Thêm mạch'}</h3>
     <p class="muted" style="margin:0 0 6px;font-size:13px">${re ? 'Mật khẩu của mạch này vừa đổi hoặc phiên đã hết.' : 'Mỗi mạch ESP32 / ESP8266 có <b>mã thiết bị</b> riêng (xem ở Serial Monitor dòng “Ma thiet bi (app)” hoặc web của mạch → Cài đặt → App điện thoại). Tất cả mạch phải dùng cùng máy chủ MQTT.'}</p>
     ${DEMO ? '<div class="note">Bản xem thử: thử mã <b>demo8266sv</b>, mật khẩu <b>htp12345</b>.</div>' : ''}
-    <label class="lbl">Mã thiết bị</label><input type="text" id="abKey" autocapitalize="off" spellcheck="false" value="${esc(preKey || '')}" ${re ? 'readonly' : ''} placeholder="VD: k8sm2p7qxa">
+    <label class="lbl">Mã thiết bị</label><input type="text" id="abKey" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(preKey || '')}" ${re ? 'readonly' : ''} placeholder="VD: k8sm2p7qxa">
     <label class="lbl">Mật khẩu thiết bị</label><input type="password" id="abPass" autocomplete="current-password" placeholder="Mật khẩu đặt khi nạp code">
     <label class="chk"><input type="checkbox" id="abRem" checked>Ghi nhớ trên máy này</label>
     <button class="btn primary" id="abGo" style="width:100%">${re ? 'Đăng nhập' : 'Thêm mạch'}</button>
@@ -1245,7 +1245,7 @@ async function doLogin() {
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Đang kiểm tra…'; lgErr('');
   try {
     if (MULTI) {
-      let key = DEMO ? 'demo7k2p9x' : $('#lgKey').value.trim();
+      let key = DEMO ? 'demo7k2p9x' : $('#lgKey').value.replace(/\s+/g, '').toLowerCase();
       if (MODE === 'cloud') {
         if (!key) throw new Error('Nhập mã thiết bị (xem trên web của mạch hoặc Serial Monitor).');
         const old = Cloud.cfg(), c = { ...old, key, ws: $('#lgWs').value.trim() || old.ws, user: $('#lgUser').value.trim(), pass: $('#lgBpass').value };
