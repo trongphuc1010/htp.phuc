@@ -2206,7 +2206,7 @@ const QUICK = (() => {
   return { v: d === 'on' ? 1 : d === 'off' ? 0 : 2, k: q.get('k').toLowerCase(), g: +q.get('g'), n: q.get('n') || '', setup: q.has('setup') };
 })();
 function quickLink(k, g, v, n) {
-  const u = new URL(location.origin + location.pathname);
+  const u = new URL('nut.html', location.origin + location.pathname);
   u.searchParams.set('do', v === 1 ? 'on' : v === 0 ? 'off' : 'tog'); u.searchParams.set('k', k); u.searchParams.set('g', g); if (n) u.searchParams.set('n', n);
   return u.toString();
 }
@@ -2250,7 +2250,7 @@ function openQuickMaker(k, g, v) {
     <p class="muted" style="font-size:13px;margin:0 0 10px">Biểu tượng mới mở thẳng lệnh <b>${v === 1 ? 'BẬT' : v === 0 ? 'TẮT' : 'BẬT/TẮT (đảo trạng thái)'}</b>. Điện thoại cần đã đăng nhập mạch này trong Chrome/app.</p>
     ${/Android/i.test(navigator.userAgent) ? `<a class="btn primary" style="width:100%" href="${esc(intent)}">Mở Chrome để tạo nút</a><div class="sp"></div>` : ''}
     <button class="btn" id="qkCopy" style="width:100%">Sao chép link</button>
-    <div class="note" style="margin-top:12px">Cách khác: dán link vào Chrome (Android) hoặc Safari (iPhone) rồi chọn <b>Thêm vào màn hình chính</b>. iPhone: biểu tượng tạo từ Safari có bộ nhớ riêng nên lần đầu chạm sẽ phải đăng nhập mạch một lần.</div>
+    <div class="note" style="margin-top:12px">Trong Chrome chọn <b>⋮ → Thêm vào màn hình chính</b>. Nút là lối tắt riêng, không phải cài lại app nên không bị báo trùng. Cách khác: dán link vào Chrome (Android) hoặc Safari (iPhone) rồi chọn <b>Thêm vào màn hình chính</b>. iPhone: biểu tượng tạo từ Safari có bộ nhớ riêng nên lần đầu chạm sẽ phải đăng nhập mạch một lần.</div>
     <input type="text" readonly value="${esc(link.replace('&setup=1', ''))}" style="margin-top:10px;font-size:12px">`);
   $('#qkCopy').onclick = async () => { try { await navigator.clipboard.writeText(link.replace('&setup=1', '')); toast('Đã sao chép link', 'ok'); } catch (e) { toast('Không sao chép được, hãy giữ tay lên ô link để sao chép', 'err'); } };
 }
