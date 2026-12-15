@@ -87,7 +87,7 @@ input:focus,select:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #3b82f633
 .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .pin{position:relative;border-radius:var(--r);background:var(--card);border:1px solid var(--line);overflow:hidden;transition:border-color .25s,background .25s}
 .pin.on{background:linear-gradient(160deg,#3a2f12,#1b1a1d 70%);border-color:#ffc85766}
-.pin-main{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%;padding:14px 14px 10px;text-align:left}
+.pin-main{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%;padding:14px 14px 10px;text-align:left}
 .pin-top{display:flex;align-items:center;justify-content:space-between;width:100%}
 .bulb{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#1f2a45;color:#7d8bb0;font-size:21px;transition:.25s}
 .pin.on .bulb{background:var(--on);color:#3b2a00;box-shadow:0 0 22px #ffc85788}
@@ -125,6 +125,7 @@ input:focus,select:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #3b82f633
 a.btn{text-decoration:none}
 .qov .qs{display:block;color:var(--muted);margin-top:6px;font-size:13px}
 .qov .qs b{color:var(--text,#e6ebf5)}
+.pin.hold{transform:scale(.96);transition:transform .15s}
 .qsteps{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55}
 .lvpick button{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);min-height:52px}
 .lvpick button b{font-size:14px;white-space:nowrap}
@@ -319,7 +320,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
   </div>
   <div id="pins"><div class="empty">Đang tải…</div></div>
   <button class="board-add hidden" id="boardAdd"><span data-i="plus"></span>Thêm mạch (ESP32 / ESP8266)</button>
-  <p class="muted" style="font-size:12.5px;text-align:center;margin-top:14px">Bấm <b>✎</b> trên thiết bị để đổi tên, đổi chân, chọn mức kích (LOW/HIGH = BẬT) hoặc xoá.</p>
+  <p class="muted" style="font-size:12.5px;text-align:center;margin-top:14px">Bấm <b>✎</b> để sửa thiết bị. <b>Nhấn giữ</b> thẻ thiết bị để đưa nút bật/tắt ra màn hình chính điện thoại.</p>
 </section>
 
 <!-- ================= HẸN GIỜ ================= -->
@@ -1386,7 +1387,37 @@ function tickTimers() {
   $$('[data-left]').forEach(el => { const [k, g] = el.dataset.left.split('|'), st = pinStK(k, g), l = tmLeftK(k, st); el.textContent = l ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(l)}` : 'Hẹn giờ'; el.parentElement.classList.toggle('act', !!l); });
   $$('[data-tleft]').forEach(el => { el.textContent = fmtLeft(tmLeft(pinSt(el.dataset.tleft))); });
 }
+/* ---------- Nhấn giữ thẻ thiết bị → menu "Đưa ra màn hình chính" ---------- */
+let holdT = 0, holdDone = false, holdXY = null;
+$('#pins').addEventListener('pointerdown', e => {
+  const m = e.target.closest('.pin-main'); if (!m) return;
+  holdDone = false; holdXY = [e.clientX, e.clientY]; clearTimeout(holdT);
+  const card = m.closest('.pin');
+  holdT = setTimeout(() => { holdDone = true; card.classList.add('hold'); if (navigator.vibrate) navigator.vibrate(25); setTimeout(() => card.classList.remove('hold'), 200); openHoldMenu(m.dataset.k, +m.dataset.g); }, 550);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('#pins').addEventListener(ev, () => clearTimeout(holdT)));
+$('#pins').addEventListener('pointermove', e => { if (holdXY && Math.hypot(e.clientX - holdXY[0], e.clientY - holdXY[1]) > 12) clearTimeout(holdT); });
+$('#pins').addEventListener('contextmenu', e => { if (e.target.closest('.pin-main')) e.preventDefault(); });
+function openHoldMenu(k, g) {
+  const p = pinCfgK(k, g); if (!p) return;
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  openSheet(`<h3>${esc(p.n)}</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">${BR.list.length > 1 ? esc(bName(k)) + ' · ' : ''}${esc(String(p.l || 'GPIO ' + g).split(' · ')[0])}</p>
+    ${MODE === 'cloud' ? `<label class="lbl">Đưa ra màn hình chính (nút một chạm)</label>
+    <div class="list" style="margin-top:6px">
+      <button class="item brow" data-hq="2" style="width:100%;text-align:left"><span class="grow"><b>Nút Bật/Tắt</b><small>Chạm 1 lần đảo trạng thái</small></span>›</button>
+      <button class="item brow" data-hq="1" style="width:100%;text-align:left"><span class="grow"><b>Nút Chỉ bật</b><small>Chạm là bật</small></span>›</button>
+      <button class="item brow" data-hq="0" style="width:100%;text-align:left"><span class="grow"><b>Nút Chỉ tắt</b><small>Chạm là tắt</small></span>›</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin:8px 2px 0">${ios ? 'iPhone: sao chép link → mở <b>Safari</b> → dán → nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>. Lần đầu chạm nút, đăng nhập mạch một lần trong Safari.' : 'Android: Chrome mở trang tạo nút → <b>⋮ → Thêm vào màn hình chính</b>.'}</p>` : '<p class="muted">Nút ra màn hình chính chỉ tạo được từ app điện thoại (link GitHub).</p>'}
+    <div class="sp"></div>
+    <div class="row"><button class="btn grow" id="hmTmr">Hẹn giờ</button><button class="btn grow" id="hmEdit">Sửa thiết bị</button></div>`);
+  $$('[data-hq]').forEach(b => b.onclick = () => { setActive(k, true); openQuickMaker(k, g, +b.dataset.hq); });
+  $('#hmTmr').onclick = () => { setActive(k); openTimer(g); };
+  $('#hmEdit').onclick = () => { setActive(k); openDevice(g); };
+}
 $('#pins').addEventListener('click', e => {
+  if (holdDone && e.target.closest('.pin-main')) { holdDone = false; e.preventDefault(); return; }   // vừa nhấn giữ: không bật/tắt
   const m = e.target.closest('.pin-main'), t = e.target.closest('.pin-tmr'), ed = e.target.closest('.pin-edit'), ad = e.target.closest('[data-add]'), rl = e.target.closest('[data-relog]');
   if (rl) return openAddBoard(rl.dataset.relog);
   const el = m || t || ed || ad; if (!el) return;
@@ -2255,6 +2286,7 @@ function openQuickMaker(k, g, v) {
     <p class="muted" style="font-size:13px;margin:0 0 10px">Biểu tượng mới mở thẳng lệnh <b>${v === 1 ? 'BẬT' : v === 0 ? 'TẮT' : 'BẬT/TẮT (đảo trạng thái)'}</b>. Điện thoại cần đã đăng nhập mạch này trong Chrome/app.</p>
     ${/Android/i.test(navigator.userAgent) ? `<a class="btn primary" style="width:100%" href="${esc(intent)}">Mở Chrome để tạo nút</a><div class="sp"></div>` : ''}
     <button class="btn" id="qkCopy" style="width:100%">Sao chép link</button>
+    ${/iPhone|iPad|iPod/i.test(navigator.userAgent) ? '<div class="note" style="margin-top:12px"><b>iPhone:</b> bấm <b>Sao chép link</b> → mở <b>Safari</b> → dán vào ô địa chỉ → nút <b>Chia sẻ</b> (ô vuông mũi tên lên) → <b>Thêm vào MH chính</b>. Lần đầu chạm nút, đăng nhập mạch một lần trong Safari.</div>' : ''}
     <div class="note" style="margin-top:12px">Trong Chrome chọn <b>⋮ → Thêm vào màn hình chính</b>. Nút là lối tắt riêng, không phải cài lại app nên không bị báo trùng. Cách khác: dán link vào Chrome (Android) hoặc Safari (iPhone) rồi chọn <b>Thêm vào màn hình chính</b>. iPhone: biểu tượng tạo từ Safari có bộ nhớ riêng nên lần đầu chạm sẽ phải đăng nhập mạch một lần.</div>
     <input type="text" readonly value="${esc(link.replace('&setup=1', ''))}" style="margin-top:10px;font-size:12px">`);
   $('#qkCopy').onclick = async () => { try { await navigator.clipboard.writeText(link.replace('&setup=1', '')); toast('Đã sao chép link', 'ok'); } catch (e) { toast('Không sao chép được, hãy giữ tay lên ô link để sao chép', 'err'); } };
