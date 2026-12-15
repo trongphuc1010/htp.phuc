@@ -871,9 +871,14 @@ const Cloud = {
         const parts = t.split('/'), k = parts[1], kind = parts[2];
         if (parts[0] !== 'htpphuc' || !this.watched.has(k)) return;
         const txt = m.toString(), b = BR.s(k);
-        if (kind === 'online') { b.devOnline = txt === '1'; onBoardChange(k); return; }
+        if (kind === 'online') {
+          b.devOnline = txt === '1'; onBoardChange(k);
+          // tin "offline" có thể là tin cũ máy chủ còn giữ (mạch vừa kết nối lại) → hỏi thẳng mạch cho chắc
+          if (txt !== '1' && S.loggedIn && b.key) setTimeout(() => callOn(k, { a: 'status' }, true).catch(() => {}), 400);
+          return;
+        }
         const v = AUTH.verifyK(k, txt); if (!v) return;
-        if (kind === 'state') { if (v.trusted && S.loggedIn && BR.has(k)) { b.devOnline = true; onStatusK(k, v.j); } }
+        if (kind === 'state') { if (v.trusted && S.loggedIn && BR.has(k)) onStatusK(k, v.j); }
         else if (kind === 'resp' && v.j.id && this.pending[v.j.id] && this.pending[v.j.id].k === k) { const p = this.pending[v.j.id]; delete this.pending[v.j.id]; p.cb(v.j, v.trusted); }
       });
       setTimeout(() => done(false), 12000);
@@ -1321,11 +1326,11 @@ function onStatusK(k, st) {
   if (!st || !st.pins) return;
   const b = BR.s(k);
   if (b.config && st.pins.length !== b.config.pins.length && !b.reloading) { b.reloading = true; loadBoard(k, k === BR.active).then(() => renderAll()).finally(() => { b.reloading = false; }); }
-  const wasStale = b.stale;
+  const wasStale = b.stale, wasOff = b.devOnline !== true;
   b.status = st; b.statusAt = Date.now(); b.stale = false;
-  if (b.devOnline === false) b.devOnline = true;
+  b.devOnline = true;   // mạch vừa gửi trạng thái có chữ ký đúng → chắc chắn đang online
   CACHE.save(k);
-  if (wasStale) { renderConn(); renderBsel(); S.sig = ''; }
+  if (wasStale || wasOff) { renderConn(); renderBanner(); renderBsel(); S.sig = ''; if (MODE === 'cloud') renderCloud(); }
   renderPins();
   if (k === BR.active) { renderBanner(); renderLed(); renderWifiNow(); renderTimers(); renderClockInfo(); renderSys(); }
 }
