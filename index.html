@@ -115,6 +115,17 @@ input:focus,select:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #3b82f633
 .pinpick button.on{border-color:var(--acc);background:#22d3a622;color:#aef6e2}
 .pinpick button small{display:block;font-weight:500;font-size:10.5px;color:var(--muted)}
 .lvpick{display:grid;gap:8px;margin-top:6px}
+.qov{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:#05080fcc;backdrop-filter:blur(6px)}
+.qov>div{text-align:center;padding:30px 26px;border-radius:24px;background:var(--card);border:1px solid var(--line);min-width:240px;max-width:86vw}
+.qov .qi{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;background:#1c2640}
+.qov .qi.on{background:#facc1533;box-shadow:0 0 40px #facc1566;color:#facc15}
+.qov .qi.off{color:#9aa6c4}
+.qov .qi.bad{background:#ef444433;color:#ef4444}
+.qov .qt{display:block;font-size:20px;font-weight:800}
+a.btn{text-decoration:none}
+.qov .qs{display:block;color:var(--muted);margin-top:6px;font-size:13px}
+.qov .qs b{color:var(--text,#e6ebf5)}
+.qsteps{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55}
 .lvpick button{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);min-height:52px}
 .lvpick button b{font-size:14px;white-space:nowrap}
 .lvpick button small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
@@ -1412,7 +1423,11 @@ function openDevice(g) {
     <label class="lbl">Câu lệnh giọng nói (không bắt buộc, cách nhau dấu phẩy)</label><input type="text" id="dvVoice" value="${esc(edit ? cur.v : '')}" placeholder="VD: đèn phòng khách, phòng khách">
     <div class="sp"></div>
     <button class="btn primary" id="dvSave" style="width:100%">${edit ? 'Lưu thay đổi' : 'Thêm thiết bị'}</button>
+    ${edit && MODE === 'cloud' ? `<div class="sp"></div><label class="lbl">Nút một chạm ra màn hình chính</label>
+      <p class="muted" style="font-size:12.5px;margin:2px 2px 8px">Tạo biểu tượng riêng cho thiết bị này ngoài màn hình điện thoại: chạm 1 lần là bật/tắt, không cần mở app.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-qk="2">Bật/Tắt (đảo)</button><button class="btn sm" data-qk="1">Chỉ bật</button><button class="btn sm" data-qk="0">Chỉ tắt</button></div>` : ''}
     ${edit ? '<div class="sp"></div><button class="btn danger" id="dvDel" style="width:100%">Xoá thiết bị này</button>' : ''}`);
+  $$('[data-qk]').forEach(b => b.onclick = () => openQuickMaker(BR.active, g, +b.dataset.qk));
   if (!edit) $('#dvPre').onclick = e => { const b = e.target.closest('[data-pi]'); if (!b) return; const x = DEV_PRESETS[+b.dataset.pi]; $('#dvName').value = x[0]; $('#dvVoice').value = x[1]; $$('#dvPre .chip').forEach(c => c.classList.toggle('on', c === b)); };
   $('#dvPins').onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; pick = +b.dataset.pg; $$('#dvPins button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#dvLv').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b || b.disabled) return; lv = +b.dataset.lv; $$('#dvLv button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -2183,6 +2198,63 @@ function renderAll() {
 setInterval(() => { tickTimers(); tickLed(); }, 1000);
 
 /* ====================== KHỞI ĐỘNG ====================== */
+/* ---------- Nút một chạm: link ?do=on|off|tog&k=<mã mạch>&g=<GPIO> ---------- */
+const QUICK = (() => {
+  if (MODE !== 'cloud') return null;
+  const q = new URLSearchParams(location.search), d = q.get('do');
+  if (!d || !q.get('k') || !q.get('g')) return null;
+  return { v: d === 'on' ? 1 : d === 'off' ? 0 : 2, k: q.get('k').toLowerCase(), g: +q.get('g'), n: q.get('n') || '', setup: q.has('setup') };
+})();
+function quickLink(k, g, v, n) {
+  const u = new URL(location.origin + location.pathname);
+  u.searchParams.set('do', v === 1 ? 'on' : v === 0 ? 'off' : 'tog'); u.searchParams.set('k', k); u.searchParams.set('g', g); if (n) u.searchParams.set('n', n);
+  return u.toString();
+}
+function quickShow(title, sub, cls, ms) {
+  let el = $('#quick'); if (!el) { el = document.createElement('div'); el.id = 'quick'; el.className = 'qov'; document.body.appendChild(el); el.onclick = () => el.remove(); }
+  el.innerHTML = `<div><div class="qi ${cls}">${cls === 'bad' ? '!' : cls === 'busy' ? '<span class="spin"></span>' : ICON.bulb}</div><span class="qt">${title}</span>${sub ? `<div class="qs">${sub}</div>` : ''}</div>`;
+  clearTimeout(quickShow.t); if (ms) quickShow.t = setTimeout(() => el.remove(), ms);
+}
+// Mở từ biểu tượng ngoài màn hình chính → làm lệnh ngay
+async function runQuick(q) {
+  const name = q.n || 'GPIO ' + q.g;
+  history.replaceState(null, '', location.pathname);    // tải lại trang không làm lệnh lần nữa
+  if (!BR.has(q.k) || !BR.s(q.k).key) return quickShow('Chưa đăng nhập mạch này', 'Mở app, thêm mạch ' + esc(q.k) + ' rồi thử lại.', 'bad', 5000);
+  quickShow(esc(name), 'Đang gửi lệnh…', 'busy');
+  if (navigator.vibrate) navigator.vibrate(15);
+  try {
+    let v = q.v;
+    if (v === 2) { const b = BR.s(q.k); if (!b.status || b.stale || Date.now() - b.statusAt > 3000) await callOn(q.k, { a: 'status' }, true); v = pinStK(q.k, q.g).on ? 0 : 1; }
+    const j = await callOn(q.k, { a: 'set', gpio: q.g, v }, true);
+    if (!j || !j.ok) throw new Error((j && j.msg) || 'Mạch không làm được lệnh');
+    const p = pinCfgK(q.k, q.g);
+    quickShow((v ? 'Đã bật ' : 'Đã tắt ') + esc(p ? p.n : name), '', v ? 'on' : 'off', 1800);
+  } catch (e) { quickShow('Không gửi được lệnh', esc(e.message), 'bad', 5000); }
+}
+// Trang hướng dẫn tạo biểu tượng (mở trong Chrome)
+function quickSetupPage(q) {
+  const m = document.querySelector('link[rel="manifest"]'); if (m) m.remove();   // để Chrome tạo LỐI TẮT, không phải cài app
+  document.title = q.n || 'Đèn';
+  history.replaceState(null, '', quickLink(q.k, q.g, q.v, q.n));                 // link sạch cho lối tắt
+  const what = q.v === 1 ? 'bật' : q.v === 0 ? 'tắt' : 'bật/tắt';
+  quickShow('Tạo nút ' + what + ' “' + esc(q.n || 'GPIO ' + q.g) + '”', `<ol class="qsteps" style="text-align:left">
+    <li>Bấm menu <b>⋮</b> của Chrome (góc trên bên phải).</li>
+    <li>Chọn <b>Thêm vào màn hình chính</b> (hoặc <b>Cài đặt và tạo lối tắt → Tạo lối tắt</b>).</li>
+    <li>Đặt tên, VD <b>${esc(q.n || 'Đèn')}</b> → <b>Thêm</b>.</li></ol>
+    <div style="margin-top:10px">Xong, chạm biểu tượng đó là ${what} đèn ngay.</div>`, '', 0);
+}
+function openQuickMaker(k, g, v) {
+  const p = pinCfgK(k, g), n = p ? p.n : 'GPIO ' + g, link = quickLink(k, g, v, n) + '&setup=1';
+  const u = new URL(link), intent = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;end';
+  openSheet(`<h3>Nút một chạm · ${esc(n)}</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Biểu tượng mới mở thẳng lệnh <b>${v === 1 ? 'BẬT' : v === 0 ? 'TẮT' : 'BẬT/TẮT (đảo trạng thái)'}</b>. Điện thoại cần đã đăng nhập mạch này trong Chrome/app.</p>
+    ${/Android/i.test(navigator.userAgent) ? `<a class="btn primary" style="width:100%" href="${esc(intent)}">Mở Chrome để tạo nút</a><div class="sp"></div>` : ''}
+    <button class="btn" id="qkCopy" style="width:100%">Sao chép link</button>
+    <div class="note" style="margin-top:12px">Cách khác: dán link vào Chrome (Android) hoặc Safari (iPhone) rồi chọn <b>Thêm vào màn hình chính</b>. iPhone: biểu tượng tạo từ Safari có bộ nhớ riêng nên lần đầu chạm sẽ phải đăng nhập mạch một lần.</div>
+    <input type="text" readonly value="${esc(link.replace('&setup=1', ''))}" style="margin-top:10px;font-size:12px">`);
+  $('#qkCopy').onclick = async () => { try { await navigator.clipboard.writeText(link.replace('&setup=1', '')); toast('Đã sao chép link', 'ok'); } catch (e) { toast('Không sao chép được, hãy giữ tay lên ô link để sao chép', 'err'); } };
+}
+
 let hashKey = '';
 function readHashCfg() {
   if (MODE !== 'cloud' || !location.hash.includes('k=')) return;
@@ -2214,7 +2286,11 @@ async function boot() {
       // Có mạch đã đăng nhập: vào app NGAY với dữ liệu lưu sẵn, kết nối chạy phía sau
       S.loggedIn = true; $('#login').classList.add('hidden');
       renderAll();
-      const go = API.connect().then(ok => { if (ok) return loadAll(); });
+      const go = API.connect().then(ok => {
+        if (QUICK && !QUICK.setup) runQuick(QUICK);
+        if (ok) return loadAll();
+      });
+      if (QUICK && QUICK.setup) quickSetupPage(QUICK);
       enterAppLite();
       if (hashKey && !BR.has(hashKey)) setTimeout(() => openAddBoard(hashKey), 400);
       await go.catch(() => {});
@@ -2223,6 +2299,7 @@ async function boot() {
     // Chưa có mạch nào: màn đăng nhập (điền sẵn mã thiết bị nếu biết)
     const pre = MODE === 'cloud' ? Cloud.cfg().key : '';
     showLogin();
+    if (QUICK && QUICK.setup) quickSetupPage(QUICK);
     if (MODE === 'cloud') {
       await API.connect();
       if (pre) { BR.active = pre; Cloud.watch(pre); await fetchHello(); }
