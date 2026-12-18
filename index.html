@@ -297,6 +297,30 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 @keyframes bslow{0%{opacity:1}8%{opacity:.08}}
 @keyframes bfast{0%{opacity:1}50%{opacity:.08}}
 .foot b{color:var(--text)}
+/* hẹn giờ giọng nói, tiền điện */
+.say,.bill{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin-bottom:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.say .grow,.bill .grow{flex:1;min-width:0}
+.say b,.bill b{display:block;font-size:14.5px}
+.say small,.bill small{display:block;color:var(--muted);font-size:12.5px}
+.say-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#22d3a61f;color:var(--acc);font-size:20px;font-weight:800}
+.bill strong{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pin-use{white-space:pre-line;padding:0 14px 10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pin-use:empty{display:none}
+.exs{display:grid;gap:7px}
+.exs button{text-align:left;padding:10px 12px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;color:#cfe0ff}
+.pw-box{margin-top:14px;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.pw-box input{background:var(--card)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid3 .lbl{font-size:11.5px;white-space:nowrap}
+.ut{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.ut th{font-weight:500;color:var(--muted);font-size:11.5px}
+.ut th,.ut td{padding:6px 2px;border-top:1px solid #ffffff0d;text-align:right}
+.ut th:first-child,.ut td:first-child{text-align:left}
+.ut tr:first-child th{border-top:0}
+.bl-sum{display:flex;align-items:baseline;gap:10px;margin:0 2px 12px}
+.bl-sum strong{font-size:30px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.bl-sum span{color:var(--muted)}
+a.btn{color:inherit}
 </style>
 </head>
 <body>
@@ -318,6 +342,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
     <button class="btn" id="allOn"><span data-i="power"></span>Bật hết</button>
     <button class="btn" id="allOff"><span data-i="power"></span>Tắt hết</button>
   </div>
+  <button class="bill hidden" id="billBtn"></button>
   <div id="pins"><div class="empty">Đang tải…</div></div>
   <button class="board-add hidden" id="boardAdd"><span data-i="plus"></span>Thêm mạch (ESP32 / ESP8266)</button>
   <p class="muted" style="font-size:12.5px;text-align:center;margin-top:14px">Bấm <b>✎</b> để sửa thiết bị. <b>Nhấn giữ</b> thẻ thiết bị để đưa nút bật/tắt ra màn hình chính điện thoại.</p>
@@ -325,6 +350,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 
 <!-- ================= HẸN GIỜ ================= -->
 <section id="tab-sch" class="tab hidden">
+  <button class="say" id="schSay"><span class="say-i" data-i="mic"></span><span class="grow"><b>Hẹn giờ bằng giọng nói</b><small>“hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt”</small></span>›</button>
   <div class="card">
     <h2><span data-i="clock"></span>Đếm ngược đang chạy</h2>
     <p class="muted">Đặt nhanh bằng nút “Hẹn giờ” dưới mỗi thiết bị.</p>
@@ -366,16 +392,33 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
     <div class="row" style="margin-top:10px"><input type="text" class="grow" id="vText" placeholder="Gõ thử: bật đèn phòng khách"><button class="btn" id="vSend">Gửi</button></div>
   </div>
   <div class="card">
+    <h2><span data-i="clock"></span>Hẹn giờ bằng giọng nói</h2>
+    <p class="muted">Bắt đầu bằng <b>“hẹn giờ”</b>, nói tên thiết bị rồi giờ bật, giờ tắt. Lịch lưu trong mạch nên tắt app vẫn chạy.</p>
+    <div class="exs" id="henEx"><button type="button">hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt</button><button type="button">hẹn giờ đèn phòng khách từ 6 giờ tối đến 10 giờ tối</button><button type="button">hẹn giờ đèn bếp thứ 2 đến thứ 6 5h30 bật</button><button type="button">hẹn giờ tắt quạt sau 30 phút</button><button type="button">bật quạt trong 2 tiếng</button><button type="button">huỷ hẹn giờ đèn phòng ngủ</button></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Không nói ngày thì lịch chạy <b>hằng ngày</b>. Chạm vào một câu để đưa lên ô gõ thử.</p>
+  </div>
+  <div class="card">
     <h2><span data-i="list"></span>Câu lệnh của từng thiết bị</h2>
     <p class="muted"><span id="vMultiNote"></span>Câu nói = <b>bật/tắt</b> + <b>tên thiết bị</b> (hoặc câu lệnh riêng), không cần “hey”. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói “tắt tất cả / tắt hết” để tắt mọi thứ.</p>
     <div id="voiceList"></div>
     <label class="lbl">Từ đánh thức (không bắt buộc, chỉ dùng khi bật “Bắt buộc từ đánh thức”)</label>
     <div class="row"><input type="text" class="grow" id="wakeIn"><button class="btn" id="wakeSave">Lưu</button></div>
   </div>
+  <div class="card" id="bgCard">
+    <h2><span data-i="hand"></span>Nghe ngầm – không cần mở app (Android)</h2>
+    <p class="muted">App phụ <b>TP Nghe</b> chạy nền trong điện thoại: đang ở màn hình nào cũng chỉ cần nói <b>“bật đèn ngủ”</b> hoặc <b>“tắt đèn ngủ”</b>.</p>
+    <ol class="steps">
+      <li>Bấm <b>Tải app TP Nghe</b>, mở file vừa tải và chọn <b>Cài đặt</b>. Điện thoại hỏi “nguồn không xác định” thì cho phép Chrome.</li>
+      <li>Quay lại đây, bấm <b>Chuyển mạch sang TP Nghe</b>: danh sách mạch được chép sang, không phải gõ lại mật khẩu.</li>
+      <li>Trong TP Nghe, bấm <b>BẬT NGHE NGẦM</b> và cho phép micro.</li>
+    </ol>
+    <div class="sp"></div>
+    <div class="grid2 hidden" id="bgBtns"><a class="btn" href="tp-nghe.apk" download="tp-nghe.apk">1 · Tải app TP Nghe</a><button class="btn primary" id="bgSend">2 · Chuyển mạch sang TP Nghe</button></div>
+    <div class="note" id="bgNote"></div>
+  </div>
   <div class="card">
-    <h2><span data-i="hand"></span>Rảnh tay – không cần mở app</h2>
-    <p class="muted">Trình duyệt chỉ nghe được khi app đang mở. Muốn nói lúc khoá màn hình thì dùng trợ lý của điện thoại:</p>
-    <b>iPhone – Siri Phím tắt</b>
+    <h2><span data-i="phone"></span>iPhone – Siri Phím tắt</h2>
+    <p class="muted">iPhone không cho app nghe ngầm, nên dùng Siri:</p>
     <ol class="steps">
       <li>Mở app <b>Phím tắt</b> → <b>+</b> → thêm tác vụ <b>Đọc chính tả văn bản</b>, rồi <b>Mã hoá URL</b>.</li>
       <li>Thêm tác vụ <b>Lấy nội dung của URL</b> với địa chỉ:<br><span class="mono-box" id="siriUrl"></span></li>
@@ -384,12 +427,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
     </ol>
     <div class="note">Phím tắt 1 bước: đặt tên phím tắt “Bật đèn phòng khách”, tác vụ duy nhất là <b>Lấy nội dung của URL</b>:<br><span class="mono-box" id="siriUrl2"></span></div>
     <div class="sp"></div>
-    <b>Android</b>
-    <ol class="steps">
-      <li>Cài app Trọng Phúc Smart ra màn hình chính, bật <b>Tự nghe khi mở app</b> ở trên.</li>
-      <li>Nói <i>“Hey Google, mở Trọng Phúc Smart”</i> → app mở và nghe ngay → nói <i>“bật đèn phòng khách”</i>.</li>
-    </ol>
-    <div class="note">Các địa chỉ http ở trên chỉ chạy khi điện thoại đang dùng <b>WiFi nhà</b>.</div>
+    <div class="note">Các địa chỉ http ở trên chỉ chạy khi điện thoại đang dùng <b>WiFi nhà</b>. Câu hẹn giờ hãy nói trong app.</div>
   </div>
 </section>
 
@@ -523,7 +561,7 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
     </ol>
     <div class="note" id="installNote"></div>
   </div>
-  <div class="foot"><b>Trọng Phúc Smart</b> · app bản 2.5 · ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: Trọng Phúc (htp.phuc)</div>
+  <div class="foot"><b>Trọng Phúc Smart</b> · app bản 2.6 · ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: Trọng Phúc (htp.phuc)</div>
 </section>
 </main>
 
@@ -759,9 +797,9 @@ const CACHE = {
   save(k) {
     if (MODE !== 'cloud') return;
     clearTimeout(this.t[k]);
-    this.t[k] = setTimeout(() => { const b = BR.st[k]; if (b && b.config && BR.has(k)) LS.set('bc_' + k, { c: b.config, s: b.status, at: b.statusAt, sc: b.sched }); }, 700);
+    this.t[k] = setTimeout(() => { const b = BR.st[k]; if (b && b.config && BR.has(k)) LS.set('bc_' + k, { c: b.config, s: b.status, at: b.statusAt, sc: b.sched, u: b.usage }); }, 700);
   },
-  load(k) { const x = LS.get('bc_' + k, null); if (!x || !x.c) return false; const b = BR.s(k); b.config = x.c; b.status = x.s; b.statusAt = x.at || 0; b.sched = x.sc || null; b.stale = true; return true; },
+  load(k) { const x = LS.get('bc_' + k, null); if (!x || !x.c) return false; const b = BR.s(k); b.config = x.c; b.status = x.s; b.statusAt = x.at || 0; b.sched = x.sc || null; b.usage = x.u || null; b.stale = true; return true; },
   del(k) { clearTimeout(this.t[k]); try { localStorage.removeItem('htp_bc_' + k); } catch (e) {} }
 };
 
@@ -907,7 +945,8 @@ const Cloud = {
     return new Promise((res, rej) => {
       if (!this.client || !this.client.connected) return rej(new Error('Chưa kết nối máy chủ MQTT'));
       this.watch(k);
-      const id = rand8();
+      // Mạch đọc "id" vừa là mã tin nhắn vừa là số thứ tự lịch → đặt số thứ tự ở đầu (-1 = không có), nếu không sẽ sửa/xoá nhầm lịch
+      const id = (p.id != null && p.id !== '' ? p.id : -1) + 'x' + rand8();
       const t = setTimeout(() => { delete this.pending[id]; rej(new Error('Mạch không phản hồi (mạch offline hoặc sai mã thiết bị)')); }, 9000);
       this.pending[id] = {
         k, cb: (j, trusted) => {
@@ -943,8 +982,218 @@ function vparse(text, pins, wake, req) {
   if (best) { r.best = best; r.phr = pins.flatMap(p => split(p.v + ',' + p.n)); pins.forEach((p, i) => { if (split(p.v + ',' + p.n).includes(best)) r.idx.push(i); }); return r; }
   const m = obj.match(/ (?:gpio|chan|so) (\d{1,3}) /);
   if (m) { const i = pins.findIndex(p => p.g == m[1]); if (i >= 0) { r.idx.push(i); return r; } }
+  const f = HEN.fuzzy(obj.trim().split(' '), pins);   // nói tắt: “bật đèn ngủ” → “Đèn phòng ngủ”
+  if (f >= 0) { r.idx.push(f); return r; }
   r.err = 3; return r;
 }
+
+/* ---------- Hiểu câu HẸN GIỜ: "hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt" ----------
+   Trả về null nếu không phải câu hẹn giờ. Kết quả:
+   {kind:'sched', list:[{v,hh,mm}], days, idx}        lịch lặp lại (lưu trên mạch)
+   {kind:'timer', v, sec, now, idx}                   đếm ngược (now != null: làm ngay rồi mới đếm)
+   {kind:'cancel', at:[{hh,mm}], idx}                 xoá lịch / đếm ngược
+   {kind:'err', msg, idx}                             nghe ra câu hẹn giờ nhưng thiếu thông tin          */
+const HEN = (() => {
+  const strip = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  // r = chữ gốc có dấu (phân biệt đèn/đến, tối/tới, sáu/sau), t = chữ bỏ dấu
+  const toks = s => [...String(s || '').normalize('NFC').toLowerCase().replace(/(\d)\s*[.:]\s*(?=\d\d(?!\d))/g, '$1:').matchAll(/\d+|:|\p{L}+/gu)].map(m => ({ r: m[0], t: strip(m[0]) }));
+  const UNIT = { 'một': 1, 'mốt': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'nhăm': 5, 'sáu': 6, 'bảy': 7, 'bẩy': 7, 'tám': 8, 'chín': 9 };
+  const isD = x => !!x && /^\d+$/.test(x.t);
+  const R = (x, ...a) => !!x && a.includes(x.r);
+  const Tt = (x, ...a) => !!x && a.includes(x.t);
+  const hour = x => R(x, 'giờ', 'gio', 'h', 'g');
+  const until = x => R(x, 'đến', 'tới');
+  const per = (T, i) => { const x = T[i]; if (!x) return ''; if (x.r === 'tối' || (x.r === 'toi' && !isD(T[i + 1]))) return 'toi'; if (x.r === 'tới' || x.r === 'toi') return ''; return R(x, 'sáng', 'sang', 'trưa', 'trua', 'chiều', 'chieu', 'đêm', 'dem', 'khuya') ? x.t : ''; };
+  // Đọc số ở vị trí i: "17", "năm", "mười bảy", "hai mươi ba" → [giá trị, vị trí kế]
+  function num(T, i) {
+    const x = T[i]; if (!x) return null;
+    if (isD(x)) return x.t.length <= 4 ? [+x.t, i + 1] : null;
+    const u = k => (T[k] && UNIT[T[k].r]) || 0;
+    if (x.r === 'mười') return u(i + 1) ? [10 + u(i + 1), i + 2] : [10, i + 1];
+    const a = u(i); if (!a) return null;
+    if (R(T[i + 1], 'mươi')) return u(i + 2) ? [a * 10 + u(i + 2), i + 3] : [a * 10, i + 2];
+    if (R(T[i + 1], 'mốt', 'lăm')) return [a * 10 + u(i + 1), i + 2];
+    return [a, i + 1];
+  }
+  function to24(h, p) {
+    if (h < 1 || h > 12 || !p) return h === 24 ? 0 : h;
+    if (p === 'sang') return h === 12 ? 0 : h;
+    if (p === 'trua') return h <= 3 ? h + 12 : h;
+    if (p === 'chieu') return h === 12 ? 12 : h + 12;
+    if (p === 'toi') return h === 12 ? 0 : h >= 4 ? h + 12 : h;
+    return h === 12 ? 0 : h >= 7 ? h + 12 : h;   // đêm, khuya
+  }
+  // Giờ trong ngày: "5h", "17:30", "5 giờ rưỡi chiều", "6 giờ kém 15"
+  function time(T, i, used) {
+    const n = num(T, i); if (!n || n[0] > 24) return null;
+    let h = n[0], m = 0, j = n[1];
+    if (R(T[j], ':')) { const k = num(T, j + 1); if (!k || k[0] > 59) return null; m = k[0]; j = k[1]; if (hour(T[j])) j++; }
+    else if (hour(T[j])) {
+      j++;
+      if (R(T[j], 'rưỡi', 'ruoi')) { m = 30; j++; }
+      else if (R(T[j], 'kém', 'kem')) { const k = num(T, j + 1); if (k && k[0] < 60) { m = -k[0]; j = k[1]; if (Tt(T[j], 'phut', 'p')) j++; } }
+      else {
+        const k = num(T, j);
+        if (k && k[0] < 60 && !hour(T[k[1]]) && !R(T[k[1]], ':') && !Tt(T[k[1]], 'tieng', 'giay')) {
+          if (Tt(T[k[1]], 'phut', 'p')) { m = k[0]; j = k[1] + 1; }
+          else if (!isD(T[j]) || T[j].t.length === 2) { m = k[0]; j = k[1]; }
+        } else if (R(T[j], 'đúng', 'dung')) j++;
+      }
+    } else return null;
+    let p = '', q = j; if (R(T[q], 'buổi', 'buoi', 'ban')) q++;
+    if ((p = per(T, q))) j = q + 1;
+    else {   // "tối 7 giờ", "sáng mai lúc 6 giờ"
+      let k = i - 1; while (k >= 0 && !used[k] && R(T[k], 'lúc', 'luc', 'vào', 'vao', 'nay', 'mai')) k--;
+      if (k >= 0 && !used[k]) p = per(T, k);
+    }
+    h = to24(h, p);
+    const tot = ((h * 60 + m) % 1440 + 1440) % 1440;
+    return { hh: Math.floor(tot / 60), mm: tot % 60, p, end: j };
+  }
+  // Khoảng thời gian: "30 phút nữa", "sau 2 tiếng", "trong 1 tiếng rưỡi"
+  function dur(T, i) {
+    let s = 0, j, pure = false; const prev = T[i - 1];
+    if (R(T[i], 'nửa', 'nua') && Tt(T[i + 1], 'tieng', 'gio')) { s = 1800; j = i + 2; pure = true; }
+    else {
+      const n = num(T, i); if (!n) return null;
+      const u = T[n[1]]; j = n[1] + 1;
+      if (Tt(u, 'tieng') || hour(u)) {
+        s = n[0] * 3600; pure = Tt(u, 'tieng');
+        if (R(T[j], 'rưỡi', 'ruoi')) { s += 1800; j++; }
+        else { const k = num(T, j); if (k && Tt(T[k[1]], 'phut', 'p')) { s += k[0] * 60; j = k[1] + 1; } }
+      } else if (Tt(u, 'phut', 'p')) { s = n[0] * 60; pure = true; }
+      else if (Tt(u, 'giay')) { s = n[0]; pure = true; }
+      else return null;
+    }
+    const more = R(T[j], 'nữa', 'nua'); if (more) j++;
+    if (!pure && !more && (per(T, j) || !R(prev, 'sau', 'trong'))) return null;   // "5 giờ" là giờ trong ngày
+    return s > 0 ? { sec: s, hold: R(prev, 'trong') && !more, end: j } : null;
+  }
+  // Ngày trong tuần → bit0 = CN, bit1 = T2 … bit6 = T7
+  function readDays(T, used) {
+    let d = 0; const mark = (a, b) => { for (let k = a; k < b; k++) used[k] = true; };
+    const day = k => {
+      if (Tt(T[k], 'chu') && Tt(T[k + 1], 'nhat')) return [0, k + 2];
+      if (R(T[k], 'cn')) return [0, k + 1];
+      if (R(T[k], 'thứ', 'thu', 't')) { const n = num(T, k + 1); if (n && n[0] >= 2 && n[0] <= 7 && n[1] === k + 2 && !hour(T[n[1]]) && !R(T[n[1]], ':')) return [n[0] - 1, n[1]]; }
+      return null;
+    };
+    for (let i = 0; i < T.length; i++) {
+      if (Tt(T[i], 'hang', 'moi') && Tt(T[i + 1], 'ngay', 'sang', 'trua', 'chieu', 'toi', 'dem', 'buoi')) { used[i] = true; if (Tt(T[i + 1], 'ngay', 'buoi')) used[i + 1] = true; d |= 127; continue; }
+      if (Tt(T[i], 'tat') && Tt(T[i + 1], 'ca') && (Tt(T[i + 2], 'ngay') || (Tt(T[i + 2], 'cac') && Tt(T[i + 3], 'ngay')))) { const e = Tt(T[i + 2], 'ngay') ? i + 3 : i + 4; mark(i, e); d |= 127; continue; }
+      if (Tt(T[i], 'cuoi') && Tt(T[i + 1], 'tuan')) { mark(i, i + 2); d |= 65; continue; }
+      if ((Tt(T[i], 'trong') && Tt(T[i + 1], 'tuan')) || (Tt(T[i], 'ngay') && Tt(T[i + 1], 'thuong'))) { mark(i, i + 2); d |= 62; continue; }
+      const a = day(i); if (!a) continue;
+      let j = a[1]; d |= 1 << a[0];
+      if (R(T[j], 'đến', 'tới', 'den', 'toi')) {
+        let b = day(j + 1); if (!b) { const n = num(T, j + 1); if (n && n[0] >= 2 && n[0] <= 7 && !hour(T[n[1]]) && !R(T[n[1]], ':')) b = [n[0] - 1, n[1]]; }
+        if (b) { for (let k = a[0]; ; k = (k + 1) % 7) { d |= 1 << k; if (k === b[0]) break; } j = b[1]; }
+      }
+      for (;;) {   // "thứ 2, 4, 6"
+        const s = R(T[j], 'và', 'va') ? j + 1 : j, n = num(T, s);
+        if (!n || n[1] !== s + 1 || n[0] < 2 || n[0] > 7 || hour(T[n[1]]) || R(T[n[1]], ':') || Tt(T[n[1]], 'phut', 'tieng', 'muoi')) break;
+        d |= 1 << (n[0] - 1); j = n[1];
+      }
+      mark(i, j); i = j - 1;
+    }
+    return d;
+  }
+  const phrTok = p => String((p.v || '') + ',' + (p.n || '')).split(/[,;|]/).map(x => toks(x).map(y => y.t)).filter(x => x.length);
+  const FILL = new Set('cai chiec giup cho toi em anh chi minh nhe nha di len xuong voi oi a ngay lai gium dum luon hen gio dat lich va luc vao tu thiet bi cua huy xoa bo thi la ho hey nua'.split(' '));
+  // "đèn ngủ" ↔ "Đèn phòng ngủ": mọi chữ đã nói đều nằm đúng thứ tự trong tên, và chỉ 1 thiết bị khớp
+  function fuzzy(words, pins) {
+    const w = words.filter(x => !FILL.has(x)); if (w.length < 2) return -1;
+    let hit = -1;
+    for (let i = 0; i < pins.length; i++) {
+      if (pins[i].h) continue;
+      if (phrTok(pins[i]).some(p => { let k = 0; for (const x of p) if (k < w.length && x === w[k]) k++; return k === w.length; })) { if (hit >= 0) return -1; hit = i; }
+    }
+    return hit;
+  }
+  const ON = ['bật', 'bat', 'mở', 'mo', 'on'], OFF = ['tắt', 'tat', 'đóng', 'dong', 'off'];
+  const isHen = x => R(x, 'hẹn', 'hen');
+  function parse(text, pins, now) {
+    let T = toks(text);
+    let st = -1; T.forEach((x, i) => { if (isHen(x) && i > 0 && T.slice(0, i).some(y => ON.includes(y.r) || OFF.includes(y.r))) st = i; });
+    if (st > 0 && T.slice(st).some(isD)) T = T.slice(Tt(T[st - 1], 'huy', 'xoa', 'bo', 'tat') ? st - 1 : st);   // Android hay gửi dồn cả câu cũ ở phía trước
+    const used = T.map(() => false), mark = (a, b) => { for (let k = a; k < b; k++) used[k] = true; };
+    const hen = T.some(isHen) || T.some((x, i) => x.t === 'lich' && Tt(T[i - 1], 'dat', 'len', 'tao', 'them', 'cai', 'xoa', 'huy', 'bo'));
+    const days = readDays(T, used);
+    const tm = [], du = [];
+    for (let i = 0; i < T.length; i++) {
+      if (used[i]) continue;
+      const d = dur(T, i);
+      if (d) { if (R(T[i - 1], 'sau', 'trong')) used[i - 1] = true; mark(i, d.end); du.push(d); i = d.end - 1; continue; }
+      const t = time(T, i, used);
+      if (t) { t.at = i; mark(i, t.end); tm.push(t); i = t.end - 1; continue; }
+      const n = R(T[i - 1], 'từ', 'tu') && num(T, i);   // "từ 7 đến 10 giờ tối"
+      if (n && n[0] <= 24 && until(T[n[1]])) { const b = time(T, n[1] + 1, used); if (b) { tm.push({ hh: to24(n[0], b.p), mm: 0, p: b.p, at: i, end: n[1] }); mark(i, n[1]); i = n[1] - 1; } }
+    }
+    // hôm nay / ngày mai / tối nay / sáng mai → hẹn 1 lần
+    let once = -1;
+    T.forEach((x, i) => { const p = T[i - 1]; if (Tt(p, 'hom', 'ngay', 'sang', 'trua', 'chieu', 'toi', 'dem', 'khuya') || (used[i - 1] && !used[i])) { if (x.r === 'nay') { once = 0; used[i] = true; } else if (x.r === 'mai') { once = 1; used[i] = true; } if (used[i] && Tt(p, 'hom', 'ngay')) used[i - 1] = true; } });
+    // "5h đến 17h"
+    let range = false;
+    for (let i = 1; i < tm.length; i++) {
+      const mid = []; for (let k = tm[i - 1].end; k < tm[i].at; k++) mid.push(k);
+      const e = mid.filter(k => until(T[k]) || (mid.length === 1 && R(T[k], 'den', 'toi')));
+      if (e.length) { range = true; e.forEach(k => { used[k] = true; }); }
+    }
+    // tất cả / thiết bị
+    let all = false; const idx = new Set(), spots = [];
+    T.forEach((x, i) => { if (used[i]) return; const two = (Tt(x, 'tat') && Tt(T[i + 1], 'ca')) || (Tt(x, 'toan') && Tt(T[i + 1], 'bo')) || (Tt(x, 'ca') && Tt(T[i + 1], 'nha')); if (two) { all = true; mark(i, i + 2); } else if (R(x, 'hết', 'het', 'mọi')) { all = true; used[i] = true; } });
+    const phr = []; pins.forEach((p, i) => { if (!p.h) phrTok(p).forEach(w => phr.push({ i, w })); });
+    const free = used.slice();
+    for (let i = 0; i < T.length; i++) {
+      if (free[i]) continue;
+      let L = 0, hits = [];
+      for (const { i: pi, w } of phr) { if (w.length < L || !w.every((x, k) => T[i + k] && !free[i + k] && T[i + k].t === x)) continue; if (w.length > L) { L = w.length; hits = []; } hits.push(pi); }
+      if (L) { hits.forEach(h => idx.add(h)); spots.push([i, i + L, hits.join()]); for (let k = i; k < i + L; k++) free[k] = true; i += L - 1; }
+    }
+    const acts = []; T.forEach((x, i) => { if (free[i]) return; if (ON.includes(x.r)) acts.push({ v: 1, at: i }); else if (OFF.includes(x.r) && !isHen(T[i + 1])) acts.push({ v: 0, at: i }); });
+    if (!hen && !((tm.length || du.length) && acts.length)) return null;
+    if (all) { idx.clear(); pins.forEach((p, i) => { if (!p.h) idx.add(i); }); }
+    if (!idx.size) { const f = fuzzy(T.filter((x, i) => !free[i] && !ON.includes(x.r) && !OFF.includes(x.r)).map(x => x.t), pins); if (f >= 0) idx.add(f); }
+    const ids = [...idx].sort((a, b) => a - b), err = msg => ({ kind: 'err', msg, idx: ids, hen });
+    if (!ids.length) return hen ? err('Chưa nghe rõ tên thiết bị cần hẹn giờ') : null;
+    if (T.some((x, i) => (Tt(x, 'huy', 'xoa') || R(x, 'bỏ', 'bo')) && T.slice(i + 1, i + 4).some(y => isHen(y) || y.t === 'lich')) || T.some((x, i) => R(x, 'tắt', 'tat') && isHen(T[i + 1]) && !tm.length && !du.length))
+      return { kind: 'cancel', at: tm.map(t => ({ hh: t.hh, mm: t.mm })), idx: ids };
+    if (!all && new Set(spots.map(s => s[2])).size > 1) {
+      const a = spots[0][1], b = spots[spots.length - 1][0];
+      if (tm.some(t => t.at >= a && t.at < b) || acts.some(x => x.at >= a && x.at < b)) return err('Mỗi câu chỉ hẹn giờ cho một thiết bị, hãy nói từng câu');
+    }
+    const v = acts.map(a => a.v);
+    if (du.length) {
+      if (du.length > 1 || v.length > 1 || tm.length > 1) return err('Đếm ngược chỉ đặt được một việc cho mỗi thiết bị');
+      const d = du[0];
+      if (d.sec > 7 * 86400) return err('Chỉ đếm ngược được tối đa 7 ngày');
+      if (!tm.length) {
+        if (d.hold) return { kind: 'timer', now: v.length ? v[0] : 1, v: (v.length ? v[0] : 1) ? 0 : 1, sec: d.sec, idx: ids };
+        return v.length ? { kind: 'timer', now: null, v: v[0], sec: d.sec, idx: ids } : err('Bạn muốn bật hay tắt?');
+      }
+      const s0 = tm[0].hh * 60 + tm[0].mm, s1 = (s0 + Math.round(d.sec / 60)) % 1440, x = v.length ? v[0] : 1;   // "5h bật trong 2 tiếng"
+      if (!d.hold || d.sec >= 86400 || once >= 0) return err('Chưa hiểu giờ, hãy nói ví dụ “5 giờ bật, 17 giờ tắt”');
+      return { kind: 'sched', list: [{ v: x, hh: tm[0].hh, mm: tm[0].mm }, { v: x ? 0 : 1, hh: Math.floor(s1 / 60), mm: s1 % 60 }], days: days || 127, idx: ids };
+    }
+    if (!tm.length) return err('Chưa nghe thấy giờ, hãy nói ví dụ “5 giờ bật, 17 giờ tắt”');
+    let a = v;
+    if (a.length > tm.length && acts[a.length - tm.length - 1].at < tm[0].at) a = a.slice(-tm.length);   // "hẹn giờ bật tắt … 5h bật 17h tắt"
+    if (a.length !== tm.length) {
+      if (range && tm.length === 2 && a.length < 2) { const x = a.length ? a[0] : 1; a = [x, x ? 0 : 1]; }
+      else if (a.length === 1) a = tm.map(() => a[0]);
+      else return err(a.length ? 'Số lần bật/tắt và số giờ không khớp, hãy nói lại' : 'Bạn muốn bật hay tắt lúc đó?');
+    }
+    const list = tm.map((t, i) => ({ v: a[i], hh: t.hh, mm: t.mm }));
+    if (once >= 0) {
+      if (list.length > 1) return err('Hẹn một lần (hôm nay, ngày mai) chỉ đặt được một việc, hãy nói từng câu');
+      const d = now || new Date(), sec = once * 86400 + (list[0].hh * 3600 + list[0].mm * 60) - (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds());
+      return sec > 0 ? { kind: 'timer', now: null, v: list[0].v, sec, at: list[0], idx: ids } : err('Giờ đó hôm nay đã qua rồi');
+    }
+    return { kind: 'sched', list, days: days || 127, idx: ids };
+  }
+  return { parse, fuzzy, toks };
+})();
+/* ---------- hết HẸN GIỜ ---------- */
 
 /* ====================== DANH SÁCH LOẠI MẠCH (khớp với boards.h) ====================== */
 const BOARD_CAT = [
@@ -976,7 +1225,7 @@ function makeDemo(o) {
   const nm = o.nm || [['Đèn phòng khách', 'đèn phòng khách, phòng khách'], ['Đèn phòng ngủ', 'đèn phòng ngủ, phòng ngủ'], ['Đèn bếp', 'đèn bếp, nhà bếp'], ['Quạt', 'quạt'], ['Đèn cổng', 'đèn cổng, cổng'], ['Đèn sân', 'đèn sân, sân'], ['Bơm nước', 'máy bơm, bơm nước'], ['Đèn cầu thang', 'cầu thang']];
   const d = {
     key: HC.deriveKey('htp12345'), pw: 'htp12345', seen: new Set(), apikey: 'k7m2xq9p4tza',
-    name: o.name, devKey: o.devKey, restore: 1, wake: 'hey, hây, hê', ledlv: 10, appurl: 'https://htp-phuc.github.io/app/', wsurl: 'wss://broker.emqx.io:8084/mqtt',
+    name: o.name, devKey: o.devKey, restore: 1, kwh: 2500, wake: 'hey, hây, hê', ledlv: 10, appurl: 'https://htp-phuc.github.io/app/', wsurl: 'wss://broker.emqx.io:8084/mqtt',
     mqtt: { en: 1, host: 'broker.emqx.io', port: 1883, user: '', hasPass: 0, tls: 0 }, board: 's3-oct-v10', pins: [],
     sched: o.sched || [],
     rgb: { mode: 'status', tr: 255, tg: 0, tb: 0, tbr: 40, at: 0 }, wakeAt: Date.now() - (600 - 437) * 1000, start: Date.now() - 5234e3,
@@ -986,7 +1235,7 @@ function makeDemo(o) {
     const b = BOARD_CAT.find(x => x.id === id) || BOARD_CAT[0];
     d.board = b.id;
     const pick = o.use || [0, 1, 2, 3];
-    d.pins = b.pins.map((g, i) => { const u = pick.indexOf(i); return { g, n: u >= 0 && nm[u] ? nm[u][0] : label(g), v: u >= 0 && nm[u] ? nm[u][1] : '', h: u >= 0 ? 0 : 1, on: (o.on || []).includes(i) ? 1 : 0, tEnd: i === o.tmr ? Date.now() + 1490e3 : 0, ta: 0 }; });
+    d.pins = b.pins.map((g, i) => { const u = pick.indexOf(i); return { g, n: u >= 0 && nm[u] ? nm[u][0] : label(g), v: u >= 0 && nm[u] ? nm[u][1] : '', h: u >= 0 ? 0 : 1, on: (o.on || []).includes(i) ? 1 : 0, tEnd: i === o.tmr ? Date.now() + 1490e3 : 0, ta: 0, u: u >= 0 ? 220 : 0, w: u >= 0 ? (o.w || [36, 18, 12, 55])[u] || 0 : 0, use: u >= 0 ? (o.sec || [[4.2, 96.5, 151, 420], [2.6, 71, 118, 300], [1.1, 33.4, 52, 160], [6.5, 140, 233, 610]])[u] : [0, 0, 0, 0] }; });
   };
   const brd = () => BOARD_CAT.find(x => x.id === d.board);
   const DPIN = { 16: 'D0', 5: 'D1', 4: 'D2', 0: 'D3', 2: 'D4', 14: 'D5', 12: 'D6', 13: 'D7', 15: 'D8' };
@@ -1014,20 +1263,23 @@ function makeDemo(o) {
     };
   };
   const config = () => ({
-    ok: true, name: d.name, fw: '2.3.0', key: d.devKey, restore: d.restore, wake: d.wake, ledlv: d.ledlv, rgbPin: rgbNow().pin, appurl: d.appurl, wsurl: d.wsurl,
+    ok: true, name: d.name, fw: '2.5.0', key: d.devKey, restore: d.restore, wake: d.wake, ledlv: d.ledlv, rgbPin: rgbNow().pin, appurl: d.appurl, wsurl: d.wsurl,
     defpw: d.pw === 'htp12345' ? 1 : 0, lowtx: d.lowtx ? 1 : 0, apikey: d.apikey, boardName: brd().name, host: 'htpphuc-1a2b.local', chip: brd().chip, board: d.board,
     chipInfo: { chip: brd().chip, model: brd().chip, rev: 0, flash: 16777216, psram: 8388608, mhz: 240, mac: '24:6F:28:1A:2B:3C' },
     boards: BOARD_CAT.filter(b => b.chip === brd().chip).map(b => ({ id: b.id, name: b.name, n: b.pins.length, note: b.note })),
-    mqtt: { ...d.mqtt }, pins: d.pins.map(p => ({ g: p.g, l: label(p.g), n: p.n, v: p.v, h: p.h, lv: p.lv || 0 }))
+    mqtt: { ...d.mqtt }, pins: d.pins.map(p => ({ g: p.g, l: label(p.g), n: p.n, v: p.v, h: p.h, lv: p.lv || 0, u: p.u, w: p.w })), kwh: d.kwh
   });
+  const usage = () => { const x = (Date.now() - d.start) / 1000 - 5234; return { ok: true, list: d.pins.filter(p => !p.h).map(p => { const [a, b, c, t] = p.use.map(y => Math.round(y * 3600)), z = p.on ? Math.round(x) : 0; return { g: p.g, d: a + z, m: b + z, p: c, t: t + z }; }) }; };
   const sched = () => ({ ok: true, max: 32, list: d.sched.map((x, i) => ({ id: i, ...x })) });
   const pin = g => d.pins.find(p => p.g == g);
-  const hello = () => ({ ok: true, hello: 1, name: d.name, fw: '2.3.0', chip: brd().chip, board: d.board, boardName: brd().name, now: Math.floor(Date.now() / 1000), sta: 1, ap: 0, defpw: d.pw === 'htp12345' ? 1 : 0 });
+  const hello = () => ({ ok: true, hello: 1, name: d.name, fw: '2.5.0', chip: brd().chip, board: d.board, boardName: brd().name, now: Math.floor(Date.now() / 1000), sta: 1, ap: 0, defpw: d.pw === 'htp12345' ? 1 : 0 });
   function handle(p) {
     const a = p.a || 'status';
     if (a === 'hello') return hello();
     if (a === 'status') return status();
     if (a === 'config') return config();
+    if (a === 'usage') return usage();
+    if (a === 'usage_reset') { const x = pin(p.gpio); if (x) x.use = [0, 0, 0, 0]; return usage(); }
     if (a === 'sched_list') return sched();
     if (a === 'set') { const x = pin(p.gpio); if (!x) return { ok: false, msg: 'Chân không hợp lệ' }; const on = p.v === 't' ? !x.on : p.v == 1; if (x.tEnd && x.ta == on) x.tEnd = 0; x.on = on ? 1 : 0; return status(); }
     if (a === 'all') { d.pins.forEach(x => { if (!x.h) x.on = p.v == 1 ? 1 : 0; }); return status(); }
@@ -1039,12 +1291,12 @@ function makeDemo(o) {
       const names = r.idx.slice(0, 3).map(i => d.pins[i].n).join(', ') + (r.idx.length > 3 ? ` và ${r.idx.length - 3} thiết bị khác` : '');
       return { ok: true, v: r.action, all: r.all ? 1 : 0, pins: r.idx.map(i => d.pins[i].g), msg: (r.action ? 'Đã bật ' : 'Đã tắt ') + (r.all ? `tất cả (${r.idx.length} thiết bị)` : names), heard: r.heard };
     }
-    if (a === 'pincfg') { const x = pin(p.gpio); if (!x) return { ok: false, msg: 'Chân không hợp lệ' }; if ('hidden' in p) { const h = p.hidden == 1 ? 1 : 0; if (h && !x.h) { x.on = 0; x.tEnd = 0; x.n = label(x.g); x.v = ''; x.lv = 0; d.sched = d.sched.filter(s => s.g != x.g); } x.h = h; } if ('name' in p) x.n = p.name || label(x.g); if ('voice' in p) x.v = p.voice; if ('lv' in p && !x.h) { if (![0, 1, 2].includes(+p.lv)) return { ok: false, err: 'bad', msg: 'Mức kích không hợp lệ' }; x.lv = +p.lv; } return config(); }
+    if (a === 'pincfg') { const x = pin(p.gpio); if (!x) return { ok: false, msg: 'Chân không hợp lệ' }; if ('hidden' in p) { const h = p.hidden == 1 ? 1 : 0; if (h && !x.h) { x.on = 0; x.tEnd = 0; x.n = label(x.g); x.v = ''; x.lv = 0; x.w = x.u = 0; x.use = [0, 0, 0, 0]; d.sched = d.sched.filter(s => s.g != x.g); } x.h = h; } if ('from' in p && pin(p.from)) x.use = pin(p.from).use; if ('u' in p) x.u = +p.u; if ('w' in p) x.w = +p.w; if ('name' in p) x.n = p.name || label(x.g); if ('voice' in p) x.v = p.voice; if ('lv' in p && !x.h) { if (![0, 1, 2].includes(+p.lv)) return { ok: false, err: 'bad', msg: 'Mức kích không hợp lệ' }; x.lv = +p.lv; } return config(); }
     if (a === 'sched_add') { const x = { en: 1, g: isNaN(+p.gpio) ? p.gpio : +p.gpio, v: p.v == 1 ? 1 : 0, hh: +p.hh, mm: +p.mm, d: +p.d }; if (p.id != null && p.id !== '' && d.sched[+p.id]) d.sched[+p.id] = x; else d.sched.push(x); return sched(); }
     if (a === 'sched_del') { d.sched.splice(+p.id, 1); return sched(); }
     if (a === 'sched_en') { d.sched[+p.id].en = p.en == 1 ? 1 : 0; return sched(); }
     if (a === 'rgb') { if (p.br) d.rgb.tbr = +p.br; if (p.mode === 'test') Object.assign(d.rgb, { mode: 'test', tr: +p.r, tg: +p.g, tb: +p.b, at: Date.now() }); else if (p.mode === 'rainbow') Object.assign(d.rgb, { mode: 'rainbow', at: Date.now() }); else { d.rgb.mode = 'status'; d.wakeAt = Date.now(); } return { ok: true, rgb: rgbNow() }; }
-    if (a === 'settings') { ['name', 'wake', 'appurl', 'wsurl'].forEach(k => { if (k in p) d[k] = p[k]; }); if ('restore' in p) d.restore = +p.restore; if ('lowtx' in p) d.lowtx = +p.lowtx; if ('ledlv' in p) { d.ledlv = +p.ledlv; d.wakeAt = Date.now(); } return config(); }
+    if (a === 'settings') { ['name', 'wake', 'appurl', 'wsurl'].forEach(k => { if (k in p) d[k] = p[k]; }); if ('restore' in p) d.restore = +p.restore; if ('kwh' in p) d.kwh = +p.kwh; if ('lowtx' in p) d.lowtx = +p.lowtx; if ('ledlv' in p) { d.ledlv = +p.ledlv; d.wakeAt = Date.now(); } return config(); }
     if (a === 'passwd') { if (!p.new || p.new.length < 8) return { ok: false, err: 'bad', msg: 'Mật khẩu mới phải từ 8 đến 64 ký tự' }; setTimeout(() => { d.pw = p.new; d.key = HC.deriveKey(p.new); }, 300); return { ok: true }; }
     if (a === 'board') { if (!config().boards.some(b => b.id === p.id)) return { ok: false, msg: 'Loại mạch không hợp lệ' }; setTimeout(() => setBoard(p.id), 800); return { ok: true, reboot: 1 }; }
     if (a === 'newapikey') { d.apikey = rand8() + rand8().slice(0, 4); return config(); }
@@ -1075,7 +1327,7 @@ const DEMO_DEVS = DEMO ? {
   demo7k2p9x: makeDemo({ name: 'Nhà Phúc · ESP32-S3', devKey: 'demo7k2p9x', on: [0, 2], tmr: 2,
     sched: [{ en: 1, g: 1, v: 1, hh: 18, mm: 0, d: 127 }, { en: 1, g: 1, v: 0, hh: 23, mm: 30, d: 127 }, { en: 0, g: 5, v: 1, hh: 6, mm: 15, d: 62 }] }),
   demo8266sv: makeDemo({ name: 'Sân vườn · ESP8266', devKey: 'demo8266sv', board: 'esp8266-nodemcu', ip: '192.168.1.51', use: [4, 2],
-    nm: [['Đèn sân', 'đèn sân, sân vườn'], ['Đèn cổng', 'đèn cổng, cổng']], on: [4] })
+    nm: [['Đèn sân', 'đèn sân, sân vườn'], ['Đèn cổng', 'đèn cổng, cổng']], on: [4], w: [50, 9], sec: [[3.3, 88, 160, 410], [0.4, 12, 20, 60]] })
 } : {};
 const Demo = {
   callK(k, p) {
@@ -1108,12 +1360,13 @@ async function loadBoard(k, withSched) {
   const b = BR.s(k); if (!b.key) return;
   if (MODE === 'local') {
     const c = await callOn(k, { a: 'config' }, true); if (c && c.ok) b.config = c;
+    await loadUsage(k);
     const s = await callOn(k, { a: 'sched_list' }, true); if (s && s.ok) b.sched = s;
     await callOn(k, { a: 'status' }, true);
     return;
   }
   // cloud: gửi song song – thời gian tải ≈ 1 lần hỏi, dù có bao nhiêu mạch
-  const jobs = [callOn(k, { a: 'config' }, true).then(c => { if (c && c.ok) { b.config = c; const e = BR.list.find(x => x.k === k); if (e && e.n !== c.name) { e.n = c.name; BR.save(); } } })];
+  const jobs = [callOn(k, { a: 'config' }, true).then(c => { if (c && c.ok) { b.config = c; const e = BR.list.find(x => x.k === k); if (e && e.n !== c.name) { e.n = c.name; BR.save(); } return loadUsage(k); } })];
   if (withSched || b.sched) jobs.push(callOn(k, { a: 'sched_list' }, true).then(s => { if (s && s.ok) b.sched = s; }));
   if (!b.status || b.stale || Date.now() - b.statusAt > 4000) jobs.push(callOn(k, { a: 'status' }, true));
   const r = await Promise.allSettled(jobs);
@@ -1327,7 +1580,8 @@ function onStatusK(k, st) {
   if (!st || !st.pins) return;
   const b = BR.s(k);
   if (b.config && st.pins.length !== b.config.pins.length && !b.reloading) { b.reloading = true; loadBoard(k, k === BR.active).then(() => renderAll()).finally(() => { b.reloading = false; }); }
-  const wasStale = b.stale, wasOff = b.devOnline !== true;
+  const wasStale = b.stale, wasOff = b.devOnline !== true, ons = x => (x ? x.pins.filter(p => p.on).map(p => p.g).join() : '');
+  if (useOk(k) && ons(b.status) !== ons(st)) { clearTimeout(b.useT); b.useT = setTimeout(() => loadUsage(k), 1200); }
   b.status = st; b.statusAt = Date.now(); b.stale = false;
   b.devOnline = true;   // mạch vừa gửi trạng thái có chữ ký đúng → chắc chắn đang online
   CACHE.save(k);
@@ -1347,6 +1601,62 @@ const visiblePins = () => visK(BR.active);
 // Các mạch hiện trên màn Điều khiển
 const ctlBoards = () => MULTI ? BR.list.map(b => b.k) : [BR.active];
 
+/* ====================== THỜI GIAN DÙNG & TIỀN ĐIỆN (firmware 2.5+) ======================
+   Mạch tự đếm số giây BẬT của từng chân (hôm nay, tháng này, tháng trước, tổng) và lưu lại khi mất điện.
+   Tiền = giờ bật × công suất P (W) / 1000 × giá 1 kWh. */
+const useOk = k => { const c = BR.s(k).config; return !!c && 'kwh' in c; };
+async function loadUsage(k) {
+  if (!useOk(k)) return;
+  try { const u = await callOn(k, { a: 'usage' }, true), b = BR.s(k); if (u && u.ok) { b.usage = u; b.usageAt = Date.now(); CACHE.save(k); tickTimers(); } } catch (e) {}
+}
+function useSec(k, g) {   // d = hôm nay, m = tháng này, p = tháng trước, t = tổng (giây)
+  const b = BR.s(k), u = b.usage && b.usage.list.find(x => x.g == g), r = { d: 0, m: 0, p: 0, t: 0, ...(u || {}) };
+  if (b.usageAt && !b.stale && b.devOnline !== false && pinStK(k, g).on) { const x = Math.floor((Date.now() - b.usageAt) / 1000); r.d += x; r.m += x; r.t += x; }
+  return r;
+}
+const priceK = k => { const own = (BR.s(k).config || {}).kwh; return own || (ctlBoards().map(x => (BR.s(x).config || {}).kwh).find(Boolean) || 0); };
+const kwhOf = (s, w) => s / 3600 * (w || 0) / 1000;
+const vnd = x => Math.round(x).toLocaleString('vi-VN') + ' đ';
+const num1 = (x, n = 2) => x.toLocaleString('vi-VN', { maximumFractionDigits: n });
+const fmtUse = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return s < 60 ? s + ' giây' : h ? `${num1(h)} giờ${m ? ' ' + m + ' phút' : ''}` : m + ' phút'; };
+function useLine(k, p) {
+  if (!useOk(k) || !BR.s(k).usage) return '';
+  const u = useSec(k, p.g), c = kwhOf(u.m, p.w) * priceK(k);
+  return `Tháng này ${fmtUse(u.m)}${p.w && priceK(k) ? '\n' + vnd(c) : ''}`;
+}
+function billRows(per) {
+  return ctlBoards().filter(useOk).flatMap(k => visK(k).map(p => { const s = useSec(k, p.g)[per], e = kwhOf(s, p.w); return { k, p, s, e, c: e * priceK(k) }; }));
+}
+const sum = (a, f) => a.reduce((x, y) => x + y[f], 0);
+function renderBillBtn() {
+  const b = $('#billBtn'), rows = billRows('m'); b.classList.toggle('hidden', !rows.length); if (!rows.length) return;
+  const ready = rows.some(r => r.p.w) && rows.some(r => priceK(r.k));
+  const html = `<span class="say-i">₫</span><span class="grow"><b>Tiền điện tháng này</b><small>${ready ? num1(sum(rows, 'e')) + ' kWh · hôm nay ' + vnd(sum(billRows('d'), 'c')) : 'Nhập công suất và giá điện để tính'}</small></span><strong>${ready ? vnd(sum(rows, 'c')) : '›'}</strong>`;
+  if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; }
+}
+$('#billBtn').onclick = () => openBill('m');
+async function savePrice(v) {
+  const ks = BR.ready().map(b => b.k).filter(k => useOk(k) && BR.s(k).config.kwh !== v), bad = [];
+  await Promise.all(ks.map(async k => { try { const r = await callOn(k, { a: 'settings', kwh: v }, true); if (!r || !r.ok) throw 0; BR.s(k).config = r; CACHE.save(k); } catch (e) { bad.push(bName(k)); } }));
+  if (bad.length) toast('Chưa lưu được giá điện vào: ' + bad.join(', '), 'err');
+  return !bad.length;
+}
+function openBill(per) {
+  const rows = billRows(per).sort((a, b) => b.c - a.c || b.s - a.s), many = ctlBoards().length > 1, price = priceK(BR.active);
+  const old = ctlBoards().filter(k => BR.s(k).config && !useOk(k));
+  openSheet(`<h3>Thời gian dùng &amp; tiền điện</h3>
+    <div class="seg" id="blPer" style="margin:10px 0 14px">${[['d', 'Hôm nay'], ['m', 'Tháng này'], ['p', 'Tháng trước']].map(([v, t]) => `<button data-v="${v}" class="${v === per ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="bl-sum"><strong>${price ? vnd(sum(rows, 'c')) : '—'}</strong><span>${num1(sum(rows, 'e'))} kWh</span></div>
+    <div class="list">${rows.map(r => `<button class="item" data-bl="${esc(r.k)}|${r.p.g}" style="width:100%;text-align:left"><span class="grow"><b>${esc(r.p.n)}</b><small>${many ? esc(bName(r.k)) + ' · ' : ''}${fmtUse(r.s)} · ${r.p.w ? num1(r.p.w, 1) + ' W · ' + num1(r.e) + ' kWh' : '<span style="color:var(--yellow)">chưa nhập công suất</span>'}</small></span><b>${r.p.w && price ? vnd(r.c) : '›'}</b></button>`).join('') || '<div class="empty">Chưa có thiết bị nào.</div>'}</div>
+    <label class="lbl">Giá tiền 1 kWh (đồng) – dùng chung cho mọi thiết bị</label>
+    <div class="row"><input type="number" class="grow" id="blP" min="0" max="100000" step="any" inputmode="decimal" value="${price || ''}" placeholder="VD: 2500"><button class="btn" id="blSave">Lưu giá</button></div>
+    <div class="note">Điện sinh hoạt tính theo bậc thang nên muốn sát hoá đơn thì lấy <b>tổng tiền trên hoá đơn chia cho tổng số kWh</b> rồi nhập vào đây.${old.length ? `<br>⚠ <b>${old.map(k => esc(bName(k))).join(', ')}</b> đang chạy code cũ, cần nạp code bản 2.5 mới đếm được giờ.` : ''}</div>`);
+  $('#blPer').onclick = e => { const b = e.target.closest('button'); if (b) openBill(b.dataset.v); };
+  $('#blSave').onclick = async () => { const v = Math.round(+$('#blP').value * 100) / 100; if (!(v >= 0 && v <= 100000)) return toast('Giá điện không hợp lệ', 'err'); if (await savePrice(v)) toast('Đã lưu giá điện', 'ok'); S.sig = ''; renderPins(); openBill(per); };
+  $$('[data-bl]').forEach(b => b.onclick = () => { const [k, g] = b.dataset.bl.split('|'); setActive(k); openDevice(isNaN(+g) ? g : +g); });
+}
+setInterval(() => { if (S.loggedIn && !document.hidden) BR.ready().forEach(b => { if (!BR.s(b.k).stale && BR.s(b.k).devOnline !== false) loadUsage(b.k); }); }, 60000);
+
 /* ====================== ĐIỀU KHIỂN ====================== */
 function pinCard(k, p) {
   const st = pinStK(k, p.g), left = tmLeftK(k, st), id = esc(k) + '|' + p.g;
@@ -1355,6 +1665,7 @@ function pinCard(k, p) {
         <span class="pin-top"><span class="bulb">${ICON.bulb}</span><span class="sw"><i></i></span></span>
         <span class="pin-txt"><b>${esc(p.n)}</b><small>${esc(String(p.l || 'GPIO ' + p.g).split(' · ')[0])}${p.lv === 1 ? ' · HIGH' : ''} · ${st.on ? 'Đang bật' : 'Đang tắt'}</small></span>
       </button>
+      <div class="pin-use" data-use="${id}">${useLine(k, p)}</div>
       <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${esc(k)}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-edit" data-k="${esc(k)}" data-eg="${p.g}" aria-label="Sửa thiết bị">✎</button></div>
     </div>`;
 }
@@ -1367,6 +1678,7 @@ function renderPins(force) {
   let onN = 0, tot = 0;
   ks.forEach(k => { const v = visK(k); tot += v.length; onN += v.filter(p => pinStK(k, p.g).on).length; });
   $('#onCount').textContent = `${onN}/${tot} đang bật`;
+  renderBillBtn();
   if (!force && sig === S.sig) { tickTimers(); return; }
   S.sig = sig;
   $('#pins').innerHTML = ks.map(k => {
@@ -1385,6 +1697,8 @@ function renderPins(force) {
 }
 function tickTimers() {
   $$('[data-left]').forEach(el => { const [k, g] = el.dataset.left.split('|'), st = pinStK(k, g), l = tmLeftK(k, st); el.textContent = l ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(l)}` : 'Hẹn giờ'; el.parentElement.classList.toggle('act', !!l); });
+  $$('[data-use]').forEach(el => { const [k, g] = el.dataset.use.split('|'), p = pinCfgK(k, g), t = p ? useLine(k, p) : ''; if (el.textContent !== t) el.textContent = t; });
+  renderBillBtn();
   $$('[data-tleft]').forEach(el => { el.textContent = fmtLeft(tmLeft(pinSt(el.dataset.tleft))); });
 }
 /* ---------- Nhấn giữ thẻ thiết bị → menu "Đưa ra màn hình chính" ---------- */
@@ -1447,6 +1761,7 @@ function openDevice(g) {
   let pick = edit ? g : free[0].g;
   const lvOk = S.config.pins.some(p => 'lv' in p);
   let lv = edit && cur.lv ? cur.lv : 0;
+  const uOk = useOk(BR.active), K = BR.active;
   openSheet(`<h3>${edit ? 'Sửa thiết bị' : 'Thêm thiết bị'}</h3>
     <p class="muted" style="margin:0 0 6px;font-size:13px">Đặt tên, chọn chân GPIO nối với relay, mức tín hiệu kích và câu lệnh giọng nói.</p>
     ${edit ? '' : `<div class="chips" id="dvPre">${DEV_PRESETS.map((x, i) => `<button class="chip" data-pi="${i}">${esc(x[0])}</button>`).join('')}</div>`}
@@ -1457,6 +1772,15 @@ function openDevice(g) {
     <div class="lvpick" id="dvLv">${LV_OPTS.map((o, i) => `<button data-lv="${i}" class="${i === lv ? 'on' : ''}" ${lvOk ? '' : 'disabled'}><i></i><span><b>${o[0]}</b><small>${o[1]}</small></span></button>`).join('')}</div>
     <p class="muted" style="font-size:12px;margin:6px 2px 0">${lvOk ? 'Bấm bật mà relay lại tắt (bị ngược), hoặc tắt không được → đổi mục này. Có hiệu lực ngay khi lưu.' : '⚠ Mạch đang chạy code cũ: hãy nạp code bản 2.3 trở lên để chọn mức kích (hiện cố định LOW = BẬT).'}</p>
     <label class="lbl">Câu lệnh giọng nói (không bắt buộc, cách nhau dấu phẩy)</label><input type="text" id="dvVoice" value="${esc(edit ? cur.v : '')}" placeholder="VD: đèn phòng khách, phòng khách">
+    <div class="pw-box"><b>Điện năng &amp; tiền điện</b>
+      ${uOk ? `<div class="grid3">
+        <div><label class="lbl">Điện áp U (V)</label><input type="number" id="dvU" min="0" max="1000" step="any" inputmode="decimal" value="${edit && cur.u ? cur.u : 220}"></div>
+        <div><label class="lbl">Công suất P (W)</label><input type="number" id="dvW" min="0" max="50000" step="any" inputmode="decimal" value="${edit && cur.w ? cur.w : ''}" placeholder="VD: 18"></div>
+        <div><label class="lbl">Giá 1 kWh (đ)</label><input type="number" id="dvP" min="0" max="100000" step="any" inputmode="decimal" value="${priceK(BR.active) || ''}" placeholder="VD: 2500"></div></div>
+      <p class="muted" id="dvCalc" style="font-size:12.5px;margin:8px 2px 0"></p>
+      ${edit ? `<table class="ut" id="dvUse"></table><button class="btn sm" id="dvZero" style="margin-top:8px">Đặt lại số đếm về 0</button>` : ''}`
+      : '<p class="muted" style="font-size:12.5px;margin:6px 0 0">⚠ Mạch đang chạy code cũ: hãy nạp code bản 2.5 để mạch đếm giờ dùng và tính tiền điện.</p>'}
+    </div>
     <div class="sp"></div>
     <button class="btn primary" id="dvSave" style="width:100%">${edit ? 'Lưu thay đổi' : 'Thêm thiết bị'}</button>
     ${edit && MODE === 'cloud' ? `<div class="sp"></div><label class="lbl">Nút một chạm ra màn hình chính</label>
@@ -1467,16 +1791,44 @@ function openDevice(g) {
   if (!edit) $('#dvPre').onclick = e => { const b = e.target.closest('[data-pi]'); if (!b) return; const x = DEV_PRESETS[+b.dataset.pi]; $('#dvName').value = x[0]; $('#dvVoice').value = x[1]; $$('#dvPre .chip').forEach(c => c.classList.toggle('on', c === b)); };
   $('#dvPins').onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; pick = +b.dataset.pg; $$('#dvPins button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#dvLv').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b || b.disabled) return; lv = +b.dataset.lv; $$('#dvLv button').forEach(x => x.classList.toggle('on', x === b)); };
+  if (uOk) {
+    const calc = () => {
+      const u = +$('#dvU').value, w = +$('#dvW').value, pr = +$('#dvP').value, a = u > 0 ? w / u : 0;
+      $('#dvCalc').innerHTML = !w ? 'Công suất P ghi trên tem hoặc vỏ thiết bị (VD bóng LED 18W).'
+        : `${a ? `Dòng điện I = P / U ≈ <b>${num1(a)} A</b>. ` : ''}${pr ? `Bật 1 giờ tốn <b>${num1(w / 1000 * pr, 0)} đ</b>.` : 'Nhập giá điện để tính tiền.'}${a > 10 ? '<br><span style="color:var(--yellow)">⚠ Trên 10 A là quá mức của relay module thông thường, cần dùng relay lớn hơn hoặc khởi động từ.</span>' : ''}`;
+      if (edit) {
+        const x = useSec(K, g);
+        $('#dvUse').innerHTML = '<tr><th></th><th>Thời gian bật</th><th>kWh</th><th>Tiền</th></tr>' + [['Hôm nay', x.d], ['Tháng này', x.m], ['Tháng trước', x.p], ['Tổng cộng', x.t]].map(([t, s]) => `<tr><td>${t}</td><td>${fmtUse(s)}</td><td>${w ? num1(kwhOf(s, w)) : '–'}</td><td>${w && pr ? vnd(kwhOf(s, w) * pr) : '–'}</td></tr>`).join('');
+      }
+    };
+    calc(); ['dvU', 'dvW', 'dvP'].forEach(i => { $('#' + i).oninput = calc; });
+    if (edit) loadUsage(K).then(() => { if ($('#dvUse')) calc(); });
+    if (edit) $('#dvZero').onclick = async () => {
+      if (!await ask(`Xoá thời gian dùng đã đếm của “${cur.n}”? Hãy làm khi thay bóng hoặc thiết bị mới.`, 'Đặt lại về 0', true)) return openDevice(g);
+      try { const r = await call({ a: 'usage_reset', gpio: g }); if (r && r.ok) { BR.s(K).usage = r; BR.s(K).usageAt = Date.now(); toast('Đã đặt lại số đếm', 'ok'); } } catch (e) {}
+      openDevice(g);
+    };
+  }
   $('#dvSave').onclick = async () => {
     const name = $('#dvName').value.trim(), voice = $('#dvVoice').value.trim();
     if (!name) return toast('Nhập tên thiết bị', 'err');
+    const q = { a: 'pincfg', gpio: pick, hidden: 0, name, voice }, price = uOk ? Math.round(+$('#dvP').value * 100) / 100 : 0;
+    if (lvOk) q.lv = lv;
+    if (uOk) {
+      q.u = +$('#dvU').value || 0; q.w = Math.round((+$('#dvW').value || 0) * 10) / 10;
+      if (q.u < 0 || q.u > 1000) return toast('Điện áp U từ 0 đến 1000 V', 'err');
+      if (q.w < 0 || q.w > 50000) return toast('Công suất P từ 0 đến 50000 W', 'err');
+      if (!(price >= 0 && price <= 100000)) return toast('Giá điện không hợp lệ', 'err');
+    }
     const btn = $('#dvSave'); btn.disabled = true;
     try {
-      if (edit && pick !== g) {
-        if (!await ask(`Chuyển “${name}” sang chân mới? Hẹn giờ và lịch của chân cũ sẽ bị xoá.`, 'Chuyển chân')) { btn.disabled = false; return; }
-        await call({ a: 'pincfg', gpio: g, hidden: 1 });
-      }
-      const r = await call(lvOk ? { a: 'pincfg', gpio: pick, hidden: 0, name, voice, lv } : { a: 'pincfg', gpio: pick, hidden: 0, name, voice });
+      const move = edit && pick !== g;
+      if (move && !await ask(`Chuyển “${name}” sang chân mới? Hẹn giờ và lịch của chân cũ sẽ bị xoá, số giờ đã dùng được giữ lại.`, 'Chuyển chân')) { btn.disabled = false; return; }
+      if (move) q.from = g;   // mang theo số giờ đã dùng
+      let r = await call(q);
+      if (move && r && r.ok) r = await call({ a: 'pincfg', gpio: g, hidden: 1 });
+      if (uOk && price !== (S.config.kwh || 0) && r && r.ok) { S.config = r; await savePrice(price); r = S.config; }
+      if (uOk) loadUsage(K);
       if (r && r.ok) { S.config = r; S.sig = ''; closeSheet(); renderAll(); toast(edit ? 'Đã lưu thiết bị' : `Đã thêm “${name}”`, 'ok'); }
     } catch (e) {}
     btn.disabled = false;
@@ -1650,10 +2002,13 @@ function startListen() {
     if (fin.trim()) { clearTimeout(V.it); V.itSig = ''; fireVoice(fin.trim(), rec); return; }
     // Chưa nói hết câu nhưng đã đủ "bật/tắt + tên thiết bị" → làm ngay, không chờ Google báo hết câu
     const pr = voiceParse(tmp.trim());
-    if (!pr || !pr.early) { clearTimeout(V.it); V.itSig = ''; return; }
+    // câu hẹn giờ: chờ im lặng 1,8 giây để nghe đủ cả giờ bật lẫn giờ tắt
+    const wait = pr && pr.hen ? (pr.sig ? 1800 : 0) : pr && pr.early ? 300 : 0;
+    if (pr && pr.hen) V.itSig = '';
+    if (!wait) { clearTimeout(V.it); V.itSig = ''; return; }
     if (pr.sig === V.itSig) return;
     clearTimeout(V.it); V.itSig = pr.sig;
-    V.it = setTimeout(() => { V.itSig = ''; fireVoice(tmp.trim(), rec); }, 300);
+    V.it = setTimeout(() => { V.itSig = ''; fireVoice(tmp.trim(), rec); }, wait);
   };
   rec.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { V.stopReq = true; voiceSupportNote(); $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Không được phép dùng micro (cần https và cho phép micro).'; }
@@ -1675,9 +2030,14 @@ function voiceParse(text) {
   if (!items.length) return null;
   if (!wakes.size) ['hey', 'hây', 'hê'].forEach(w => wakes.add(w));
   const pins = items.map(x => x.p), wk = [...wakes].join(','), n = vnorm(text);
+  const hen = HEN.parse(text, pins);   // "hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt"
+  if (hen) {
+    const wake = vparse(n, pins, wk, false).wake, sig = hen.kind === 'err' ? '' : 'hen' + JSON.stringify({ ...hen, sec: hen.at && hen.kind === 'timer' ? 0 : hen.sec });
+    return V.needWake && V.wantCont && !wake ? { err: 1, action: -1, all: false, idx: [], wake, items, sig: '' } : { err: 0, action: -1, all: false, idx: hen.idx, wake, items, hen, sig, early: false };
+  }
   // Câu có nhiều lệnh ("bật đèn ngủ tắt đèn ngủ" – Android hay gửi dồn cả câu cũ) → làm theo lệnh CUỐI CÙNG
   const starts = [], re = / (?:bat|mo|on|tat|dong|off) /g; let m;
-  while ((m = re.exec(n))) { starts.push(m.index); re.lastIndex = m.index + 1; }
+  while ((m = re.exec(n))) { if (!n.startsWith(' tat ca ', m.index)) starts.push(m.index); re.lastIndex = m.index + 1; }
   let r = null;
   for (let i = starts.length - 1; i >= 0 && !r; i--) { const x = vparse(n.slice(starts[i]), pins, wk, false); if (!x.err && x.idx.length) r = x; }
   const whole = vparse(n, pins, wk, false);
@@ -1688,11 +2048,14 @@ function voiceParse(text) {
   r.sig = r.err ? '' : r.action + ':' + (r.all ? 'all' : r.idx.map(i => items[i].k + '/' + items[i].p.g).join(','));
   // tên vừa khớp mà là phần đầu của tên dài hơn ("đèn" / "đèn sân") → chờ nói hết câu
   r.early = !r.err && r.idx.length > 0 && (r.all || (!!r.best && !r.phr.some(x => x !== r.best && x.trim().startsWith(r.best.trim() + ' '))));
+  // "bật đèn phòng ngủ lúc…" → còn giờ phía sau, đừng bật ngay
+  if (r.early && / (?:luc|vao|tu|trong|sau|khoang) (?:\S+ ){0,2}$/.test(n.slice(Math.max(0, n.lastIndexOf(r.best || ' '))))) r.early = false;
   return r;
 }
 // Phần lệnh cuối cùng trong câu (để hiện lên màn hình), VD "bật đèn ngủ tắt đèn ngủ" → "tắt đèn ngủ"
 function lastCmdText(raw) {
   raw = String(raw || '').trim();
+  if (/(^|\s)(hẹn|hen|lịch)(\s|$)/iu.test(raw)) return raw;
   const re = /(^|\s)(bật|mở|tắt|đóng|bat|tat)(?=\s|$)/giu; let idx = 0, m;
   while ((m = re.exec(raw))) idx = m.index + m[1].length;
   return raw.slice(idx);
@@ -1717,6 +2080,7 @@ async function sayMulti(text, requireWake, pre) {
   if (!r) return { ok: false, err: 'nodevice', msg: 'Chưa có thiết bị nào' };
   const items = r.items;
   if (requireWake && !r.err && !r.wake) r.err = 1;
+  if (r.hen && !r.err) return runHen(r.hen, items);
   if (r.err || !r.idx.length) {
     const M = { 1: ['nowake', 'Chưa nghe thấy từ đánh thức'], 2: ['noaction', 'Hãy nói "bật …" hoặc "tắt …"'], 3: ['nodevice', 'Không tìm thấy thiết bị khớp câu lệnh'], 4: ['empty', 'Không nghe rõ'] }[r.err || 3];
     return { ok: false, err: M[0], msg: M[1] };
@@ -1739,6 +2103,48 @@ async function sayMulti(text, requireWake, pre) {
   const names = done.slice(0, 3).map(p => p.n).join(', ') + (done.length > 3 ? ` và ${done.length - 3} thiết bị khác` : '');
   return { ok: true, msg: (r.action ? 'Đã bật ' : 'Đã tắt ') + (r.all ? `tất cả (${done.length} thiết bị)` : names) + (fail.length ? `. ${fail.join(', ')} không phản hồi` : '') };
 }
+/* ---------- Làm câu hẹn giờ: lưu lịch vào mạch / đếm ngược / xoá lịch ---------- */
+const sayTime = x => x.hh + ' giờ' + (x.mm ? ' ' + x.mm : '');
+const saySec = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return s < 60 ? s + ' giây' : [h ? h + ' tiếng' : '', m ? m + ' phút' : ''].filter(Boolean).join(' '); };
+async function runHen(h, items) {
+  if (h.kind === 'err') return { ok: false, err: 'hen', msg: h.msg };
+  $('#vRes').className = 'vres'; $('#vRes').textContent = 'Đang lưu hẹn giờ…';
+  const by = {}; h.idx.forEach(i => (by[items[i].k] = by[items[i].k] || []).push(items[i].p));
+  const done = [], fail = []; let removed = 0, total = 0, noClock = false;
+  await Promise.all(Object.keys(by).map(async k => {
+    const run = async p => { const j = await callOn(k, p, true); if (!j || !j.ok) throw new Error((j && j.msg) || bName(k) + ' không làm được'); return j; };
+    try {
+      if (h.kind === 'timer') for (const p of by[k]) {
+        if (h.now != null) await run({ a: 'set', gpio: p.g, v: h.now });
+        await run({ a: 'timer', gpio: p.g, sec: h.sec, v: h.v }); done.push(p);
+      } else {
+        let sc = await run({ a: 'sched_list' });
+        for (const p of by[k]) {
+          if (h.kind === 'sched') for (const x of h.list) {
+            const old = sc.list.find(y => y.g == p.g && y.v == x.v && y.hh === x.hh && y.mm === x.mm && y.d === h.days);
+            if (!old) sc = await run({ a: 'sched_add', gpio: p.g, v: x.v, hh: x.hh, mm: x.mm, d: h.days });
+            else if (!old.en) sc = await run({ a: 'sched_en', id: old.id, en: 1 });
+          } else {
+            const del = sc.list.filter(y => y.g == p.g && (!h.at.length || h.at.some(t => t.hh === y.hh && t.mm === y.mm))).map(y => y.id).sort((a, b) => b - a);
+            for (const id of del) { sc = await run({ a: 'sched_del', id }); removed++; }
+            if (!h.at.length && pinStK(k, p.g).tm > 0) { await run({ a: 'timer', gpio: p.g, sec: 0 }); removed++; }
+          }
+          total += sc.list.filter(y => y.g == p.g).length; done.push(p);
+        }
+        BR.s(k).sched = sc; CACHE.save(k);
+        const st = BR.s(k).status; if (st && !st.tok) noClock = true;
+      }
+    } catch (e) { fail.push(e.message || bName(k) + ' không phản hồi'); }
+  }));
+  resetSchedForm(); renderSched(); renderTimers();
+  if (!done.length) return { ok: false, err: 'offline', msg: fail[0] || 'Mạch không phản hồi' };
+  const names = done.slice(0, 3).map(p => p.n).join(', ') + (done.length > 3 ? ` và ${done.length - 3} thiết bị khác` : ''), V01 = ['tắt', 'bật'];
+  let msg;
+  if (h.kind === 'timer') msg = h.now != null ? `Đã ${V01[h.now]} ${names}, sẽ ${V01[h.v]} sau ${saySec(h.sec)}` : `Đã hẹn ${V01[h.v]} ${names} ${h.at ? 'lúc ' + sayTime(h.at) + ', một lần' : 'sau ' + saySec(h.sec)}`;
+  else if (h.kind === 'cancel') msg = removed ? `Đã xoá ${removed} hẹn giờ của ${names}` : `${names} không có hẹn giờ nào`;
+  else msg = `Đã hẹn ${names}: ${h.list.map(x => V01[x.v] + ' ' + sayTime(x)).join(', ')}, ${fmtDays(h.days).toLowerCase()}` + (done.length === 1 && total > h.list.length ? `. Thiết bị này đang có ${total} lịch` : '');
+  return { ok: true, msg: msg + (noClock && h.kind === 'sched' ? '. Mạch chưa có giờ Internet nên lịch chưa chạy' : '') + (fail.length ? '. ' + fail.join(', ') : '') };
+}
 async function runVoice(text, requireWake, pre) {
   let r;
   try { r = BR.ready().some(b => BR.s(b.k).config) ? await sayMulti(text, requireWake, pre) : await call({ a: 'say', text, w: requireWake ? 1 : 0 }, true); } catch (e) { $('#vRes').className = 'vres bad'; $('#vRes').textContent = e.message; return; }
@@ -1754,9 +2160,28 @@ function speakOut(t) {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
+$('#henEx').onclick = e => { const b = e.target.closest('button'); if (b) { $('#vText').value = b.textContent; $('#vText').scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+$('#schSay').onclick = () => { showTab('voice'); if (SR && !DEMO && !(MODE === 'local' && !window.isSecureContext)) startListen(); };
+/* ---------- Chuyển danh sách mạch sang app Android "TP Nghe" ---------- */
+const b64u = t => btoa(String.fromCharCode(...HC.utf8(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function bgLink() {
+  const c = Cloud.cfg(), b = BR.ready().map(x => ({ k: x.k, n: bName(x.k), h: HC.hex(BR.s(x.k).key) }));
+  return 'intent://setup?d=' + b64u(JSON.stringify({ ws: c.ws, u: c.user, p: c.pass, b })) + '#Intent;scheme=tpsmart;package=com.trongphuc.smart;end';
+}
+$('#bgSend').onclick = () => {
+  if (!/Android/i.test(navigator.userAgent)) return toast('Hãy mở app này trên điện thoại Android', 'err');
+  if (!BR.ready().length) return toast('Chưa có mạch nào', 'err');
+  location.href = bgLink();
+  setTimeout(() => { if (!document.hidden) toast('Chưa thấy app TP Nghe. Hãy tải và cài ở bước 1 trước.', 'err'); }, 2500);
+};
+function renderBg() {
+  $('#bgBtns').classList.toggle('hidden', MODE !== 'cloud');
+  $('#bgNote').innerHTML = (MODE === 'local' ? 'Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để tải TP Nghe.<br>' : '') + 'App giữ micro bật nên tốn pin hơn bình thường, hợp nhất với máy đang cắm sạc. Nghe ngầm tự tạm dừng khi có cuộc gọi hoặc đang phát nhạc, video.';
+}
 $('#vSend').onclick = () => { const t = $('#vText').value.trim(); if (!t) return; $('#vHeard').textContent = '“' + t + '”'; runVoice(t, false); };
 $('#vText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#vSend').click(); });
 function renderVoice() {
+  renderBg();
   $('#vMultiNote').innerHTML = MULTI && BR.list.length > 1 ? `Nói lệnh sẽ tìm thiết bị trên <b>tất cả ${BR.list.length} mạch</b>; danh sách dưới đây là của mạch đang chọn ở trên. ` : '';
   if (!S.config) return;
   $('#voiceList').innerHTML = (S.config.pins.filter(p => !p.h).map(p => `<div class="vrow"><div><div class="nm">${esc(p.n)} <small>· ${esc(p.l || 'GPIO ' + p.g)}</small></div><input type="text" data-vg="${p.g}" value="${esc(p.v)}" placeholder="VD: đèn phòng khách, phòng khách"></div><button class="icon-btn" data-vsave="${p.g}" aria-label="Lưu">${ICON.save}</button></div>`).join('') || '<div class="empty">Chưa có thiết bị nào. Thêm thiết bị ở tab Điều khiển.</div>');
@@ -2356,7 +2781,7 @@ function enterAppLite() {
   if (V.auto && SR && !V.autoDone) { V.autoDone = true; showTab('voice'); setTimeout(startListen, 400); }
   if (!S.polling) { S.polling = true; API.poll(); }
 }
-if (/[?&]test\b/.test(location.search)) window.__htp = { BR, AUTH, Cloud, setActive };  // chỉ dùng khi kiểm thử
+if (/[?&]test\b/.test(location.search)) window.__htp = { BR, AUTH, Cloud, setActive, bgLink };  // chỉ dùng khi kiểm thử
 boot();
 if (MODE === 'cloud' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let hiddenAt = 0;

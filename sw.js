@@ -1,5 +1,5 @@
 // htp.phuc – service worker: lưu app vào máy để mở nhanh, vẫn ưu tiên bản mới từ mạng
-const CACHE = 'htp-phuc-v12';
+const CACHE = 'htp-phuc-v13';
 const FILES = ['./', './index.html', './manifest.webmanifest', './mqtt.min.js', './icon-192.png', './icon-512.png', './logo.svg', './jszip.min.js', './nut.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

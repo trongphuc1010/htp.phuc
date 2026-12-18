@@ -14,6 +14,7 @@
  *      LED đơn : nháy chậm        | nháy nhanh         | sáng
  *      Đã kết nối 10 phút -> tự TẮT để tiết kiệm điện
  *  - Hẹn giờ đếm ngược + lịch hằng ngày (giờ Việt Nam, NTP)
+ *  - Đếm thời gian BẬT của từng thiết bị (hôm nay / tháng / tổng) để app tính tiền điện
  *
  *  - Bảo mật: mọi lệnh phải có chữ ký từ MẬT KHẨU THIẾT BỊ (config.h),
  *    nhà khác không điều khiển được dù dùng chung máy chủ MQTT
@@ -74,7 +75,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.4.1"
+#define FW_VERSION        "2.5.0"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -85,6 +86,7 @@
 #define PORTAL_MANUAL_MS  (10UL * 60UL * 1000UL)  // mở cài WiFi bằng tay: tự đóng sau 10 phút
 #define MAX_SCHED         32
 #define MAX_PINS          32
+#define USE_SAVE_MS       (10UL * 60UL * 1000UL)  // lưu thời gian sử dụng mỗi 10 phút (mất điện chỉ mất tối đa 10 phút đếm)
 
 #define AUTH_SALT         "htp.phuc-v1"
 #define AUTH_ITER         2048                    // PBKDF2: làm chậm việc dò mật khẩu
@@ -104,12 +106,18 @@ struct OutPin {
   uint32_t tmrStart;
   uint32_t tmrDur;   // 0 = không hẹn giờ
   bool tmrAct;       // true = bật khi hết giờ, false = tắt
+  uint16_t volt;     // điện áp U (V)      – chỉ để tính dòng điện trên app
+  uint32_t dw;       // công suất P (0,1 W) – để tính tiền điện
+  uint32_t uDay, uMon, uPrev, uTot;  // số GIÂY đã bật: hôm nay, tháng này, tháng trước, tổng
+  uint16_t uMs;      // phần lẻ mili-giây chưa đủ 1 giây
   uint8_t lv;        // mức kích: 0 = LOW bật (tắt thả nổi), 1 = HIGH bật, 2 = LOW bật (tắt xuất HIGH)
 };
 
 struct Sched {       // 6 byte
   uint8_t en, gpio, act, hh, mm, days;  // days: bit0 = CN, bit1 = T2 ... bit6 = T7
 };
+
+struct UseRec { uint32_t gpio, day, mon, prev, tot; };  // bản lưu thời gian sử dụng (dòng đầu: gpio = phiên bản, day = ngày yyyymmdd)
 
 struct Args {        // tham số lệnh (dùng chung cho HTTP và MQTT)
   static const int MAXA = 16;
@@ -244,6 +252,14 @@ const char* rgbPat = "on";
 uint32_t lastLed = 0;
 
 uint32_t saveAt = 0;
+
+// Thời gian sử dụng / tiền điện
+uint32_t useLast = 0;        // lần đếm gần nhất (millis)
+uint32_t useKey = 0;         // ngày đang đếm, dạng yyyymmdd (0 = chưa biết giờ)
+uint32_t useSavedAt = 0;
+bool useDirty = false;
+UseRec useBuf[MAX_PINS + 1]; // bộ đệm dùng chung khi lưu / đọc
+String kwhPrice;             // giá 1 kWh (đồng), chuỗi số đã kiểm tra
 uint32_t rebootAt = 0;
 
 bool btnPrev = true;
@@ -580,8 +596,98 @@ void applyPin(uint8_t i) {
   else { pinMode(g, OUTPUT); outLevel(g, !on); }
 }
 
+// ======================= THỜI GIAN SỬ DỤNG (tính tiền điện) =======================
+// Sang ngày mới: hôm nay = 0. Sang tháng mới: tháng này -> tháng trước.
+void usageRoll() {
+  struct tm ti;
+  if (!timeOk(ti)) return;
+  uint32_t ym = (uint32_t)(ti.tm_year + 1900) * 100 + ti.tm_mon + 1, key = ym * 100 + ti.tm_mday;
+  if (key == useKey) return;
+  if (useKey) {
+    uint32_t oym = useKey / 100;
+    long gap = (long)(ym / 100 * 12 + ym % 100) - (long)(oym / 100 * 12 + oym % 100);
+    for (uint8_t i = 0; i < nPins; i++) {
+      pins[i].uDay = 0;
+      if (gap) { pins[i].uPrev = gap == 1 ? pins[i].uMon : 0; pins[i].uMon = 0; }
+    }
+  }
+  useKey = key;
+  useDirty = true;
+}
+
+// Cộng thời gian cho các chân đang BẬT (gọi mỗi giây và ngay trước khi đổi trạng thái)
+void usageTick() {
+  uint32_t now = millis(), dt = now - useLast;
+  useLast = now;
+  for (uint8_t i = 0; i < nPins; i++) {
+    if (!pins[i].on || pins[i].hidden) continue;
+    uint32_t ms = pins[i].uMs + dt, sec = ms / 1000;
+    pins[i].uMs = (uint16_t)(ms % 1000);
+    if (!sec) continue;
+    pins[i].uDay += sec; pins[i].uMon += sec; pins[i].uTot += sec;
+    useDirty = true;
+  }
+  usageRoll();
+}
+
+void saveUsage() {
+  UseRec* r = useBuf;
+  uint8_t n = 1;
+  r[0] = {1, useKey, 0, 0, 0};
+  for (uint8_t i = 0; i < nPins; i++)
+    if (pins[i].uTot || pins[i].uPrev) r[n++] = {pins[i].gpio, pins[i].uDay, pins[i].uMon, pins[i].uPrev, pins[i].uTot};
+  store.putBytes("use", r, n * sizeof(UseRec));
+  useDirty = false;
+  useSavedAt = millis();
+}
+
+void loadUsage() {
+  UseRec* r = useBuf;
+  size_t n = store.getBytes("use", r, sizeof(useBuf)) / sizeof(UseRec);
+  if (n && r[0].gpio == 1) {
+    useKey = r[0].day;
+    for (size_t k = 1; k < n; k++)
+      for (uint8_t i = 0; i < nPins; i++)
+        if (pins[i].gpio == r[k].gpio) { pins[i].uDay = r[k].day; pins[i].uMon = r[k].mon; pins[i].uPrev = r[k].prev; pins[i].uTot = r[k].tot; }
+  }
+  useLast = useSavedAt = millis();
+}
+
+void usageTask() {
+  if (millis() - useLast >= 1000) usageTick();
+  if (useDirty && millis() - useSavedAt >= USE_SAVE_MS) saveUsage();
+}
+
+void clearUsage(uint8_t i) { pins[i].uDay = pins[i].uMon = pins[i].uPrev = pins[i].uTot = 0; pins[i].uMs = 0; useDirty = true; }
+
+// Số dương có tối đa `dec` chữ số lẻ -> số nguyên đã nhân 10^dec ("9.5", 1 -> 95). Sai định dạng: -1
+long parseFixed(const String& s, uint8_t dec) {
+  long v = 0; int frac = -1; bool any = false;
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if (c == '.' && frac < 0) { frac = 0; continue; }
+    if (c < '0' || c > '9') return -1;
+    any = true;
+    if (frac >= 0) { if (frac >= dec) continue; frac++; }
+    if (v > 20000000L) return -1;
+    v = v * 10 + (c - '0');
+  }
+  if (!any) return s.length() ? -1 : 0;
+  for (int k = frac < 0 ? 0 : frac; k < dec; k++) v *= 10;
+  return v;
+}
+
+String fixedStr(long v, uint8_t dec) {
+  long p = 1;
+  for (uint8_t k = 0; k < dec; k++) p *= 10;
+  String s(v / p);
+  if (v % p) { String f(v % p + p); s += '.'; s += f.substring(1); }
+  return s;
+}
+
 void setPinEx(uint8_t i, bool on, bool fromTimer) {
   if (i >= nPins) return;
+  usageTick();            // chốt thời gian đã bật trước khi đổi trạng thái
   pins[i].on = on;
   applyPin(i);
   if (!fromTimer && pins[i].tmrDur && pins[i].tmrAct == on) pins[i].tmrDur = 0;
@@ -596,6 +702,10 @@ void savePinCfg(uint8_t i) {
   snprintf(kv, sizeof(kv), "v%u", (unsigned)pins[i].gpio);
   store.putStr(kn, pins[i].name);
   store.putStr(kv, pins[i].voice);
+  char ke[8];
+  snprintf(ke, sizeof(ke), "e%u", (unsigned)pins[i].gpio);   // "U;P" – điện áp (V) ; công suất (0,1 W)
+  if (pins[i].volt || pins[i].dw) store.putStr(ke, String((unsigned)pins[i].volt) + ";" + String((unsigned long)pins[i].dw));
+  else store.remove(ke);
   uint64_t hid = 0;
   for (uint8_t j = 0; j < nPins; j++) if (pins[j].hidden) hid |= (1ULL << pins[j].gpio);
   store.putStr("hid", u64str(hid));
@@ -649,6 +759,14 @@ void initPins() {
     p.name = store.getStr(kn, defaultName(k, g));
     p.voice = store.getStr(kv, defaultVoice(k));
     p.hidden = (hid >> g) & 1ULL;
+    char ke[8];
+    snprintf(ke, sizeof(ke), "e%u", (unsigned)g);
+    String es = p.hidden ? String("") : store.getStr(ke, "");
+    int sc = es.indexOf(';');
+    p.volt = sc > 0 ? (uint16_t)es.substring(0, sc).toInt() : 0;
+    p.dw = sc >= 0 ? (uint32_t)es.substring(sc + 1).toInt() : 0;
+    p.uDay = p.uMon = p.uPrev = p.uTot = 0;
+    p.uMs = 0;
     p.lv = p.hidden ? 0 : ((lvh >> g) & 1ULL) ? 1 : ((lvp >> g) & 1ULL) ? 2 : 0;
     p.on = restoreStates && ((st >> g) & 1ULL) && !p.hidden;
     p.tmrDur = 0;
@@ -1034,6 +1152,7 @@ String configJsonL(bool local) {
   s += "\",\"defpw\":"; s += devPass == DEFAULT_PASSWORD_HINT ? 1 : 0;
   s += ",\"lowtx\":"; s += lowTx ? 1 : 0;
   s += ",\"odr\":"; s += odOut ? 1 : 0;
+  s += ",\"kwh\":"; s += kwhPrice.length() ? kwhPrice : String("0");
   s += ",\"apikey\":\""; if (local) s += apiKey;
   s += "\",\"boardName\":\""; s += jsonEsc(board->name);
   s += "\",\"host\":\""; s += hostName;
@@ -1063,6 +1182,8 @@ String configJsonL(bool local) {
     s += "\",\"v\":\""; s += jsonEsc(pins[i].voice);
     s += "\",\"h\":"; s += pins[i].hidden ? 1 : 0;
     s += ",\"lv\":"; s += pins[i].lv;
+    if (pins[i].volt) { s += ",\"u\":"; s += pins[i].volt; }
+    if (pins[i].dw) { s += ",\"w\":"; s += fixedStr((long)pins[i].dw, 1); }
     s += "}";
   }
   s += "]}";
@@ -1082,6 +1203,28 @@ String schedJson() {
     s += ",\"hh\":"; s += sch[i].hh;
     s += ",\"mm\":"; s += sch[i].mm;
     s += ",\"d\":"; s += sch[i].days;
+    s += "}";
+  }
+  s += "]}";
+  return s;
+}
+
+// Thời gian đã bật (giây) của từng thiết bị: d = hôm nay, m = tháng này, p = tháng trước, t = tổng
+String usageJson() {
+  usageTick();
+  String s = "{\"ok\":true,\"day\":";
+  s += (unsigned long)useKey;
+  s += ",\"list\":[";
+  bool first = true;
+  for (uint8_t i = 0; i < nPins; i++) {
+    if (pins[i].hidden) continue;
+    if (!first) s += ',';
+    first = false;
+    s += "{\"g\":"; s += pins[i].gpio;
+    s += ",\"d\":"; s += (unsigned long)pins[i].uDay;
+    s += ",\"m\":"; s += (unsigned long)pins[i].uMon;
+    s += ",\"p\":"; s += (unsigned long)pins[i].uPrev;
+    s += ",\"t\":"; s += (unsigned long)pins[i].uTot;
     s += "}";
   }
   s += "]}";
@@ -1112,6 +1255,7 @@ String sayCmd(const String& text, bool requireWake) {
     String msg = "Không tìm thấy thiết bị khớp câu lệnh";
     if (r.err == vm::E_NOWAKE) { code = "nowake"; msg = "Chưa nghe thấy từ đánh thức"; }
     else if (r.err == vm::E_NOACTION) { code = "noaction"; msg = "Hãy nói \"bật …\" hoặc \"tắt …\""; }
+    else if (r.err == vm::E_SCHED) { code = "sched"; msg = "Câu hẹn giờ hãy nói trong app Trọng Phúc Smart"; }
     else if (r.err == vm::E_EMPTY) { code = "empty"; msg = "Không nghe rõ"; }
     String s = errJson(code, msg);
     s.remove(s.length() - 1);
@@ -1202,6 +1346,10 @@ String handleCmd(const Args& a, bool local) {
         pins[i].name = String("GPIO ") + pins[i].gpio;
         pins[i].voice = "";
         pins[i].lv = 0;            // chân trống: trở về mặc định (tắt = thả nổi)
+        pins[i].volt = 0;
+        pins[i].dw = 0;
+        clearUsage(i);
+        saveUsage();
         applyPin(i);
         uint8_t k = 0;
         for (uint8_t x = 0; x < nSch; x++) if (sch[x].gpio != pins[i].gpio) sch[k++] = sch[x];
@@ -1213,6 +1361,19 @@ String handleCmd(const Args& a, bool local) {
       String n = clipUtf8(a.get("name"), 48);
       pins[i].name = n.length() ? n : String("GPIO ") + pins[i].gpio;
     }
+    long nu = a.has("u") ? parseFixed(a.get("u"), 0) : 0, nw = a.has("w") ? parseFixed(a.get("w"), 1) : 0;
+    if (nu < 0 || nu > 1000 || nw < 0 || nw > 500000) return errJson("bad", "Điện áp hoặc công suất không hợp lệ");
+    if (a.has("u")) pins[i].volt = (uint16_t)nu;
+    if (a.has("w")) pins[i].dw = (uint32_t)nw;
+    if (a.has("from")) {  // chuyển chân: mang theo số giờ đã dùng
+      int j = idxOfGpio(a.getInt("from", -1));
+      if (j >= 0 && j != i) {
+        usageTick();
+        pins[i].uDay = pins[j].uDay; pins[i].uMon = pins[j].uMon; pins[i].uPrev = pins[j].uPrev; pins[i].uTot = pins[j].uTot;
+        clearUsage(j);
+        saveUsage();
+      }
+    }
     if (a.has("voice")) pins[i].voice = clipUtf8(a.get("voice"), 160);
     if (a.has("lv") && !pins[i].hidden) {
       long lv = a.getInt("lv", 0);
@@ -1222,6 +1383,17 @@ String handleCmd(const Args& a, bool local) {
     savePinCfg(i);
     markState();
     return configJsonL(local);
+  }
+
+  if (act == "usage") return usageJson();
+
+  if (act == "usage_reset") {
+    int i = idxOfGpio(a.getInt("gpio", -1));
+    if (i < 0) return errJson("gpio", "Chân không hợp lệ");
+    usageTick();
+    clearUsage(i);
+    saveUsage();
+    return usageJson();
   }
 
   if (act == "sched_list") return schedJson();
@@ -1275,6 +1447,12 @@ String handleCmd(const Args& a, bool local) {
   }
 
   if (act == "settings") {
+    if (a.has("kwh")) {
+      long k = parseFixed(a.get("kwh"), 2);
+      if (k < 0 || k > 10000000L) return errJson("bad", "Giá điện không hợp lệ");
+      kwhPrice = fixedStr(k, 2);
+      store.putStr("kwh", kwhPrice);
+    }
     if (a.has("name")) { devName = clipUtf8(a.get("name"), 40); if (!devName.length()) devName = "htp.phuc"; store.putStr("name", devName); }
     if (a.has("restore")) { restoreStates = a.get("restore") == "1"; putNum("restore", restoreStates ? 1 : 0); }
     if (a.has("wake")) { wakeWords = clipUtf8(a.get("wake"), 80); store.putStr("wake", wakeWords); }
@@ -1537,6 +1715,7 @@ void loadSettings() {
   String base = sha16(DEVICE_PASSWORD);
   if (store.getStr("pwbase", "") != base) { store.remove("pw"); store.putStr("pwbase", base); }
   applyPassword(store.getStr("pw", DEVICE_PASSWORD));
+  kwhPrice = store.getStr("kwh", "");
   apiKey = store.getStr("apikey", "");
   if (apiKey.length() < 8) { apiKey = randKey(12); store.putStr("apikey", apiKey); }
 }
@@ -1550,6 +1729,7 @@ void setup() {
   odOut = store.getStr("odr", "1") == "1";
   chooseBoard();
   initPins();
+  loadUsage();
   loadSched();
   if (board->bootPin >= 0) pinMode(board->bootPin, INPUT_PULLUP);
 #if defined(ESP8266)
@@ -1607,10 +1787,11 @@ void loop() {
   mqttTask();
   timersTask();
   schedTask();
+  usageTask();
   ledTask();
   buttonTask();
-  if (saveAt && (int32_t)(millis() - saveAt) >= 0) { saveAt = 0; saveStates(); }
-  if (rebootAt && (int32_t)(millis() - rebootAt) >= 0) ESP.restart();
+  if (saveAt && (int32_t)(millis() - saveAt) >= 0) { saveAt = 0; saveStates(); if (useDirty) saveUsage(); }
+  if (rebootAt && (int32_t)(millis() - rebootAt) >= 0) { usageTick(); saveUsage(); ESP.restart(); }
   if (pwApplyAt && (int32_t)(millis() - pwApplyAt) >= 0) {
     pwApplyAt = 0;
     store.putStr("pw", pwPending);

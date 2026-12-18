@@ -102,7 +102,7 @@ struct Target {
   bool hidden;
 };
 
-enum { OK = 0, E_NOWAKE = 1, E_NOACTION = 2, E_NODEVICE = 3, E_EMPTY = 4 };
+enum { OK = 0, E_NOWAKE = 1, E_NOACTION = 2, E_NODEVICE = 3, E_EMPTY = 4, E_SCHED = 5 };
 
 struct Result {
   int err = OK;
@@ -146,6 +146,11 @@ inline Result parse(const std::string& text, const std::vector<Target>& t,
   }
   if (requireWake && !r.wake) { r.err = E_NOWAKE; return r; }
   std::string rest = s.substr(start);
+
+  // Câu hẹn giờ ("hẹn giờ ... 5h bật 17h tắt") do app xử lý – ở đây KHÔNG được bật/tắt ngay
+  static const char* const SCHED_W[] = {" hen gio ", " hen ", " dat lich ", " len lich ", " luc "};
+  size_t ps = 0, ls = 0;
+  if (findEarliest(s, SCHED_W, 5, ps, ls)) { r.err = E_SCHED; return r; }
 
   // 2) Hành động: lấy từ xuất hiện sớm nhất
   static const char* const ON_W[] = {" bat ", " mo ", " on "};
