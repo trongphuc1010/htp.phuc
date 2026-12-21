@@ -392,6 +392,10 @@ a.btn{color:inherit}
     <div class="row" style="margin-top:10px"><input type="text" class="grow" id="vText" placeholder="Gõ thử: bật đèn phòng khách"><button class="btn" id="vSend">Gửi</button></div>
   </div>
   <div class="card">
+    <h2><span data-i="list"></span>Nhiều việc trong một câu</h2>
+    <p class="muted" style="margin:0">Nói liền nhau, app làm lần lượt: <b>“tắt đèn phòng, bật đèn ngủ”</b>, <b>“tắt đèn phòng và quạt”</b>, <b>“tắt hết, bật đèn cổng”</b>.</p>
+  </div>
+  <div class="card">
     <h2><span data-i="clock"></span>Hẹn giờ bằng giọng nói</h2>
     <p class="muted">Bắt đầu bằng <b>“hẹn giờ”</b>, nói tên thiết bị rồi giờ bật, giờ tắt. Lịch lưu trong mạch nên tắt app vẫn chạy.</p>
     <div class="exs" id="henEx"><button type="button">hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt</button><button type="button">hẹn giờ đèn phòng khách từ 6 giờ tối đến 10 giờ tối</button><button type="button">hẹn giờ đèn bếp thứ 2 đến thứ 6 5h30 bật</button><button type="button">hẹn giờ tắt quạt sau 30 phút</button><button type="button">bật quạt trong 2 tiếng</button><button type="button">huỷ hẹn giờ đèn phòng ngủ</button></div>
@@ -406,11 +410,12 @@ a.btn{color:inherit}
   </div>
   <div class="card" id="bgCard">
     <h2><span data-i="hand"></span>Nghe ngầm – không cần mở app (Android)</h2>
-    <p class="muted">App phụ <b>TP Nghe</b> chạy nền trong điện thoại: đang ở màn hình nào cũng chỉ cần nói <b>“bật đèn ngủ”</b> hoặc <b>“tắt đèn ngủ”</b>.</p>
+    <p class="muted">App phụ <b>TP Nghe</b> chạy nền và im lặng chờ bạn <b>gọi đúng tên</b>, giống “Hey Google”. Gọi <b>“Trọng Phúc ơi”</b>, nghe tiếng “ting”, rồi nói <b>“tắt đèn phòng, bật đèn ngủ”</b>.</p>
     <ol class="steps">
       <li>Bấm <b>Tải app TP Nghe</b>, mở file vừa tải và chọn <b>Cài đặt</b>. Điện thoại hỏi “nguồn không xác định” thì cho phép Chrome.</li>
       <li>Quay lại đây, bấm <b>Chuyển mạch sang TP Nghe</b>: danh sách mạch được chép sang, không phải gõ lại mật khẩu.</li>
-      <li>Trong TP Nghe, bấm <b>BẬT NGHE NGẦM</b> và cho phép micro.</li>
+      <li>Trong TP Nghe, bấm <b>Dạy tên gọi</b>: đọc tên 6 lần và một đoạn văn ngắn để máy học giọng bạn.</li>
+      <li>Bấm <b>BẬT NGHE NGẦM</b>.</li>
     </ol>
     <div class="sp"></div>
     <div class="grid2 hidden" id="bgBtns"><a class="btn" href="tp-nghe.apk" download="tp-nghe.apk">1 · Tải app TP Nghe</a><button class="btn primary" id="bgSend">2 · Chuyển mạch sang TP Nghe</button></div>
@@ -561,7 +566,7 @@ a.btn{color:inherit}
     </ol>
     <div class="note" id="installNote"></div>
   </div>
-  <div class="foot"><b>Trọng Phúc Smart</b> · app bản 2.6 · ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: Trọng Phúc (htp.phuc)</div>
+  <div class="foot"><b>Trọng Phúc Smart</b> · app bản 2.7 · ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: Trọng Phúc (htp.phuc)</div>
 </section>
 </main>
 
@@ -1191,7 +1196,41 @@ const HEN = (() => {
     }
     return { kind: 'sched', list, days: days || 127, idx: ids };
   }
-  return { parse, fuzzy, toks };
+  /* Câu bật/tắt, có thể nhiều việc: "tắt đèn phòng, bật đèn ngủ" · "tắt đèn phòng và quạt".
+     Trả về từng việc theo thứ tự nói: {v, idx, all, early (đủ chắc để làm ngay), hold (câu còn dở)} */
+  const JOIN = new Set('va voi cung ca luon roi them nua nhe di giup toi cho cai chiec xong nha ngay'.split(' ')), HOLD = new Set('luc vao tu trong sau khoang'.split(' '));
+  const allAt = (T, i) => (Tt(T[i], 'tat') && Tt(T[i + 1], 'ca')) || (Tt(T[i], 'toan') && Tt(T[i + 1], 'bo')) || (Tt(T[i], 'ca') && Tt(T[i + 1], 'nha')) ? 2 : R(T[i], 'hết', 'het', 'mọi') ? 1 : 0;
+  function plain(text, pins) {
+    const T = toks(text), acts = [], out = [], phr = [];
+    pins.forEach((p, i) => { if (!p.h) phrTok(p).forEach(w => phr.push({ i, w })); });
+    T.forEach((x, i) => { if (ON.includes(x.r)) acts.push([i, 1]); else if (OFF.includes(x.r) && !(x.r === 'tat' && Tt(T[i + 1], 'ca'))) acts.push([i, 0]); });
+    const devAt = (i, end) => { let w = null; phr.forEach(p => { if ((!w || p.w.length > w.length) && i + p.w.length <= end && p.w.every((x, k) => T[i + k].t === x)) w = p.w; }); return w; };
+    acts.forEach(([s, v], n) => {
+      const next = n + 1 < acts.length, end = next ? acts[n + 1][0] : T.length; let found = null;
+      for (let i = s + 1; i < end;) {
+        const a = !found && i - s <= 3 ? allAt(T, i) : 0;
+        if (a) { const w = devAt(i + a, end); if (!w || w.length < 2) { found = { v, idx: pins.map((p, k) => k).filter(k => !pins[k].h), all: true, early: true }; out.push(found); break; } i += a; continue; }
+        const w = devAt(i, end);
+        if (w) {
+          const key = w.join(' '), e = i + w.length;
+          found = { v, idx: pins.map((p, k) => k).filter(k => !pins[k].h && phr.some(q => q.i === k && q.w.join(' ') === key)), all: false, early: next || e < end || !phr.some(q => q.w.length > w.length && q.w.slice(0, w.length).join(' ') === key) };
+          out.push(found); i = e; continue;
+        }
+        if (found) { if (!JOIN.has(T[i].t)) break; } else if (i - s > 6) break;
+        i++;
+      }
+      if (found && !found.all && !next) { for (let k = s + 1; k < end; k++) if (HOLD.has(T[k].t) && !phr.some(q => q.w.includes(T[k].t))) { found.hold = true; found.early = false; } }
+      if (!found) {
+        let k = -1;
+        for (let i = s + 1; i < Math.min(end, s + 4); i++) if (Tt(T[i], 'gpio', 'chan', 'so') && isD(T[i + 1])) k = pins.findIndex(p => !p.h && String(p.g) === T[i + 1].t);
+        if (k < 0) k = fuzzy(T.slice(s + 1, end).map(x => x.t), pins);
+        if (k >= 0) out.push({ v, idx: [k], all: false, early: next });
+      }
+    });
+    // cùng một thiết bị được nhắc hai lần → theo lần nói sau
+    const seen = new Set(); return out.reverse().filter(a => { const ok = a.idx.some(i => !seen.has(i)); a.idx.forEach(i => seen.add(i)); return ok; }).reverse();
+  }
+  return { parse, plain, fuzzy, toks };
 })();
 /* ---------- hết HẸN GIỜ ---------- */
 
@@ -1969,7 +2008,7 @@ function renderClockInfo() {
 
 /* ====================== GIỌNG NÓI ====================== */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const V = { rec: null, live: false, wantCont: LS.get('vCont', false), needWake: LS.get('vWake', false), speak: LS.get('vSpeak', true), auto: LS.get('vAuto', false), stopReq: false, it: 0, lastSig: '', lastAt: 0 };
+const V = { rec: null, live: false, wantCont: LS.get('vCont', false), needWake: LS.get('vWake', false), speak: LS.get('vSpeak', true), auto: LS.get('vAuto', false), stopReq: false, it: 0, done: false, woke: false, ran: new Set(), recent: {}, jobs: [], out: [] };
 $('#vCont').checked = V.wantCont; $('#vWake').checked = V.needWake; $('#vSpeak').checked = V.speak; $('#vAuto').checked = V.auto;
 $('#vWake').onchange = e => { V.needWake = e.target.checked; LS.set('vWake', V.needWake); setLive(V.live); };
 $('#vCont').onchange = e => { V.wantCont = e.target.checked; LS.set('vCont', V.wantCont); if (V.live) stopListen(); };
@@ -1999,26 +2038,18 @@ function startListen() {
     for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else tmp += r[0].transcript; }
     clearTimeout(V.clr);
     $('#vHeard').textContent = '“' + lastCmdText(fin || tmp) + '”';
-    if (fin.trim()) { clearTimeout(V.it); V.itSig = ''; fireVoice(fin.trim(), rec); return; }
-    // Chưa nói hết câu nhưng đã đủ "bật/tắt + tên thiết bị" → làm ngay, không chờ Google báo hết câu
-    const pr = voiceParse(tmp.trim());
-    // câu hẹn giờ: chờ im lặng 1,8 giây để nghe đủ cả giờ bật lẫn giờ tắt
-    const wait = pr && pr.hen ? (pr.sig ? 1800 : 0) : pr && pr.early ? 300 : 0;
-    if (pr && pr.hen) V.itSig = '';
-    if (!wait) { clearTimeout(V.it); V.itSig = ''; return; }
-    if (pr.sig === V.itSig) return;
-    clearTimeout(V.it); V.itSig = pr.sig;
-    V.it = setTimeout(() => { V.itSig = ''; fireVoice(tmp.trim(), rec); }, wait);
+    const t = (fin || tmp).trim(); if (t) hearText(t, !!fin.trim(), rec);
   };
   rec.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { V.stopReq = true; voiceSupportNote(); $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Không được phép dùng micro (cần https và cho phép micro).'; }
     else if (e.error === 'network') { $('#vRes').className = 'vres bad'; $('#vRes').textContent = 'Nhận giọng nói cần Internet.'; }
   };
-  rec.onend = () => { if (V.wantCont && !V.stopReq) setTimeout(() => { if (!V.stopReq && V.rec === rec) { V.done = false; try { rec.start(); } catch (e) {} } }, 250); else setLive(false); };
-  try { rec.start(); setLive(true); } catch (e) { setLive(false); }
+  rec.onend = () => { if (V.wantCont && !V.stopReq) setTimeout(() => { if (!V.stopReq && V.rec === rec) { newHear(); try { rec.start(); } catch (e) {} } }, 250); else setLive(false); };
+  newHear(); try { rec.start(); setLive(true); } catch (e) { setLive(false); }
 }
 function stopListen() { V.stopReq = true; clearTimeout(V.it); try { V.rec && V.rec.stop(); } catch (e) {} setLive(false); }
 // Hiểu câu ngay trên điện thoại (tất cả mạch). early = đủ chắc để chạy khi chưa nói hết câu
+const tagAtoms = (list, items) => { list.forEach(a => { a.sig = a.v + ':' + (a.all ? 'all' : a.idx.map(i => items[i].k + '/' + items[i].p.g).join(',')); }); return list; };
 function voiceParse(text) {
   if (!text) return null;
   const items = [], wakes = new Set();
@@ -2033,41 +2064,57 @@ function voiceParse(text) {
   const hen = HEN.parse(text, pins);   // "hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt"
   if (hen) {
     const wake = vparse(n, pins, wk, false).wake, sig = hen.kind === 'err' ? '' : 'hen' + JSON.stringify({ ...hen, sec: hen.at && hen.kind === 'timer' ? 0 : hen.sec });
-    return V.needWake && V.wantCont && !wake ? { err: 1, action: -1, all: false, idx: [], wake, items, sig: '' } : { err: 0, action: -1, all: false, idx: hen.idx, wake, items, hen, sig, early: false };
+    const at = text.search(/\s(hẹn|hen)\s/i), pre = at > 0 && !/\d/.test(text.slice(0, at)) ? tagAtoms(HEN.plain(text.slice(0, at), pins), items) : [];   // "tắt đèn phòng, hẹn giờ đèn ngủ 5h bật"
+    return V.needWake && V.wantCont && !wake && !V.woke ? { err: 1, action: -1, all: false, idx: [], wake, items, sig: '' } : { err: 0, action: -1, all: false, idx: hen.idx, wake, items, hen, pre, sig, early: false };
   }
-  // Câu có nhiều lệnh ("bật đèn ngủ tắt đèn ngủ" – Android hay gửi dồn cả câu cũ) → làm theo lệnh CUỐI CÙNG
-  const starts = [], re = / (?:bat|mo|on|tat|dong|off) /g; let m;
-  while ((m = re.exec(n))) { if (!n.startsWith(' tat ca ', m.index)) starts.push(m.index); re.lastIndex = m.index + 1; }
-  let r = null;
-  for (let i = starts.length - 1; i >= 0 && !r; i--) { const x = vparse(n.slice(starts[i]), pins, wk, false); if (!x.err && x.idx.length) r = x; }
-  const whole = vparse(n, pins, wk, false);
-  if (!r) r = whole;
-  r.wake = whole.wake;
-  if (V.needWake && V.wantCont && !whole.wake) r = { err: 1, action: -1, all: false, idx: [], wake: false };
-  r.items = items;
-  r.sig = r.err ? '' : r.action + ':' + (r.all ? 'all' : r.idx.map(i => items[i].k + '/' + items[i].p.g).join(','));
-  // tên vừa khớp mà là phần đầu của tên dài hơn ("đèn" / "đèn sân") → chờ nói hết câu
-  r.early = !r.err && r.idx.length > 0 && (r.all || (!!r.best && !r.phr.some(x => x !== r.best && x.trim().startsWith(r.best.trim() + ' '))));
-  // "bật đèn phòng ngủ lúc…" → còn giờ phía sau, đừng bật ngay
-  if (r.early && / (?:luc|vao|tu|trong|sau|khoang) (?:\S+ ){0,2}$/.test(n.slice(Math.max(0, n.lastIndexOf(r.best || ' '))))) r.early = false;
-  return r;
+  const list = HEN.plain(text, pins), whole = vparse(n, pins, wk, false);
+  tagAtoms(list, items);
+  if (V.needWake && V.wantCont && !whole.wake && !V.woke) return { err: 1, action: -1, all: false, idx: [], wake: false, items, sig: '' };
+  if (!list.length) { whole.items = items; whole.sig = ''; if (!whole.err) whole.err = 3; return whole; }
+  return { err: 0, wake: whole.wake, items, list, idx: list.flatMap(a => a.idx), sig: list.map(a => a.sig).join('|') };
 }
 // Phần lệnh cuối cùng trong câu (để hiện lên màn hình), VD "bật đèn ngủ tắt đèn ngủ" → "tắt đèn ngủ"
-function lastCmdText(raw) {
-  raw = String(raw || '').trim();
-  if (/(^|\s)(hẹn|hen|lịch)(\s|$)/iu.test(raw)) return raw;
-  const re = /(^|\s)(bật|mở|tắt|đóng|bat|tat)(?=\s|$)/giu; let idx = 0, m;
-  while ((m = re.exec(raw))) idx = m.index + m[1].length;
-  return raw.slice(idx);
-}
-function fireVoice(text, rec) {
+function lastCmdText(raw) { return String(raw || '').trim(); }
+/* Làm từng việc ngay khi nghe đủ, nhưng vẫn nghe tiếp để làm các việc sau trong cùng câu.
+   Im 1,3 giây (hoặc Google báo hết câu) thì kết thúc và đọc phản hồi một lần. */
+function hearText(text, final, rec) {
   const pr = voiceParse(text);
-  if (pr && pr.sig && pr.sig === V.lastSig && Date.now() - V.lastAt < 2500) return;   // đã làm lệnh này từ kết quả tạm
-  if (pr && pr.sig) {
-    V.lastSig = pr.sig; V.lastAt = Date.now();
-    // xong 1 lệnh: bỏ phiên nghe cũ (để câu cũ không bị cộng dồn), nghe liên tục thì tự mở phiên mới
-    if (rec) { V.done = true; clearTimeout(V.it); try { V.wantCont ? rec.abort() : rec.stop(); } catch (e) {} }
+  if (pr && pr.wake) V.woke = true;
+  clearTimeout(V.it);
+  if (!pr || !pr.list) {
+    if (pr && pr.pre) runAtoms(pr.pre.filter(a => !V.ran.has(a.sig) && !(V.recent[a.sig] > Date.now() - 2500)), pr.items);
+    if (final) { fireVoice(text, rec, pr); return; }
+    if (pr && pr.hen && pr.sig) V.it = setTimeout(() => fireVoice(text, rec, pr), 1800);   // câu hẹn giờ: chờ nghe đủ giờ bật lẫn giờ tắt
+    return;
   }
+  const t = Date.now(), todo = pr.list.filter(a => !V.ran.has(a.sig) && !(V.recent[a.sig] > t - 2500)), last = pr.list[pr.list.length - 1];
+  const now = todo.filter(a => final || (a !== last && a.early));
+  runAtoms(now, pr.items);
+  if (final) return endHeard(rec);
+  if (todo.includes(last) && last.early) V.it = setTimeout(() => { runAtoms([last], pr.items); V.it = setTimeout(() => endHeard(rec), 1300); }, 300);
+  else if (V.ran.size) V.it = setTimeout(() => endHeard(rec), last.hold ? 2500 : 1500);
+}
+function runAtoms(list, items) {
+  if (!list.length) return;
+  list.forEach(a => { V.ran.add(a.sig); V.recent[a.sig] = Date.now(); });
+  V.jobs.push(sayList(list, items).then(r => { V.out.push(r); showOut(); }, e => { V.out.push({ ok: false, msg: e.message }); showOut(); }));
+}
+function showOut() { const ok = V.out.every(r => r.ok), m = V.out.map(r => r.msg).join('. '); $('#vRes').className = 'vres ' + (ok ? 'ok' : 'bad'); $('#vRes').textContent = (ok ? '✓ ' : '') + m; }
+function endHeard(rec) {
+  clearTimeout(V.it); if (V.done) return; V.done = true;
+  try { V.wantCont ? rec.abort() : rec.stop(); } catch (e) {}
+  const jobs = V.jobs, out = V.out; Promise.all(jobs).then(() => { if (out.length) speakOut(out.map(r => r.msg).join('. ')); });
+  clearTimeout(V.clr); V.clr = setTimeout(() => { $('#vHeard').textContent = ''; }, 1500);
+}
+function newHear() { V.done = false; V.woke = false; V.ran = new Set(); V.out = []; V.jobs = []; }
+function fireVoice(text, rec, pr) {
+  if (pr && pr.hen && pr.sig) {
+    if (V.recent[pr.sig] > Date.now() - 2500) return endHeard(rec);
+    V.recent[pr.sig] = Date.now();
+    V.jobs.push(sayMulti(text, false, { ...pr, pre: [] }).then(r => { V.out.push(r); showOut(); }, e => { V.out.push({ ok: false, msg: e.message }); showOut(); }));
+    return endHeard(rec);
+  }
+  if (V.ran.size) return endHeard(rec);   // đã làm được ít nhất một việc trong câu này
   runVoice(text, V.needWake && V.wantCont, pr).finally(() => {
     clearTimeout(V.clr);
     V.clr = setTimeout(() => { $('#vHeard').textContent = ''; }, 1500);   // xoá chữ đã nghe, sẵn sàng lệnh mới
@@ -2080,28 +2127,37 @@ async function sayMulti(text, requireWake, pre) {
   if (!r) return { ok: false, err: 'nodevice', msg: 'Chưa có thiết bị nào' };
   const items = r.items;
   if (requireWake && !r.err && !r.wake) r.err = 1;
-  if (r.hen && !r.err) return runHen(r.hen, items);
-  if (r.err || !r.idx.length) {
+  if (r.hen && !r.err) {
+    const a = r.pre && r.pre.length ? await sayList(r.pre, items) : null, b = await runHen(r.hen, items);
+    return a ? { ok: a.ok && b.ok, err: b.err, msg: a.msg + '. ' + b.msg } : b;
+  }
+  if (r.err || !r.list) {
     const M = { 1: ['nowake', 'Chưa nghe thấy từ đánh thức'], 2: ['noaction', 'Hãy nói "bật …" hoặc "tắt …"'], 3: ['nodevice', 'Không tìm thấy thiết bị khớp câu lệnh'], 4: ['empty', 'Không nghe rõ'] }[r.err || 3];
     return { ok: false, err: M[0], msg: M[1] };
   }
-  const by = {};
-  r.idx.forEach(i => { const x = items[i]; (by[x.k] = by[x.k] || []).push(x.p); });
-  const ks = Object.keys(by), done = [], fail = [];
+  return sayList(r.list, items);
+}
+// Làm danh sách việc bật/tắt, gộp thành một câu trả lời
+async function sayList(list, items) {
   // hiện ngay trên màn hình, không chờ mạch trả lời
-  const pv = r.idx.map(i => items[i].p.n);
-  $('#vRes').className = 'vres'; $('#vRes').textContent = (r.action ? 'Đang bật ' : 'Đang tắt ') + (r.all ? 'tất cả…' : pv.slice(0, 3).join(', ') + '…');
-  r.idx.forEach(i => { const st = pinStK(items[i].k, items[i].p.g); if (st) st.on = r.action; }); S.sig = ''; renderPins();
-  await Promise.all(ks.map(async k => {
+  $('#vRes').className = 'vres'; $('#vRes').textContent = list.map(a => (a.v ? 'Đang bật ' : 'Đang tắt ') + (a.all ? 'tất cả' : a.idx.slice(0, 3).map(i => items[i].p.n).join(', '))).join(', ') + '…';
+  list.forEach(a => a.idx.forEach(i => { const st = pinStK(items[i].k, items[i].p.g); if (st) st.on = a.v; })); S.sig = ''; renderPins();
+  const fail = new Set(), done = list.map(() => []), by = {};
+  list.forEach((a, n) => a.idx.forEach(i => { const x = items[i], q = by[x.k] = by[x.k] || []; const j = q.find(y => y.n === n); j ? j.p.push(x.p) : q.push({ n, p: [x.p] }); }));
+  await Promise.all(Object.keys(by).map(async k => {
     try {
-      if (r.all) { const j = await callOn(k, { a: 'all', v: r.action }, true); if (!j || !j.ok) throw 0; }
-      else for (const p of by[k]) { const j = await callOn(k, { a: 'set', gpio: p.g, v: r.action }, true); if (!j || !j.ok) throw 0; }
-      done.push(...by[k]);
-    } catch (e) { fail.push(bName(k)); }
+      for (const { n, p } of by[k]) {   // trên cùng một mạch thì làm lần lượt đúng thứ tự đã nói
+        const a = list[n];
+        if (a.all) { const j = await callOn(k, { a: 'all', v: a.v }, true); if (!j || !j.ok) throw 0; }
+        else for (const x of p) { const j = await callOn(k, { a: 'set', gpio: x.g, v: a.v }, true); if (!j || !j.ok) throw 0; }
+        done[n].push(...p);
+      }
+    } catch (e) { fail.add(bName(k)); }
   }));
-  if (!done.length) return { ok: false, err: 'offline', msg: `${fail.join(', ')} không phản hồi` };
-  const names = done.slice(0, 3).map(p => p.n).join(', ') + (done.length > 3 ? ` và ${done.length - 3} thiết bị khác` : '');
-  return { ok: true, msg: (r.action ? 'Đã bật ' : 'Đã tắt ') + (r.all ? `tất cả (${done.length} thiết bị)` : names) + (fail.length ? `. ${fail.join(', ')} không phản hồi` : '') };
+  const parts = []; let prev = -1;
+  list.forEach((a, n) => { if (!done[n].length) return; const nm = a.all ? `tất cả (${done[n].length} thiết bị)` : done[n].slice(0, 3).map(p => p.n).join(', ') + (done[n].length > 3 ? ` và ${done[n].length - 3} thiết bị khác` : ''); parts.push(prev === a.v ? nm : (a.v ? 'đã bật ' : 'đã tắt ') + nm); prev = a.v; });
+  const bad = fail.size ? `${[...fail].join(', ')} không phản hồi` : '', m = parts.join(', ');
+  return { ok: !!parts.length, err: parts.length ? '' : 'offline', msg: [m && m[0].toUpperCase() + m.slice(1), bad].filter(Boolean).join('. ') };
 }
 /* ---------- Làm câu hẹn giờ: lưu lịch vào mạch / đếm ngược / xoá lịch ---------- */
 const sayTime = x => x.hh + ' giờ' + (x.mm ? ' ' + x.mm : '');
@@ -2176,7 +2232,7 @@ $('#bgSend').onclick = () => {
 };
 function renderBg() {
   $('#bgBtns').classList.toggle('hidden', MODE !== 'cloud');
-  $('#bgNote').innerHTML = (MODE === 'local' ? 'Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để tải TP Nghe.<br>' : '') + 'App giữ micro bật nên tốn pin hơn bình thường, hợp nhất với máy đang cắm sạc. Nghe ngầm tự tạm dừng khi có cuộc gọi hoặc đang phát nhạc, video.';
+  $('#bgNote').innerHTML = (MODE === 'local' ? 'Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để tải TP Nghe.<br>' : '') + 'Đã cài TP Nghe bản cũ thì tải lại và cài đè, không cần gỡ. Lúc chờ, tên gọi được nhận ngay trong máy, không gửi gì lên mạng.';
 }
 $('#vSend').onclick = () => { const t = $('#vText').value.trim(); if (!t) return; $('#vHeard').textContent = '“' + t + '”'; runVoice(t, false); };
 $('#vText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#vSend').click(); });

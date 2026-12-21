@@ -1,2 +1,3 @@
 mqtt.min.js – MQTT.js v5.17.0 (https://github.com/mqttjs/MQTT.js), giấy phép MIT.
 jszip.min.js – JSZip v3.10.1 (https://stuk.github.io/jszip/), giấy phép MIT hoặc GPLv3.
+TP Nghe (tp-nghe.apk): Google speech_embedding model via openWakeWord (Apache-2.0); background samples derived from Free Spoken Digit Dataset (CC BY-SA 4.0) and eSpeak NG output.
