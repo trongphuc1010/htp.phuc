@@ -410,11 +410,10 @@ a.btn{color:inherit}
   </div>
   <div class="card" id="bgCard">
     <h2><span data-i="hand"></span>Nghe ngầm – không cần mở app (Android)</h2>
-    <p class="muted">App phụ <b>TP Nghe</b> chạy nền và im lặng chờ bạn <b>gọi đúng tên</b>, giống “Hey Google”. Gọi <b>“Trọng Phúc ơi”</b>, nghe tiếng “ting”, rồi nói <b>“tắt đèn phòng, bật đèn ngủ”</b>.</p>
+    <p class="muted">App phụ <b>TP Nghe</b> chạy nền và nghe liên tục: nói thẳng <b>“bật đèn ngủ”</b> là làm, không cần mở app. Điện thoại vào <b>WiFi nhà</b> (thấy được mạch) thì tự bật mic, ra ngoài thì tự tắt mic cho đỡ pin. Vẫn bật/tắt mic bằng tay được.</p>
     <ol class="steps">
       <li>Bấm <b>Tải app TP Nghe</b>, mở file vừa tải và chọn <b>Cài đặt</b>. Điện thoại hỏi “nguồn không xác định” thì cho phép Chrome.</li>
       <li>Quay lại đây, bấm <b>Chuyển mạch sang TP Nghe</b>: danh sách mạch được chép sang, không phải gõ lại mật khẩu.</li>
-      <li>Trong TP Nghe, bấm <b>Dạy tên gọi</b>: đọc tên 6 lần và một đoạn văn ngắn để máy học giọng bạn.</li>
       <li>Bấm <b>BẬT NGHE NGẦM</b>.</li>
     </ol>
     <div class="sp"></div>
@@ -2232,7 +2231,7 @@ $('#bgSend').onclick = () => {
 };
 function renderBg() {
   $('#bgBtns').classList.toggle('hidden', MODE !== 'cloud');
-  $('#bgNote').innerHTML = (MODE === 'local' ? 'Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để tải TP Nghe.<br>' : '') + 'Đã cài TP Nghe bản cũ thì tải lại và cài đè, không cần gỡ. Lúc chờ, tên gọi được nhận ngay trong máy, không gửi gì lên mạng.';
+  $('#bgNote').innerHTML = (MODE === 'local' ? 'Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để tải TP Nghe.<br>' : '') + 'Đã cài TP Nghe bản cũ thì tải lại và cài đè, không cần gỡ. Khi mic bật, tiếng nói được gửi tới dịch vụ giọng nói của Google để chuyển thành chữ; app không ghi âm, không lưu lại.';
 }
 $('#vSend').onclick = () => { const t = $('#vText').value.trim(); if (!t) return; $('#vHeard').textContent = '“' + t + '”'; runVoice(t, false); };
 $('#vText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#vSend').click(); });
