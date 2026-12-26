@@ -62,6 +62,36 @@
   #error "htp.phuc chỉ chạy trên ESP32 hoặc ESP8266"
 #endif
 
+// ---------- MÁY LẠNH HỒNG NGOẠI (từ firmware 2.6.0) ----------
+// Cần thư viện IRremoteESP8266 (crankyoldgit) bản 2.9.0 trở lên: Arduino IDE → Library Manager.
+// Không dùng máy lạnh và không muốn cài thư viện: đặt #define HTP_AC 0 trong config.h
+// ESP8266: bộ board esp8266 bản 3.1.2 có lỗi "dangerous relocation: j: cannot encode" khi code lớn
+// (lỗi của bộ board, đã sửa nhưng chưa ra bản mới) → máy lạnh trên ESP8266 cần esp8266 bản 3.1.1.
+#if defined(ESP8266)
+  #include <core_version.h>
+  #if defined(ARDUINO_ESP8266_MAJOR) && ARDUINO_ESP8266_MAJOR == 3 && ARDUINO_ESP8266_MINOR == 1 && ARDUINO_ESP8266_REVISION == 2
+    #define HTP_ESP8266_312 1
+  #endif
+#endif
+#ifndef HTP_AC
+  #if defined(HTP_ESP8266_312)
+    #define HTP_AC 0
+    #warning "May lanh (IR) dang TAT: esp8266 3.1.2 khong bien dich duoc code lon. Muon dung may lanh: Boards Manager -> esp8266 -> chon ban 3.1.1"
+  #else
+    #define HTP_AC 1
+  #endif
+#elif HTP_AC && defined(HTP_ESP8266_312)
+  #error "May lanh tren ESP8266 can bo board esp8266 ban 3.1.1: Tools -> Board -> Boards Manager -> go esp8266 -> chon 3.1.1 -> Install (hoac dat #define HTP_AC 0 trong config.h)"
+#endif
+#define AC_GPIO 60   // "chân ảo" của máy lạnh trong danh sách thiết bị (không phải chân thật)
+#if HTP_AC
+  #include <IRremoteESP8266.h>
+  #include <IRrecv.h>
+  #include <IRac.h>
+  #include <IRutils.h>
+  #include <ir_Whirlpool.h>
+#endif
+
 #include <DNSServer.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
@@ -75,7 +105,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.5.0"
+#define FW_VERSION        "2.6.0"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -448,7 +478,7 @@ void guardFail(Guard& g) {
 }
 
 bool keyAllowed(const String& act) {
-  return act == "status" || act == "set" || act == "all" || act == "timer" || act == "say";
+  return act == "status" || act == "set" || act == "all" || act == "timer" || act == "say" || act == "ac";
 }
 
 String lockedJson(long wait) {
@@ -540,6 +570,7 @@ void chooseBoard() {
 }
 
 String pinLabel(uint8_t g) {
+  if (g == AC_GPIO) return "Máy lạnh · hồng ngoại";
   if (board->dLabels) {
     const char* d = nullptr;
     switch (g) {
@@ -570,6 +601,208 @@ String chipInfoJson() {
   return s;
 }
 
+// ======================= MÁY LẠNH HỒNG NGOẠI (IR) =======================
+// Máy lạnh là một THIẾT BỊ ẢO ở chân AC_GPIO (60) trong danh sách thiết bị, nên
+// bật/tắt, hẹn giờ, lịch, giọng nói, nút một chạm, tiền điện… dùng chung như đèn.
+// Nhiệt độ / chế độ / quạt / đảo gió dùng lệnh a=ac. Mạch phát IR (LED + transistor)
+// ở chân tx, mắt thu VS1838B ở chân rx (nghe remote gốc để biết trạng thái máy).
+#if HTP_AC
+void usageTick();
+IRac* acTx = nullptr;
+IRrecv* acRx = nullptr;
+decode_results acRes;
+stdAc::state_t acSt, acPrev;
+int8_t acTxPin = -1, acRxPin = -1;
+bool acRunning = false;
+uint32_t acIgnoreUntil = 0, acLastRx = 0, acSaveAt = 0;
+const char* acSrc = "";
+
+#if defined(ESP8266)
+  #define AC_DEF_TX 4    // D2
+  #define AC_DEF_RX 14   // D5
+#else
+  #define AC_DEF_TX 4
+  #define AC_DEF_RX 5
+#endif
+
+const char* const AC_MODES[] = {"auto", "cool", "heat", "dry", "fan"};          // = stdAc::opmode_t 0..4
+const char* const AC_FANS[] = {"auto", "min", "low", "med", "high", "max", "mh"};  // = stdAc::fanspeed_t 0..6
+
+int acIdx() { return idxOfGpio(AC_GPIO); }
+bool acOn() { int i = acIdx(); return i >= 0 && !pins[i].hidden; }
+bool acReserved(uint8_t g) { return g != AC_GPIO && acOn() && ((int)g == acTxPin || (int)g == acRxPin); }
+bool acReady() { return acTx && acSt.protocol != decode_type_t::UNKNOWN && IRac::isProtocolSupported(acSt.protocol); }
+const char* acModeStr(stdAc::opmode_t m) { int v = (int)m; return v >= 0 && v <= 4 ? AC_MODES[v] : "off"; }
+const char* acFanStr(stdAc::fanspeed_t f) { int v = (int)f; return v >= 0 && v <= 6 ? AC_FANS[v] : "auto"; }
+int acFind(const char* const* list, int n, const String& s) { for (int k = 0; k < n; k++) if (s == list[k]) return k; return -1; }
+
+void acSaveNow() {
+  String s = String((int)acSt.protocol) + ";" + String((int)acSt.model) + ";" + String((int)acSt.mode) + ";" +
+             String((int)acSt.degrees) + ";" + String((int)acSt.fanspeed) + ";" + String((int)acSt.swingv) + ";" + String(acSt.light ? 1 : 0);
+  store.putStr("acs", s);
+  acSaveAt = 0;
+}
+
+void acLoad() {
+  IRac::initState(&acSt);
+  acSt.protocol = decode_type_t::UNKNOWN;
+  acSt.model = 1;
+  acSt.mode = stdAc::opmode_t::kCool;
+  acSt.degrees = 25;
+  acSt.celsius = true;
+  acSt.fanspeed = stdAc::fanspeed_t::kAuto;
+  acSt.swingv = stdAc::swingv_t::kOff;
+  acSt.light = true;
+  acTxPin = (int8_t)store.getStr("actx", String(AC_DEF_TX)).toInt();
+  acRxPin = (int8_t)store.getStr("acrx", String(AC_DEF_RX)).toInt();
+  String s = store.getStr("acs", "");
+  long v[7];
+  int n = 0, from = 0;
+  while (s.length() && n < 7 && from <= (int)s.length()) {
+    int e = s.indexOf(';', from);
+    if (e < 0) e = s.length();
+    v[n++] = s.substring(from, e).toInt();
+    from = e + 1;
+  }
+  if (n >= 6) {
+    acSt.protocol = (decode_type_t)v[0];
+    acSt.model = (int16_t)v[1];
+    if (v[2] >= 0 && v[2] <= 4) acSt.mode = (stdAc::opmode_t)v[2];
+    if (v[3] >= 16 && v[3] <= 30) acSt.degrees = v[3];
+    if (v[4] >= 0 && v[4] <= 6) acSt.fanspeed = (stdAc::fanspeed_t)v[4];
+    acSt.swingv = v[5] == -1 ? stdAc::swingv_t::kOff : stdAc::swingv_t::kAuto;
+    if (n >= 7) acSt.light = v[6] == 1;
+  }
+  int i = acIdx();
+  acSt.power = i >= 0 && pins[i].on;
+  acPrev = acSt;
+}
+
+// Chân hợp lệ cho IR: phải nằm trong danh sách chân an toàn của mạch
+bool acPinOk(int g, bool rx) {
+  if (g < 0) return rx;   // -1 = không dùng mắt thu (chân phát thì bắt buộc)
+  for (uint8_t k = 0; k < board->nPins; k++) {
+    if (board->pins[k] != g) continue;
+#if defined(ESP8266)
+    if (rx && g == 16) return false;   // GPIO16 (D0) không có ngắt → không thu được
+#endif
+    return true;
+  }
+  return false;
+}
+
+void acStart() {
+  if (acRunning || !acOn()) return;
+  if (!acPinOk(acTxPin, false)) { Serial.println("[MAY LANH] Chan phat IR khong hop le"); return; }
+  acRunning = true;
+  pinMode(acTxPin, OUTPUT);
+  digitalWrite(acTxPin, LOW);         // LED IR tắt khi chưa phát
+  acTx = new IRac(acTxPin);
+  if (acRxPin >= 0 && acPinOk(acRxPin, true)) {
+    acRx = new IRrecv(acRxPin, 1024, 50, true);
+#if DECODE_HASH
+    acRx->setUnknownThreshold(12);
+#endif
+    acRx->enableIRIn();
+  }
+  Serial.printf("[MAY LANH] IR phat GPIO%d, thu GPIO%d | loai may: %s\n", acTxPin, acRx ? acRxPin : -1,
+                acSt.protocol == decode_type_t::UNKNOWN ? "chua biet (bam remote goc 1 lan)" : typeToString(acSt.protocol).c_str());
+}
+
+bool acSend() {
+  if (!acReady()) return false;
+  acSt.celsius = true;
+  bool ok = acTx->sendAc(acSt, &acPrev);
+  acPrev = acSt;
+  acIgnoreUntil = millis() + 800;     // bỏ qua tín hiệu dội lại của chính LED phát
+  acSrc = "app";
+  acSaveAt = millis() + 2000;
+  return ok;
+}
+
+// Đặt bật/tắt cho thiết bị ảo máy lạnh mà KHÔNG phát IR (nghe từ remote / đồng bộ tay)
+void acSetPowerNoIr(bool on) {
+  int i = acIdx();
+  if (i < 0) return;
+  acSt.power = on;
+  if (pins[i].on != on) {
+    usageTick();
+    pins[i].on = on;
+    if (pins[i].tmrDur && pins[i].tmrAct == on) pins[i].tmrDur = 0;
+    saveAt = millis() + 3000;
+  }
+}
+
+// Nghe remote gốc → cập nhật trạng thái (chế độ, nhiệt độ, quạt, bật/tắt)
+void acTask() {
+  if (acSaveAt && (int32_t)(millis() - acSaveAt) >= 0) acSaveNow();
+  if (!acRx || !acRx->decode(&acRes)) return;
+  if ((int32_t)(millis() - acIgnoreUntil) < 0 || !acOn()) { acRx->resume(); return; }
+  decode_type_t t = acRes.decode_type;
+  // Remote Whirlpool (DG11J1-xx) hay bị nhận nhầm thành KELON168: cùng 168 bit, cùng checksum
+  if (t == decode_type_t::KELON168 && acRes.bits == kWhirlpoolAcBits &&
+      IRWhirlpoolAc::validChecksum(acRes.state, kWhirlpoolAcStateLength)) {
+    t = decode_type_t::WHIRLPOOL_AC;
+    acRes.decode_type = t;
+  }
+  if (IRac::isProtocolSupported(t) && acSt.protocol != decode_type_t::UNKNOWN && acSt.protocol != t) {
+    // đã biết loại máy: bỏ qua remote khác (remote phòng bên, mã nhận nhầm…). Đổi máy: chọn "Tự nhận" trong phần sửa thiết bị
+    Serial.printf("[MAY LANH] Bo qua ma %s (may dang dung %s)\n", typeToString(t).c_str(), typeToString(acSt.protocol).c_str());
+  } else if (IRac::isProtocolSupported(t)) {
+    stdAc::state_t prev = acSt, ns;
+    prev.protocol = t;
+    if (IRAcUtils::decodeToState(&acRes, &ns, &prev)) {
+      bool learned = acSt.protocol != t;
+      ns.protocol = t;
+      ns.celsius = true;
+      if (ns.degrees < 16 || ns.degrees > 30) ns.degrees = acSt.degrees;
+      acSt = ns;
+      acSetPowerNoIr(ns.power);
+      acPrev = acSt;
+      acSrc = "remote";
+      acLastRx = millis() ? millis() : 1;
+      acSaveAt = millis() + (learned ? 10 : 2000);
+      markState();
+      Serial.printf("[MAY LANH] Remote: %s | %s | %s | %dC | quat %s%s\n", typeToString(t).c_str(), acSt.power ? "BAT" : "TAT",
+                    acModeStr(acSt.mode), (int)acSt.degrees, acFanStr(acSt.fanspeed), learned ? " (da nho loai may)" : "");
+    }
+  }
+  acRx->resume();
+}
+
+String acStatusJson() {
+  int i = acIdx();
+  String s = ",\"ac\":{\"p\":";
+  s += (i >= 0 && pins[i].on) ? 1 : 0;
+  s += ",\"m\":\""; s += acModeStr(acSt.mode);
+  s += "\",\"t\":"; s += (int)acSt.degrees;
+  s += ",\"f\":\""; s += acFanStr(acSt.fanspeed);
+  s += "\",\"sw\":"; s += acSt.swingv != stdAc::swingv_t::kOff ? 1 : 0;
+  s += ",\"pr\":\""; if (acSt.protocol != decode_type_t::UNKNOWN) s += typeToString(acSt.protocol);
+  s += "\",\"ok\":"; s += acReady() ? 1 : 0;
+  s += ",\"rx\":"; s += acRx ? 1 : 0;
+  s += ",\"src\":\""; s += acSrc;
+  s += "\",\"ago\":"; s += acLastRx ? (long)((millis() - acLastRx) / 1000) : -1L;
+  s += "}";
+  return s;
+}
+
+String acConfigJson() {
+  String s = ",\"ac\":{\"tx\":";
+  s += acTxPin;
+  s += ",\"rx\":"; s += acRxPin;
+  s += ",\"dtx\":" + String(AC_DEF_TX) + ",\"drx\":" + String(AC_DEF_RX);
+  s += ",\"pr\":\""; if (acSt.protocol != decode_type_t::UNKNOWN) s += typeToString(acSt.protocol);
+  s += "\",\"model\":"; s += (int)acSt.model;
+  s += ",\"run\":"; s += acRunning ? 1 : 0;
+  s += "}";
+  return s;
+}
+
+#else
+bool acReserved(uint8_t) { return false; }
+#endif
+
 // ======================= CHÂN RA (chọn mức kích cho từng chân) =======================
 // lv = 0: LOW = BẬT, TẮT = thả nổi (mặc định – hợp relay 5V có opto kích mức thấp)
 // lv = 1: HIGH = BẬT, TẮT = LOW   (relay kích mức cao, module transistor/MOSFET, LED)
@@ -584,6 +817,7 @@ static inline void outLevel(uint8_t g, bool high) {
 // Đặt mức trước rồi mới đổi chế độ chân → relay không bị nháy.
 void applyPin(uint8_t i) {
   uint8_t g = pins[i].gpio;
+  if (g == AC_GPIO || acReserved(g)) return;   // máy lạnh (chân ảo) và 2 chân IR: không điều khiển như relay
   bool on = pins[i].on;
   if (pins[i].lv == 1) {           // HIGH = BẬT, TẮT = LOW
     outLevel(g, on);
@@ -687,8 +921,14 @@ String fixedStr(long v, uint8_t dec) {
 
 void setPinEx(uint8_t i, bool on, bool fromTimer) {
   if (i >= nPins) return;
+#if HTP_AC
+  if (pins[i].gpio == AC_GPIO && !acReady()) return;   // chưa biết loại máy lạnh: không đổi trạng thái giả
+#endif
   usageTick();            // chốt thời gian đã bật trước khi đổi trạng thái
   pins[i].on = on;
+#if HTP_AC
+  if (pins[i].gpio == AC_GPIO) { acSt.power = on; acSend(); } else
+#endif
   applyPin(i);
   if (!fromTimer && pins[i].tmrDur && pins[i].tmrAct == on) pins[i].tmrDur = 0;
   saveAt = millis() + 3000;
@@ -709,6 +949,9 @@ void savePinCfg(uint8_t i) {
   uint64_t hid = 0;
   for (uint8_t j = 0; j < nPins; j++) if (pins[j].hidden) hid |= (1ULL << pins[j].gpio);
   store.putStr("hid", u64str(hid));
+#if HTP_AC
+  if (pins[i].gpio == AC_GPIO) store.putStr("acen", pins[i].hidden ? "0" : "1");
+#endif
   uint64_t lh = 0, lp = 0;
   for (uint8_t j = 0; j < nPins; j++) {
     if (pins[j].lv == 1) lh |= (1ULL << pins[j].gpio);
@@ -775,6 +1018,27 @@ void initPins() {
     applyPin(nPins);   // đặt mức trước rồi mới đổi chế độ chân → relay không nháy lúc khởi động
     nPins++;
   }
+#if HTP_AC
+  if (board->nPins >= 3 && nPins < MAX_PINS) {   // thiết bị ảo MÁY LẠNH (IR), mặc định chưa thêm
+    OutPin& p = pins[nPins];
+    p.gpio = AC_GPIO;
+    p.name = store.getStr("n60", "Máy lạnh");
+    p.voice = store.getStr("v60", "máy lạnh, điều hòa, điều hoà");
+    p.hidden = store.getStr("acen", "0") != "1";
+    String es = p.hidden ? String("") : store.getStr("e60", "");
+    int sc = es.indexOf(';');
+    p.volt = sc > 0 ? (uint16_t)es.substring(0, sc).toInt() : 0;
+    p.dw = sc >= 0 ? (uint32_t)es.substring(sc + 1).toInt() : 0;
+    p.uDay = p.uMon = p.uPrev = p.uTot = 0;
+    p.uMs = 0;
+    p.lv = 0;
+    p.on = restoreStates && ((st >> AC_GPIO) & 1ULL) && !p.hidden;   // chỉ nhớ trạng thái, không phát IR lúc khởi động
+    p.tmrDur = 0;
+    p.tmrStart = 0;
+    p.tmrAct = false;
+    nPins++;
+  }
+#endif
 }
 
 // ======================= LỊCH HẸN =======================
@@ -1122,6 +1386,9 @@ String statusJson() {
 
   s += ",\"mqtt\":{\"en\":"; s += mqEn ? 1 : 0; s += ",\"conn\":"; s += mqtt.connected() ? 1 : 0; s += "}";
   s += ",\"rgb\":"; s += rgbJson();
+#if HTP_AC
+  if (acOn()) s += acStatusJson();
+#endif
 
   s += ",\"pins\":[";
   uint32_t now = millis();
@@ -1182,11 +1449,19 @@ String configJsonL(bool local) {
     s += "\",\"v\":\""; s += jsonEsc(pins[i].voice);
     s += "\",\"h\":"; s += pins[i].hidden ? 1 : 0;
     s += ",\"lv\":"; s += pins[i].lv;
+#if HTP_AC
+    if (pins[i].gpio == AC_GPIO) s += ",\"ac\":1";
+    else if (acReserved(pins[i].gpio)) s += ",\"r\":1";
+#endif
     if (pins[i].volt) { s += ",\"u\":"; s += pins[i].volt; }
     if (pins[i].dw) { s += ",\"w\":"; s += fixedStr((long)pins[i].dw, 1); }
     s += "}";
   }
-  s += "]}";
+  s += "]";
+#if HTP_AC
+  s += acConfigJson();
+#endif
+  s += "}";
   return s;
 }
 
@@ -1241,7 +1516,88 @@ String errJson(const char* code, const String& msg) {
 }
 
 // ======================= GIỌNG NÓI =======================
+#if HTP_AC
+// Đổi nhiệt độ/chế độ/quạt rồi phát (máy đang tắt thì chỉ lưu, lúc bật sẽ dùng)
+// p: -1 = giữ nguyên, 0 = tắt, 1 = bật
+String acApply(int p, bool& sent) {
+  int i = acIdx();
+  sent = false;
+  if (i < 0) return "";
+  if (p >= 0 && (bool)p != pins[i].on) {
+    if (!acReady()) return "noir";
+    setPinEx((uint8_t)i, p == 1, false);   // setPinEx tự phát IR kèm nhiệt độ/chế độ mới
+    sent = true;
+    return "";
+  }
+  if (pins[i].on) {
+    if (!acReady()) return "noir";
+    acSt.power = true;
+    acSend();
+    sent = true;
+  } else {
+    acSaveAt = millis() + 2000;
+  }
+  markState();
+  return "";
+}
+
+// Câu lệnh giọng nói cho máy lạnh (Siri / API "say"): "máy lạnh 25 độ", "tăng nhiệt độ máy lạnh"…
+// Trả về "" nếu câu không phải lệnh nhiệt độ/chế độ/quạt (để bộ hiểu bật/tắt thường xử lý)
+String acSayCmd(const String& text) {
+  int i = acIdx();
+  if (i < 0 || pins[i].hidden) return "";
+  std::string n = vm::normalize(std::string(text.c_str()));
+  auto has = [&](const char* w) { return n.find(w) != std::string::npos; };
+  bool named = has(" may lanh ") || has(" dieu hoa ");
+  std::vector<std::string> ph = vm::splitPhrases(std::string(pins[i].name.c_str()) + "," + std::string(pins[i].voice.c_str()));
+  for (const auto& x : ph) if (x.size() > 2 && n.find(x) != std::string::npos) named = true;
+  int temp = -1, delta = 0, mode = -1, fan = -1;
+  for (size_t k = 1; k + 1 < n.size(); k++) {   // "25 do", "nhiet do 25"
+    if (n[k - 1] != ' ' || !isdigit((unsigned char)n[k])) continue;
+    size_t e = k;
+    while (e < n.size() && isdigit((unsigned char)n[e])) e++;
+    int v = atoi(n.substr(k, e - k).c_str());
+    bool deg = n.compare(e, 4, " do ") == 0, nd = k >= 9 && n.compare(k - 9, 9, "nhiet do ") == 0;
+    if (v >= 16 && v <= 30 && (deg || nd)) temp = v;
+    else if (v >= 1 && v <= 5 && deg && (has(" tang ") || has(" giam "))) delta = v;
+  }
+  if (has(" tang ")) delta = delta ? delta : 1;
+  if (has(" giam ")) delta = -(delta ? delta : 1);
+  if (has(" lanh hon ")) delta = -1;
+  if (has(" nong hon ") || has(" am hon ")) delta = 1;
+  if (has(" che do lanh ") || has(" lam lanh ")) mode = 1;
+  else if (has(" che do quat ")) mode = 4;
+  else if (has(" che do kho ") || has(" hut am ")) mode = 3;
+  else if (has(" suoi ")) mode = 2;
+  else if (has(" che do tu dong ")) mode = 0;
+  if (has(" quat tu dong ")) fan = 0;
+  else if (has(" quat manh nhat ") || has(" quat cuc manh ")) fan = 5;
+  else if (has(" quat manh ") || has(" quat cao ")) fan = 4;
+  else if (has(" quat vua ") || has(" quat trung binh ")) fan = 3;
+  else if (has(" quat nhe ") || has(" quat thap ") || has(" quat yeu ")) fan = 2;
+  if (!named && !(temp > 0 && (has(" nhiet do ") || n.find(" do ") != std::string::npos))) return "";
+  if (!named) mode = fan = -1;   // chưa nói "máy lạnh": chỉ nhận lệnh nhiệt độ
+  if (temp < 0 && !delta && mode < 0 && fan < 0) return "";
+  int p = -1;
+  if (has(" bat ") || has(" mo ")) p = 1;
+  else if (has(" tat ")) p = 0;
+  if (temp > 0) acSt.degrees = temp;
+  if (delta) acSt.degrees = constrain((int)acSt.degrees + delta, 16, 30);
+  if (mode >= 0) acSt.mode = (stdAc::opmode_t)mode;
+  if (fan >= 0) acSt.fanspeed = (stdAc::fanspeed_t)fan;
+  bool sent;
+  String e = acApply(p, sent);
+  if (e == "noir") return errJson("noir", "Chưa biết loại máy lạnh: bấm remote gốc 1 lần gần mắt thu");
+  String msg = pins[i].name + ": " + String((int)acSt.degrees) + "°C";
+  if (!pins[i].on) msg += " (máy đang tắt, đã lưu)";
+  return String("{\"ok\":true,\"ac\":1,\"msg\":\"") + jsonEsc(msg) + "\"}";
+}
+#endif
+
 String sayCmd(const String& text, bool requireWake) {
+#if HTP_AC
+  { String r = acSayCmd(text); if (r.length()) return r; }   // "máy lạnh 25 độ", "tăng nhiệt độ"…
+#endif
   std::vector<vm::Target> t;
   t.reserve(nPins);
   for (uint8_t i = 0; i < nPins; i++)
@@ -1267,6 +1623,7 @@ String sayCmd(const String& text, bool requireWake) {
   String names, list;
   for (size_t k = 0; k < r.idx.size(); k++) {
     uint8_t i = (uint8_t)r.idx[k];
+    if (r.all && on && pins[i].gpio == AC_GPIO) continue;   // "bật tất cả" không bật máy lạnh
     setPin(i, on);
     if (k) list += ',';
     list += pins[i].gpio;
@@ -1306,6 +1663,10 @@ String handleCmd(const Args& a, bool local) {
   if (act == "set") {
     int i = idxOfGpio(a.getInt("gpio", -1));
     if (i < 0) return errJson("gpio", "Chân không hợp lệ");
+#if HTP_AC
+    if (pins[i].gpio == AC_GPIO && !acReady())
+      return errJson("noir", "Chưa biết loại máy lạnh: bấm remote gốc 1 lần gần mắt thu, hoặc chọn loại máy trong phần sửa thiết bị");
+#endif
     String v = a.get("v");
     bool on = (v == "t") ? !pins[i].on : (v == "1" || v == "on");
     setPin(i, on);
@@ -1314,7 +1675,8 @@ String handleCmd(const Args& a, bool local) {
 
   if (act == "all") {
     bool on = a.get("v") == "1" || a.get("v") == "on";
-    for (uint8_t i = 0; i < nPins; i++) if (!pins[i].hidden) setPin(i, on);
+    for (uint8_t i = 0; i < nPins; i++)
+      if (!pins[i].hidden && !(on && pins[i].gpio == AC_GPIO)) setPin(i, on);   // "Bật hết" không bật máy lạnh, "Tắt hết" có tắt
     return statusJson();
   }
 
@@ -1335,15 +1697,87 @@ String handleCmd(const Args& a, bool local) {
 
   if (act == "say") return sayCmd(a.get("text"), a.get("w") == "1");
 
+#if HTP_AC
+  // Máy lạnh: a=ac&p=1|0|t&t=25&d=+1|-1&mode=cool|heat|dry|fan|auto&fan=auto|low|med|high|max&sw=1|0[&sync=1]
+  if (act == "ac") {
+    int i = acIdx();
+    if (i < 0 || pins[i].hidden) return errJson("noac", "Mạch này chưa thêm máy lạnh");
+    if (a.has("mode")) { int m = acFind(AC_MODES, 5, a.get("mode")); if (m < 0) return errJson("bad", "Chế độ không hợp lệ"); acSt.mode = (stdAc::opmode_t)m; }
+    if (a.has("fan")) { int f = acFind(AC_FANS, 7, a.get("fan")); if (f < 0) return errJson("bad", "Tốc độ quạt không hợp lệ"); acSt.fanspeed = (stdAc::fanspeed_t)f; }
+    if (a.has("t")) acSt.degrees = constrain(a.getInt("t", 25), 16L, 30L);
+    if (a.has("d")) acSt.degrees = constrain((long)acSt.degrees + a.getInt("d", 0), 16L, 30L);
+    if (a.has("sw")) acSt.swingv = a.get("sw") == "1" ? stdAc::swingv_t::kAuto : stdAc::swingv_t::kOff;
+    String pv = a.get("p");
+    int p = pv == "1" ? 1 : pv == "0" ? 0 : pv == "t" ? (pins[i].on ? 0 : 1) : -1;
+    if (a.get("sync") == "1") {   // chỉ sửa trạng thái cho khớp máy thật, KHÔNG phát IR
+      if (p >= 0) acSetPowerNoIr(p == 1);
+      acPrev = acSt;
+      acSrc = "sync";
+      acSaveAt = millis() + 2000;
+      markState();
+      return statusJson();
+    }
+    bool sent;
+    if (acApply(p, sent) == "noir")
+      return errJson("noir", "Chưa biết loại máy lạnh: bấm remote gốc 1 lần gần mắt thu, hoặc chọn loại máy trong phần sửa thiết bị");
+    return statusJson();
+  }
+
+  // Cài máy lạnh: a=accfg&tx=4&rx=14&pr=WHIRLPOOL_AC|auto&model=2
+  if (act == "accfg") {
+    int i = acIdx();
+    if (i < 0) return errJson("noac", "Loại mạch này không gắn được máy lạnh");
+    bool repin = false;
+    if (a.has("tx") || a.has("rx")) {
+      long tx = a.has("tx") ? a.getInt("tx", -1) : acTxPin, rx = a.has("rx") ? a.getInt("rx", -1) : acRxPin;
+      if (!acPinOk(tx, false)) return errJson("bad", "Chân phát IR không hợp lệ");
+      if (!acPinOk(rx, true)) return errJson("bad", "Chân mắt thu không hợp lệ (ESP8266 không dùng D0)");
+      if (tx == rx) return errJson("bad", "Chân phát và chân thu phải khác nhau");
+      for (uint8_t j = 0; j < nPins; j++)
+        if (!pins[j].hidden && pins[j].gpio != AC_GPIO && (pins[j].gpio == tx || pins[j].gpio == rx))
+          return errJson("bad", "Chân " + pinLabel(pins[j].gpio) + " đang dùng cho " + pins[j].name);
+      if (tx != acTxPin || rx != acRxPin) {
+        repin = acRunning;            // IR đang chạy ở chân cũ → khởi động lại mạch
+        acTxPin = (int8_t)tx;
+        acRxPin = (int8_t)rx;
+        store.putStr("actx", String(tx));
+        store.putStr("acrx", String(rx));
+      }
+    }
+    if (a.has("pr")) {
+      String pr = a.get("pr");
+      if (!pr.length() || pr == "auto") acSt.protocol = decode_type_t::UNKNOWN;
+      else {
+        decode_type_t t = strToDecodeType(pr.c_str());
+        if (!IRac::isProtocolSupported(t)) return errJson("bad", "Loại máy lạnh này chưa hỗ trợ");
+        if (t != acSt.protocol) acSt.model = 1;
+        acSt.protocol = t;
+      }
+    }
+    if (a.has("model")) acSt.model = (int16_t)constrain(a.getInt("model", 1), -1L, 20L);
+    acPrev = acSt;
+    acSaveNow();
+    if (repin) rebootAt = millis() + 1500;
+    markState();
+    String s = configJsonL(local);
+    if (repin) { s.remove(s.length() - 1); s += ",\"reboot\":1}"; }
+    return s;
+  }
+#endif
+
   if (act == "pincfg") {
     int i = idxOfGpio(a.getInt("gpio", -1));
     if (i < 0) return errJson("gpio", "Chân không hợp lệ");
     if (a.has("hidden")) {
       bool h = a.get("hidden") == "1";
+      if (!h && acReserved(pins[i].gpio)) return errJson("bad", "Chân này đang dùng cho máy lạnh (hồng ngoại)");
       if (h && !pins[i].hidden) {  // XOÁ thiết bị: tắt chân, xoá tên, câu lệnh, hẹn giờ, lịch của chân này
+#if HTP_AC
+        if (pins[i].gpio == AC_GPIO) acSetPowerNoIr(false); else   // xoá máy lạnh: không phát lệnh tắt
+#endif
         setPin(i, false);
         pins[i].tmrDur = 0;
-        pins[i].name = String("GPIO ") + pins[i].gpio;
+        pins[i].name = pins[i].gpio == AC_GPIO ? String("Máy lạnh") : String("GPIO ") + pins[i].gpio;
         pins[i].voice = "";
         pins[i].lv = 0;            // chân trống: trở về mặc định (tắt = thả nổi)
         pins[i].volt = 0;
@@ -1356,6 +1790,9 @@ String handleCmd(const Args& a, bool local) {
         if (k != nSch) { nSch = k; saveSched(); }
       }
       pins[i].hidden = h;
+#if HTP_AC
+      if (pins[i].gpio == AC_GPIO && !h) acStart();   // vừa thêm máy lạnh → bật IR ngay, không cần khởi động lại
+#endif
     }
     if (a.has("name")) {
       String n = clipUtf8(a.get("name"), 48);
@@ -1731,6 +2168,10 @@ void setup() {
   initPins();
   loadUsage();
   loadSched();
+#if HTP_AC
+  acLoad();
+  acStart();
+#endif
   if (board->bootPin >= 0) pinMode(board->bootPin, INPUT_PULLUP);
 #if defined(ESP8266)
   analogWriteRange(255);
@@ -1788,6 +2229,9 @@ void loop() {
   timersTask();
   schedTask();
   usageTask();
+#if HTP_AC
+  acTask();
+#endif
   ledTask();
   buttonTask();
   if (saveAt && (int32_t)(millis() - saveAt) >= 0) { saveAt = 0; saveStates(); if (useDirty) saveUsage(); }

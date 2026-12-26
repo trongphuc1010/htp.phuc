@@ -30,7 +30,7 @@
       <li>Chọn <b>Thêm vào màn hình chính</b>.</li>
       <li>Đặt tên, VD <b id="nm"></b> → <b>Thêm</b>.</li>
     </ol>
-    <div class="muted">Xong, chạm biểu tượng đó là đèn đổi ngay. Trang này có thể đóng lại.</div>
+    <div class="muted" id="done">Xong, chạm biểu tượng đó là đèn đổi ngay. Trang này có thể đóng lại.</div>
   </div>
   <div id="go"><h1>Đang gửi lệnh…</h1><div class="muted">Trọng Phúc Smart</div></div>
 </div>
@@ -44,7 +44,8 @@
     q.delete('setup');
     history.replaceState(null, '', location.pathname + '?' + q.toString());   // link sạch cho lối tắt
     document.title = n;
-    document.getElementById('t').textContent = 'Tạo nút ' + (d === 'on' ? 'bật' : d === 'off' ? 'tắt' : 'bật/tắt') + ' “' + n + '”';
+    document.getElementById('t').textContent = 'Tạo nút ' + (d === 'on' ? 'bật' : d === 'off' ? 'tắt' : d === 'remote' ? 'remote' : 'bật/tắt') + ' “' + n + '”';
+    if (g === '60') document.getElementById('done').textContent = d === 'remote' ? 'Xong, chạm biểu tượng đó là mở remote máy lạnh. Trang này có thể đóng lại.' : 'Xong, chạm biểu tượng đó là máy lạnh bật/tắt ngay. Trang này có thể đóng lại.';
     document.getElementById('nm').textContent = n;
     document.getElementById('setup').classList.remove('hidden');
     document.getElementById('go').classList.add('hidden');

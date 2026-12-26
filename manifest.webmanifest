@@ -1,7 +1,7 @@
 {
   "name": "Trọng Phúc Smart",
   "short_name": "Trọng Phúc Smart",
-  "description": "Bật tắt đèn, thiết bị ESP32 / ESP8266 bằng app và giọng nói – Trọng Phúc Smart",
+  "description": "Bật tắt đèn, thiết bị, máy lạnh ESP32 / ESP8266 bằng app và giọng nói – Trọng Phúc Smart",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
@@ -27,6 +27,34 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Bật/tắt máy lạnh",
+      "short_name": "Máy lạnh",
+      "description": "Chạm là bật hoặc tắt máy lạnh",
+      "url": "./?ac=tog",
+      "icons": [
+        {
+          "src": "sc-maylanh.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Remote máy lạnh",
+      "short_name": "Remote",
+      "description": "Mở remote máy lạnh: nhiệt độ, chế độ, quạt",
+      "url": "./?ac=remote",
+      "icons": [
+        {
+          "src": "sc-remote.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
