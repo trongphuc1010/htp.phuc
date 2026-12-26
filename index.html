@@ -2028,7 +2028,12 @@ function acBind() {
 /* ---------- Giọng nói máy lạnh: "máy lạnh 25 độ", "tăng nhiệt độ", "máy lạnh chế độ quạt", "quạt máy lạnh mạnh" ---------- */
 function acVoiceParse(text, items) {
   const acs = items.filter(x => x.p.ac); if (!acs.length) return null;
-  const n = vnorm(text), has = w => n.includes(' ' + w + ' ');
+  // "25°C", "25 °", "25 độ C" → "25 độ"; số đọc bằng chữ ("hai mươi lăm độ") → số
+  let n = vnorm(String(text).replace(/(\d{2})\s*(°|º|độ|do)\s*(c\b|C\b)?/g, '$1 độ '));
+  const NW = [['hai muoi mot', 21], ['hai muoi hai', 22], ['hai muoi ba', 23], ['hai muoi bon', 24], ['hai muoi tu', 24], ['hai muoi lam', 25], ['hai muoi nham', 25], ['hai muoi sau', 26], ['hai muoi bay', 27], ['hai muoi tam', 28], ['hai muoi chin', 29],
+    ['muoi sau', 16], ['muoi bay', 17], ['muoi tam', 18], ['muoi chin', 19], ['hai muoi', 20], ['hai mot', 21], ['hai moi', 21], ['hai hai', 22], ['hai ba', 23], ['hai bon', 24], ['hai tu', 24], ['hai lam', 25], ['hai nham', 25], ['hai sau', 26], ['hai bay', 27], ['hai tam', 28], ['hai chin', 29], ['ba muoi', 30]];
+  for (const [w, v] of NW) n = n.split(' ' + w + ' ').join(' ' + v + ' ');
+  const has = w => n.includes(' ' + w + ' ');
   let tgt = null;
   for (const x of acs) { for (const ph of String(x.p.v + ',' + x.p.n).split(/[,;|]/).map(vnorm).filter(s => s.trim().length > 2)) if (n.includes(ph)) { tgt = x; break; } if (tgt) break; }
   const named = !!tgt || has('may lanh') || has('dieu hoa');
@@ -2036,6 +2041,7 @@ function acVoiceParse(text, items) {
   let t = null, d = 0, mode = null, fan = null;
   const m1 = n.match(/ (\d{2}) do /) || n.match(/ nhiet do (\d{2}) /);
   if (m1 && +m1[1] >= 16 && +m1[1] <= 30) t = +m1[1];
+  if (t == null) { const m3 = n.match(/ (may lanh|dieu hoa)(?: \D+)? (\d{2}) /); if (m3 && +m3[2] >= 16 && +m3[2] <= 30) t = +m3[2]; }   // "máy lạnh 25", "điều hòa để 24"
   const m2 = n.match(/ (tang|giam) (?:them |xuong |len )?(\d) do /);
   if (m2) d = (m2[1] === 'tang' ? 1 : -1) * +m2[2];
   else if (has('tang')) d = 1; else if (has('giam')) d = -1;
@@ -2054,7 +2060,7 @@ function acVoiceParse(text, items) {
   else if (has('quat nhe') || has('quat thap') || has('quat yeu') || has('quat em')) fan = 'low';
   if (!named) {   // chưa nói "máy lạnh": chỉ nhận câu có "nhiệt độ" / "… độ"
     mode = fan = null;
-    if (!((t != null || d) && (has('nhiet do') || / \d{2} do /.test(n)))) return null;
+    if (!((t != null || d) && (has('nhiet do') || / \d{1,2} do /.test(n)))) return null;
   }
   if (t == null && !d && !mode && !fan) return null;
   const p = / (bat|mo) /.test(n) ? 1 : / tat /.test(n) ? 0 : null;
