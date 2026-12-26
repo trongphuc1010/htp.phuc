@@ -456,7 +456,7 @@ a.btn{color:inherit}
       <li>Bấm <b>BẬT NGHE NGẦM</b>.</li>
     </ol>
     <div class="sp"></div>
-    <div class="grid2 hidden" id="bgBtns"><a class="btn" href="tp-nghe.apk" download="tp-nghe.apk">1 · Tải app TP Nghe</a><button class="btn primary" id="bgSend">2 · Chuyển mạch sang TP Nghe</button></div>
+    <div class="grid2 hidden" id="bgBtns"><a class="btn" href="tp-nghe.apk?v=1.6" download="tp-nghe.apk">1 · Tải app TP Nghe 1.6</a><button class="btn primary" id="bgSend">2 · Chuyển mạch sang TP Nghe</button></div>
     <div class="note" id="bgNote"></div>
   </div>
   <div class="card">
@@ -2053,11 +2053,12 @@ function acVoiceParse(text, items) {
   else if (has('che do kho') || has('hut am')) mode = 'dry';
   else if (has('suoi') || has('che do nong')) mode = 'heat';
   else if (has('che do tu dong')) mode = 'auto';
-  if (has('quat tu dong')) fan = 'auto';
-  else if (has('quat manh nhat') || has('quat cuc manh') || has('quat rat manh')) fan = 'max';
-  else if (has('quat manh') || has('quat cao')) fan = 'high';
-  else if (has('quat vua') || has('quat trung binh')) fan = 'med';
-  else if (has('quat nhe') || has('quat thap') || has('quat yeu') || has('quat em')) fan = 'low';
+  const nf = n.replace(/ quat (cua )?(may lanh|dieu hoa) /g, ' quat '), hf = w => nf.includes(' ' + w + ' ');   // "quạt máy lạnh mạnh" → "quạt mạnh"
+  if (hf('quat tu dong')) fan = 'auto';
+  else if (hf('quat manh nhat') || hf('quat cuc manh') || hf('quat rat manh')) fan = 'max';
+  else if (hf('quat manh') || hf('quat cao')) fan = 'high';
+  else if (hf('quat vua') || hf('quat trung binh')) fan = 'med';
+  else if (hf('quat nhe') || hf('quat thap') || hf('quat yeu') || hf('quat em')) fan = 'low';
   if (!named) {   // chưa nói "máy lạnh": chỉ nhận câu có "nhiệt độ" / "… độ"
     mode = fan = null;
     if (!((t != null || d) && (has('nhiet do') || / \d{1,2} do /.test(n)))) return null;

@@ -105,7 +105,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.6.1"
+#define FW_VERSION        "2.6.2"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -792,6 +792,8 @@ void acTask() {
       markState();
       Serial.printf("[MAY LANH] Remote: %s | %s | %s | %dC | quat %s%s\n", typeToString(t).c_str(), acSt.power ? "BAT" : "TAT",
                     acModeStr(acSt.mode), (int)acSt.degrees, acFanStr(acSt.fanspeed), learned ? " (da nho loai may)" : "");
+      Serial.println("[MAY LANH]   " + IRAcUtils::resultAcToString(&acRes));    // chi tiết: đảo gió, lệnh…
+      Serial.println("[MAY LANH]   ma: " + resultToHexidecimal(&acRes));
     }
   }
   acRx->resume();
