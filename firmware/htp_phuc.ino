@@ -105,7 +105,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.6.0"
+#define FW_VERSION        "2.6.1"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -709,10 +709,37 @@ void acStart() {
                 acSt.protocol == decode_type_t::UNKNOWN ? "chua biet (bam remote goc 1 lan)" : typeToString(acSt.protocol).c_str());
 }
 
+// Whirlpool (remote DG11J1-xx, VD máy Nagakawa): IRac luôn gắn "lệnh NGUỒN" vào mọi gói tin nên máy
+// bỏ qua đổi nhiệt độ/chế độ. Gửi giống remote gốc: mỗi gói đúng 1 lệnh (nguồn / chế độ / quạt / đảo gió / nhiệt độ).
+bool acSendWhirlpool() {
+  IRWhirlpoolAc w(acTxPin);
+  w.begin();
+  w.setModel((whirlpool_ac_remote_model_t)(acSt.model == 1 ? 1 : 2));
+  auto base = [&]() {
+    w.setMode(IRWhirlpoolAc::convertMode(acSt.mode));
+    w.setFan(IRWhirlpoolAc::convertFan(acSt.fanspeed));
+    w.setSwing(acSt.swingv != stdAc::swingv_t::kOff);
+    w.setLight(acSt.light);
+    w.setTemp((uint8_t)acSt.degrees);
+    w.setPowerToggle(false);
+  };
+  const bool pw = acSt.power != acPrev.power, md = acSt.mode != acPrev.mode, fn = acSt.fanspeed != acPrev.fanspeed,
+             sw = acSt.swingv != acPrev.swingv, tp = acSt.degrees != acPrev.degrees;
+  uint8_t n = 0;
+  auto go = [&]() { if (n++) delay(350); w.send(); };
+  if (pw) { base(); w.setPowerToggle(true); go(); }
+  if (!acSt.power) return true;                       // vừa tắt / đang tắt: không gửi gì thêm
+  if (md) { base(); w.setMode(IRWhirlpoolAc::convertMode(acSt.mode)); go(); }
+  if (fn) { base(); w.setFan(IRWhirlpoolAc::convertFan(acSt.fanspeed)); go(); }
+  if (sw) { base(); w.setSwing(acSt.swingv != stdAc::swingv_t::kOff); go(); }
+  if (tp || n == 0) { base(); w.setTemp((uint8_t)acSt.degrees); go(); }   // không đổi gì: gửi lại nhiệt độ hiện tại
+  return true;
+}
+
 bool acSend() {
   if (!acReady()) return false;
   acSt.celsius = true;
-  bool ok = acTx->sendAc(acSt, &acPrev);
+  bool ok = acSt.protocol == decode_type_t::WHIRLPOOL_AC ? acSendWhirlpool() : acTx->sendAc(acSt, &acPrev);
   acPrev = acSt;
   acIgnoreUntil = millis() + 800;     // bỏ qua tín hiệu dội lại của chính LED phát
   acSrc = "app";
