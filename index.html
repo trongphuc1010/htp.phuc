@@ -1918,6 +1918,8 @@ const AC_G = 60;
 const AC_MODES = [['cool', 'Lạnh', '❄️'], ['dry', 'Khô', '💧'], ['fan', 'Quạt', '🌀'], ['auto', 'Tự động', '🅰'], ['heat', 'Sưởi', '☀️']];
 const AC_FANS = [['auto', 'Tự động'], ['low', 'Nhẹ'], ['med', 'Vừa'], ['high', 'Mạnh'], ['max', 'Rất mạnh']];
 const AC_PROTOS = ['WHIRLPOOL_AC', 'DAIKIN', 'PANASONIC_AC', 'LG', 'SAMSUNG_AC', 'MITSUBISHI_AC', 'TOSHIBA_AC', 'SHARP_AC', 'GREE', 'MIDEA', 'COOLIX', 'HITACHI_AC', 'FUJITSU_AC', 'HAIER_AC', 'TCL112AC', 'CARRIER_AC', 'ELECTRA_AC', 'KELVINATOR', 'VESTEL_AC', 'TECO', 'AIRWELL', 'NEOCLIMA', 'DAIKIN2', 'DAIKIN216', 'MITSUBISHI_HEAVY_152'];
+const AC_BRAND = { WHIRLPOOL_AC: 'Whirlpool, Nagakawa (remote DG11J1)', DAIKIN: 'Daikin', DAIKIN2: 'Daikin (đời mới)', DAIKIN216: 'Daikin (216 bit)', PANASONIC_AC: 'Panasonic', LG: 'LG', SAMSUNG_AC: 'Samsung', MITSUBISHI_AC: 'Mitsubishi Electric', MITSUBISHI_HEAVY_152: 'Mitsubishi Heavy', TOSHIBA_AC: 'Toshiba', SHARP_AC: 'Sharp', GREE: 'Gree', MIDEA: 'Midea', COOLIX: 'Coolix (Midea, Beko, Kendo…)', HITACHI_AC: 'Hitachi', FUJITSU_AC: 'Fujitsu', HAIER_AC: 'Haier, Aqua', TCL112AC: 'TCL', CARRIER_AC: 'Carrier', ELECTRA_AC: 'Electra', KELVINATOR: 'Kelvinator', VESTEL_AC: 'Vestel', TECO: 'Teco', AIRWELL: 'Airwell', NEOCLIMA: 'Neoclima' };
+const acBrand = pr => AC_BRAND[pr] ? `${AC_BRAND[pr]} · ${pr}` : pr;
 const acSt = k => { const s = BR.s(k).status; return (s && s.ac) || null; };
 const acName = (L, v) => (L.find(x => x[0] === v) || [v, v || '?'])[1];
 const acSig = k => { const a = acSt(k); return a ? [a.p, a.m, a.t, a.f, a.sw, a.ok, a.pr].join() : ''; };
@@ -1973,7 +1975,7 @@ let acOpen = null;
 function acRemoteHtml(k, g) {
   const p = pinCfgK(k, g), st = pinStK(k, g), a = acSt(k) || {}, on = !!st.on, cloud = MODE === 'cloud';
   return `<div id="acRem" class="acr ${on ? 'on' : ''}">
-    <div class="acr-head"><span class="bulb">${ICON.snow}</span><div class="grow"><h3>${esc(p ? p.n : 'Máy lạnh')}</h3><p class="muted">${BR.list.length > 1 ? esc(bName(k)) + ' · ' : ''}${a.pr ? 'Loại máy: ' + esc(a.pr) : 'Chưa biết loại máy'}${a.ago >= 0 ? ' · remote gốc ' + fmtAgo(a.ago) : ''}</p></div></div>
+    <div class="acr-head"><span class="bulb">${ICON.snow}</span><div class="grow"><h3>${esc(p ? p.n : 'Máy lạnh')}</h3><p class="muted">${BR.list.length > 1 ? esc(bName(k)) + ' · ' : ''}${a.pr ? 'Loại máy: ' + esc(acBrand(a.pr)) : 'Chưa biết loại máy'}${a.ago >= 0 ? ' · remote gốc ' + fmtAgo(a.ago) : ''}</p></div></div>
     ${a.ok ? '' : `<div class="note warn">⚠ <b>Chưa biết loại máy lạnh.</b> Cầm remote gốc, đứng cách mắt thu 1–3 m, bấm 1 nút bất kỳ: mạch tự nhận loại máy. Hoặc chọn loại máy trong <b>Sửa thiết bị</b>.</div>`}
     <button class="acr-pw" data-acp="1">${ICON.power}<span>${on ? 'ĐANG BẬT · chạm để tắt' : 'ĐANG TẮT · chạm để bật'}</span></button>
     <div class="acr-temp"><button data-acd="-1" aria-label="Giảm nhiệt độ">−</button><div><b>${a.t || '--'}</b><small>°C</small></div><button data-acd="1" aria-label="Tăng nhiệt độ">+</button></div>
@@ -2112,9 +2114,9 @@ function openDevice(g) {
       ${acC ? `<div class="irpick">
         <div><label class="lbl">Chân phát IR (LED)</label><select id="irTx">${irOpt(irTx, false)}</select></div>
         <div><label class="lbl">Chân mắt thu</label><select id="irRx">${irOpt(irRx, true)}</select></div></div>
-      <label class="lbl">Loại máy lạnh</label>
-      <select id="irPr"><option value="auto" ${prNow ? '' : 'selected'}>Tự nhận từ remote gốc (khuyên dùng)</option>${[...new Set((prNow ? [prNow] : []).concat(AC_PROTOS))].map(x => `<option value="${x}" ${x === prNow ? 'selected' : ''}>${x}${x === prNow ? ' – đang dùng' : ''}</option>`).join('')}</select>
-      <p class="muted" style="font-size:12px;margin:8px 2px 0">${prNow ? `Mạch đang dùng mã <b>${esc(prNow)}</b>${acNow && acNow.ago >= 0 ? ' (nhận từ remote gốc)' : ''}.` : 'Sau khi thêm: cầm remote gốc, đứng cách mắt thu 1–3 m, bấm 1 nút bất kỳ là mạch tự nhận loại máy.'} Mặc định: phát <b>${esc(pLbl(acC.dtx))}</b>, thu <b>${esc(pLbl(acC.drx))}</b>. Đổi chân khi máy lạnh đang chạy thì mạch tự khởi động lại.</p>` : ''}
+      <label class="lbl">Loại máy lạnh (theo kiểu mã remote – nhiều hãng dùng chung một kiểu mã)</label>
+      <select id="irPr"><option value="auto" ${prNow ? '' : 'selected'}>Tự nhận từ remote gốc (khuyên dùng)</option>${[...new Set((prNow ? [prNow] : []).concat(AC_PROTOS))].map(x => `<option value="${x}" ${x === prNow ? 'selected' : ''}>${esc(acBrand(x))}${x === prNow ? ' – đang dùng' : ''}</option>`).join('')}</select>
+      <p class="muted" style="font-size:12px;margin:8px 2px 0">${prNow ? `Mạch đang dùng mã <b>${esc(acBrand(prNow))}</b>${acNow && acNow.ago >= 0 ? ' (nhận từ remote gốc)' : ''}.` : 'Sau khi thêm: cầm remote gốc, đứng cách mắt thu 1–3 m, bấm 1 nút bất kỳ là mạch tự nhận loại máy.'} Mặc định: phát <b>${esc(pLbl(acC.dtx))}</b>, thu <b>${esc(pLbl(acC.drx))}</b>. Đổi chân khi máy lạnh đang chạy thì mạch tự khởi động lại.</p>` : ''}
     </div>
     <div id="dvRelay" class="${isAc ? 'hidden' : ''}">
     <label class="lbl">Chân điều khiển (${free.length} chân còn trống${edit ? ' + chân hiện tại' : ''})</label>
