@@ -105,7 +105,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.6.2"
+#define FW_VERSION        "2.7.0"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -291,6 +291,9 @@ bool useDirty = false;
 UseRec useBuf[MAX_PINS + 1]; // bộ đệm dùng chung khi lưu / đọc
 String kwhPrice;             // giá 1 kWh (đồng), chuỗi số đã kiểm tra
 uint32_t rebootAt = 0;
+uint32_t lastWebAt = 0;        // lần cuối có người dùng trang web / app gọi thẳng tới mạch
+uint32_t lastAliveAt = 0;      // lần cuối mạch còn liên lạc được (MQTT đang nối hoặc có người gọi)
+uint32_t mqttBack = 5000;      // chờ bao lâu rồi thử lại MQTT (tăng dần 5 → 60 giây)
 
 bool btnPrev = true;
 uint32_t btnDownAt = 0;
@@ -614,8 +617,22 @@ decode_results acRes;
 stdAc::state_t acSt, acPrev;
 int8_t acTxPin = -1, acRxPin = -1;
 bool acRunning = false;
-uint32_t acIgnoreUntil = 0, acLastRx = 0, acSaveAt = 0;
+uint32_t acIgnoreUntil = 0, acLastRx = 0, acSaveAt = 0, acSentN = 0;   // acSentN: số lần đã phát hồng ngoại từ lúc khởi động
+int8_t acEcho = -1;            // mắt thu có nghe lại được mã mạch vừa phát không: 1 có, 0 không, -1 chưa biết
+bool acEchoWait = false, acEchoEver = false;
 const char* acSrc = "";
+
+// Tắt rồi bật lại liền: máy lạnh cần vài giây mới nhận lệnh nguồn tiếp theo, mà mã nguồn của nhiều hãng chỉ là
+// "đảo trạng thái" → lỡ một lệnh là app và máy ngược nhau. Mạch chờ đủ acGap giây kể từ lệnh nguồn trước rồi mới phát.
+// acPrev = trạng thái máy lạnh đã nhận, acSt = trạng thái muốn có; khác nhau thì còn việc phải gửi.
+uint32_t acPwAt = 0;           // lúc máy lạnh nhận lệnh nguồn gần nhất (mạch phát hoặc remote gốc), 0 = đã lâu
+uint32_t acDueAt = 0;          // hẹn gửi phần còn lại, 0 = không chờ gì
+uint8_t acGap = 8;             // giây, đổi được trong phần sửa thiết bị
+uint8_t acRep = 0;             // lệnh gửi lúc máy vừa bật nên có thể bị lỡ: 1 chế độ, 2 quạt, 4 nhiệt độ → gửi lại 1 lần khi đủ acGap giây
+#define AC_SETTLE_MS 1500UL    // vừa bật nguồn: chờ thêm một nhịp rồi mới gửi nhiệt độ/chế độ
+bool acPending() { return acDueAt && acSt.power != acPrev.power; }
+bool acFresh() { return acPwAt && millis() - acPwAt < acGap * 1000UL; }   // máy vừa nhận lệnh nguồn, chưa đủ thời gian chờ
+uint32_t acTick() { uint32_t t = millis(); return t ? t : 1; }
 
 #if defined(ESP8266)
   #define AC_DEF_TX 4    // D2
@@ -624,6 +641,13 @@ const char* acSrc = "";
   #define AC_DEF_TX 4
   #define AC_DEF_RX 5
 #endif
+
+// Học nút đảo gió: mỗi hãng đặt lệnh đảo gió một kiểu, thư viện có khi không khớp → chép đúng mã remote gốc gửi.
+// acSwing[1] = mã lúc bấm cho cánh gió ĐẢO, acSwing[0] = mã lúc bấm cho ĐỨNG YÊN. Dạng "loại máy;mã hex".
+String acSwing[2], acRaw;
+int8_t acLearn = -1;           // -1 không học, 1 đang chờ mã ĐẢO, 0 đang chờ mã ĐỨNG YÊN
+uint32_t acLearnAt = 0;
+#define AC_LEARN_MS 30000UL
 
 const char* const AC_MODES[] = {"auto", "cool", "heat", "dry", "fan"};          // = stdAc::opmode_t 0..4
 const char* const AC_FANS[] = {"auto", "min", "low", "med", "high", "max", "mh"};  // = stdAc::fanspeed_t 0..6
@@ -673,9 +697,22 @@ void acLoad() {
     acSt.swingv = v[5] == -1 ? stdAc::swingv_t::kOff : stdAc::swingv_t::kAuto;
     if (n >= 7) acSt.light = v[6] == 1;
   }
+  acGap = (uint8_t)constrain(store.getStr("acgap", "8").toInt(), 0L, 60L);
+  acSwing[0] = store.getStr("acsw0", "");
+  acSwing[1] = store.getStr("acsw1", "");
   int i = acIdx();
   acSt.power = i >= 0 && pins[i].on;
   acPrev = acSt;
+}
+
+// Mã đảo gió đã học cho trạng thái muốn đổi tới. Trả về số byte (0 = chưa học hoặc học từ loại máy khác)
+uint8_t acSwingCode(bool on, uint8_t* out, uint8_t cap) {
+  const String& s = acSwing[on].length() ? acSwing[on] : acSwing[!on];   // chỉ học được 1 lần bấm: nhiều máy dùng chung 1 mã đảo ↔ đứng
+  int c = s.indexOf(';');
+  if (c <= 0 || s.substring(0, c).toInt() != (long)acSt.protocol) return 0;
+  uint8_t n = 0;
+  for (size_t k = c + 1; k + 1 < s.length() && n < cap; k += 2) out[n++] = (uint8_t)strtoul(s.substring(k, k + 2).c_str(), nullptr, 16);
+  return n;
 }
 
 // Chân hợp lệ cho IR: phải nằm trong danh sách chân an toàn của mạch
@@ -711,7 +748,7 @@ void acStart() {
 
 // Whirlpool (remote DG11J1-xx, VD máy Nagakawa): IRac luôn gắn "lệnh NGUỒN" vào mọi gói tin nên máy
 // bỏ qua đổi nhiệt độ/chế độ. Gửi giống remote gốc: mỗi gói đúng 1 lệnh (nguồn / chế độ / quạt / đảo gió / nhiệt độ).
-bool acSendWhirlpool() {
+bool acSendWhirlpool(uint8_t again) {
   IRWhirlpoolAc w(acTxPin);
   w.begin();
   w.setModel((whirlpool_ac_remote_model_t)(acSt.model == 1 ? 1 : 2));
@@ -722,28 +759,75 @@ bool acSendWhirlpool() {
     w.setLight(acSt.light);
     w.setTemp((uint8_t)acSt.degrees);
     w.setPowerToggle(false);
+    uint8_t* raw = w.getRaw(false);
+    if (acSt.model != 1) raw[18] |= 0x20;              // remote thật DG11J1-91 luôn bật bit này
+    struct tm ti;
+    if (timeOk(ti)) w.setClock(ti.tm_hour * 60 + ti.tm_min);   // remote thật gửi kèm giờ → máy không bị sai giờ hẹn
   };
-  const bool pw = acSt.power != acPrev.power, md = acSt.mode != acPrev.mode, fn = acSt.fanspeed != acPrev.fanspeed,
-             sw = acSt.swingv != acPrev.swingv, tp = acSt.degrees != acPrev.degrees;
+  const bool pw = acSt.power != acPrev.power, md = acSt.mode != acPrev.mode || (again & 1), fn = acSt.fanspeed != acPrev.fanspeed || (again & 2),
+             sw = acSt.swingv != acPrev.swingv, tp = acSt.degrees != acPrev.degrees || (again & 4);
   uint8_t n = 0;
   auto go = [&]() { if (n++) delay(350); w.send(); };
-  if (pw) { base(); w.setPowerToggle(true); go(); }
-  if (!acSt.power) return true;                       // vừa tắt / đang tắt: không gửi gì thêm
+  if (pw) {
+    base(); w.setPowerToggle(true); go();
+    acPrev.power = acSt.power;
+    if (acSt.power && (md || fn || sw || tp)) acDueAt = acTick() + AC_SETTLE_MS;   // máy đang khởi động: phần còn lại gửi sau một nhịp
+    if (acSt.power) acRep = (md ? 1 : 0) | (fn ? 2 : 0) | (tp ? 4 : 0);
+    return true;
+  }
+  if (!acSt.power) return true;                       // đang tắt: không có gì để gửi, giữ khác biệt cho lần bật tới
   if (md) { base(); w.setMode(IRWhirlpoolAc::convertMode(acSt.mode)); go(); }
   if (fn) { base(); w.setFan(IRWhirlpoolAc::convertFan(acSt.fanspeed)); go(); }
-  if (sw) { base(); w.setSwing(acSt.swingv != stdAc::swingv_t::kOff); go(); }
-  if (tp || n == 0) { base(); w.setTemp((uint8_t)acSt.degrees); go(); }   // không đổi gì: gửi lại nhiệt độ hiện tại
+  if (sw) {
+    const bool on = acSt.swingv != stdAc::swingv_t::kOff;
+    uint8_t code[kWhirlpoolAcStateLength];
+    if (acSwingCode(on, code, sizeof(code)) == kWhirlpoolAcStateLength) {   // đã học từ remote gốc: giữ nguyên mã, chỉ thay nhiệt độ/chế độ/quạt
+      const uint8_t cmd = code[15];
+      code[2] &= ~0x04;                                // chắc chắn không kèm lệnh nguồn
+      w.setRaw(code, sizeof(code));
+      w.setMode(IRWhirlpoolAc::convertMode(acSt.mode));
+      w.setFan(IRWhirlpoolAc::convertFan(acSt.fanspeed));
+      w.setTemp((uint8_t)acSt.degrees);
+      w.getRaw(false)[15] = cmd;                       // các hàm trên đổi mã lệnh → trả lại lệnh đảo gió
+      go();
+    } else { base(); w.setSwing(on); go(); }
+  }
+  const bool tpNow = tp || n == 0;                    // không đổi gì: gửi lại nhiệt độ hiện tại
+  if (tpNow) { base(); w.setTemp((uint8_t)acSt.degrees); go(); }
+  if (acFresh()) acRep |= (md ? 1 : 0) | (fn ? 2 : 0) | (tpNow ? 4 : 0);
+  acPrev = acSt;
   return true;
 }
 
-bool acSend() {
+// Gửi cho máy lạnh phần khác nhau giữa acSt và acPrev. Chưa tới lúc gửi được thì hẹn lại (acTask gửi tiếp).
+bool acSend(uint8_t again = 0) {
   if (!acReady()) return false;
   acSt.celsius = true;
-  bool ok = acSt.protocol == decode_type_t::WHIRLPOOL_AC ? acSendWhirlpool() : acTx->sendAc(acSt, &acPrev);
-  acPrev = acSt;
-  acIgnoreUntil = millis() + 800;     // bỏ qua tín hiệu dội lại của chính LED phát
+  const bool pw = acSt.power != acPrev.power;
+  const uint32_t since = acPwAt ? millis() - acPwAt : 0xFFFFFFFFUL, need = pw ? acGap * 1000UL : AC_SETTLE_MS;
+  acDueAt = 0;
   acSrc = "app";
   acSaveAt = millis() + 2000;
+  if (since < need && (pw || acSt.power)) {
+    acDueAt = acPwAt + need;
+    if (!acDueAt) acDueAt = 1;
+    if (pw) Serial.printf("[MAY LANH] Cho %lu giay roi moi gui lenh %s\n", (unsigned long)((need - since + 999) / 1000), acSt.power ? "BAT" : "TAT");
+    markState();
+    return true;
+  }
+  if (pw) { acPwAt = acTick(); acRep = 0; }
+  bool ok, sent = false;
+  if (acSt.protocol == decode_type_t::WHIRLPOOL_AC) { ok = acSendWhirlpool(again); sent = true; }
+  else if (acSt.power && acPrev.power && acSt.swingv != acPrev.swingv && acSt.mode == acPrev.mode && acSt.degrees == acPrev.degrees && acSt.fanspeed == acPrev.fanspeed) {
+    uint8_t code[kStateSizeMax];                       // hãng khác, chỉ đổi đảo gió và đã học nút: phát lại đúng mã remote gốc
+    uint8_t n = acSwingCode(acSt.swingv != stdAc::swingv_t::kOff, code, sizeof(code) > 200 ? 200 : sizeof(code));
+    if (n) { IRsend tx(acTxPin); tx.begin(); ok = tx.send(acSt.protocol, code, n); sent = true; }
+  }
+  if (!sent) ok = acTx->sendAc(acSt, &acPrev);
+  if (acSt.protocol != decode_type_t::WHIRLPOOL_AC) { if (!pw && acSt.power && acFresh()) acRep = 4; acPrev = acSt; }   // Whirlpool tự ghi acPrev theo từng lệnh đã gửi
+  acIgnoreUntil = millis() + 800;     // tín hiệu dội lại của chính LED phát: không phải remote, chỉ dùng để biết LED có phát thật không
+  acSentN++;
+  acEchoWait = acRx != nullptr;
   return ok;
 }
 
@@ -751,7 +835,9 @@ bool acSend() {
 void acSetPowerNoIr(bool on) {
   int i = acIdx();
   if (i < 0) return;
-  acSt.power = on;
+  acSt.power = acPrev.power = on;
+  acDueAt = 0;
+  acRep = 0;
   if (pins[i].on != on) {
     usageTick();
     pins[i].on = on;
@@ -762,9 +848,18 @@ void acSetPowerNoIr(bool on) {
 
 // Nghe remote gốc → cập nhật trạng thái (chế độ, nhiệt độ, quạt, bật/tắt)
 void acTask() {
+  if (acLearn >= 0 && millis() - acLearnAt > AC_LEARN_MS) { acLearn = -1; markState(); }
   if (acSaveAt && (int32_t)(millis() - acSaveAt) >= 0) acSaveNow();
+  if (acPwAt && millis() - acPwAt > 61000UL) acPwAt = 0;
+  if (acDueAt && (int32_t)(millis() - acDueAt) >= 0) { acSend(); markState(); }   // đủ thời gian chờ: gửi lệnh đang xếp hàng
+  if (acRep && !acDueAt && !acFresh()) { uint8_t r = acRep; acRep = 0; if (acSt.power && acPrev.power) acSend(r); }
+  if (acEchoWait && (int32_t)(millis() - acIgnoreUntil) >= 0) { acEchoWait = false; if (acEcho != 0) { acEcho = 0; markState(); } }   // phát xong mà mắt thu không nghe thấy gì
   if (!acRx || !acRx->decode(&acRes)) return;
-  if ((int32_t)(millis() - acIgnoreUntil) < 0 || !acOn()) { acRx->resume(); return; }
+  if ((int32_t)(millis() - acIgnoreUntil) < 0 || !acOn()) {
+    if (acEchoWait && acRes.bits >= 28) { acEchoWait = false; acEchoEver = true; if (acEcho != 1) { acEcho = 1; markState(); } }
+    acRx->resume();
+    return;
+  }
   decode_type_t t = acRes.decode_type;
   // Remote Whirlpool (DG11J1-xx) hay bị nhận nhầm thành KELON168: cùng 168 bit, cùng checksum
   if (t == decode_type_t::KELON168 && acRes.bits == kWhirlpoolAcBits &&
@@ -772,19 +867,32 @@ void acTask() {
     t = decode_type_t::WHIRLPOOL_AC;
     acRes.decode_type = t;
   }
+  if (hasACState(t) && acRes.bits >= 16 && acRes.bits <= 8 * 60) {
+    acRaw = "";
+    for (uint16_t k = 0; k < acRes.bits / 8; k++) { char h[3]; snprintf(h, sizeof(h), "%02X", acRes.state[k]); acRaw += h; }
+    if (acLearn >= 0 && (acSt.protocol == decode_type_t::UNKNOWN || acSt.protocol == t)) {
+      acSwing[acLearn] = String((int)t) + ";" + acRaw;
+      store.putStr(acLearn ? "acsw1" : "acsw0", acSwing[acLearn]);
+      Serial.printf("[MAY LANH] Da hoc nut dao gio (%s): %s\n", acLearn ? "dao" : "dung yen", acRaw.c_str());
+      acLearn = -1;
+      markState();
+    }
+  }
   if (IRac::isProtocolSupported(t) && acSt.protocol != decode_type_t::UNKNOWN && acSt.protocol != t) {
     // đã biết loại máy: bỏ qua remote khác (remote phòng bên, mã nhận nhầm…). Đổi máy: chọn "Tự nhận" trong phần sửa thiết bị
     Serial.printf("[MAY LANH] Bo qua ma %s (may dang dung %s)\n", typeToString(t).c_str(), typeToString(acSt.protocol).c_str());
   } else if (IRac::isProtocolSupported(t)) {
     stdAc::state_t prev = acSt, ns;
     prev.protocol = t;
+    prev.power = acPrev.power;        // mã nguồn dạng "đảo trạng thái": tính từ trạng thái máy đang có, không phải lệnh còn chờ gửi
     if (IRAcUtils::decodeToState(&acRes, &ns, &prev)) {
       bool learned = acSt.protocol != t;
       ns.protocol = t;
       ns.celsius = true;
       if (ns.degrees < 16 || ns.degrees > 30) ns.degrees = acSt.degrees;
+      if (ns.power != acPrev.power) acPwAt = acTick();
       acSt = ns;
-      acSetPowerNoIr(ns.power);
+      acSetPowerNoIr(ns.power);       // người dùng vừa cầm remote: lấy theo remote, bỏ lệnh đang chờ
       acPrev = acSt;
       acSrc = "remote";
       acLastRx = millis() ? millis() : 1;
@@ -811,8 +919,15 @@ String acStatusJson() {
   s += "\",\"ok\":"; s += acReady() ? 1 : 0;
   s += ",\"rx\":"; s += acRx ? 1 : 0;
   s += ",\"src\":\""; s += acSrc;
-  s += "\",\"ago\":"; s += acLastRx ? (long)((millis() - acLastRx) / 1000) : -1L;
-  s += "}";
+  s += "\",\"w\":"; s += acPending() ? (int)((max((int32_t)(acDueAt - millis()), (int32_t)0) + 999) / 1000) : 0;   // còn mấy giây nữa mới gửi lệnh nguồn
+  s += ",\"n\":"; s += (unsigned long)acSentN;                                     // đã phát bao nhiêu lần → app biết lệnh đã phát thật
+  s += ",\"e\":"; s += acEcho == 0 && !acEchoEver ? -1 : (int)acEcho;                // 1 mắt thu nghe được mã vừa phát, 0 mọi khi nghe được mà lần này không, -1 chưa biết
+  s += ",\"gap\":"; s += (int)acGap;
+  s += ",\"ago\":"; s += acLastRx ? (long)((millis() - acLastRx) / 1000) : -1L;
+  s += ",\"lrn\":"; s += (int)acLearn;                                            // đang chờ học nút đảo gió
+  s += ",\"swl\":"; s += (acSwing[0].length() ? 1 : 0) + (acSwing[1].length() ? 2 : 0);   // đã học: 1 = đứng yên, 2 = đảo
+  s += ",\"raw\":\""; s += acRaw;                                               // mã remote gốc vừa nghe (để chẩn đoán)
+  s += "\"}";
   return s;
 }
 
@@ -824,6 +939,7 @@ String acConfigJson() {
   s += ",\"pr\":\""; if (acSt.protocol != decode_type_t::UNKNOWN) s += typeToString(acSt.protocol);
   s += "\",\"model\":"; s += (int)acSt.model;
   s += ",\"run\":"; s += acRunning ? 1 : 0;
+  s += ",\"gap\":"; s += (int)acGap;
   s += "}";
   return s;
 }
@@ -1061,7 +1177,7 @@ void initPins() {
     p.uDay = p.uMon = p.uPrev = p.uTot = 0;
     p.uMs = 0;
     p.lv = 0;
-    p.on = restoreStates && ((st >> AC_GPIO) & 1ULL) && !p.hidden;   // chỉ nhớ trạng thái, không phát IR lúc khởi động
+    p.on = ((st >> AC_GPIO) & 1ULL) && !p.hidden;   // luôn nhớ (mạch khởi động lại thì máy lạnh vẫn chạy), không phát IR lúc khởi động
     p.tmrDur = 0;
     p.tmrStart = 0;
     p.tmrAct = false;
@@ -1273,6 +1389,8 @@ void onStaUp() {
   mdnsOn = MDNS.begin(hostName.c_str());
   if (mdnsOn) MDNS.addService("http", "tcp", 80);
   lastMqttTry = 0;
+  mqttBack = 5000;
+  lastAliveAt = millis();
   ledWake();
   markState();
 }
@@ -1348,13 +1466,24 @@ void netTask() {
   if (!up && !apOn && !bootConnecting && tryState != TRY_RUN && now - lastStaRetry > STA_WAIT_SAVED_MS) startAP(0);
 
   if (apOn && !up && tryState != TRY_RUN) {
-    if (apClients > 0) {
+    // Có người đang cài WiFi thì tạm ngừng dò WiFi nhà (dò làm trang cài đặt bị đứng). Nhưng điện thoại hay TỰ vào
+    // WiFi htp.phuc-XXXX đã lưu: 3 phút không ai mở trang thì vẫn phải dò, nếu không mạch nằm ngoài mạng mãi.
+    if (apClients > 0 && (!wSsid.length() || (lastWebAt && now - lastWebAt < 180000))) {
       if (!staPaused) { WiFi.disconnect(false); staPaused = true; }
     } else if (wSsid.length() && now - lastStaRetry > STA_RETRY_MS) {
       lastStaRetry = now;
       WiFi.disconnect(false);
       beginSta();
     }
+  }
+
+  // Báo "đã nối WiFi" mà 20 phút không liên lạc được với ai (modem treo, khởi động lại…): nối lại WiFi từ đầu
+  if (up && mqEn && !apOn && tryState != TRY_RUN && now - lastAliveAt > 1200000UL) {
+    lastAliveAt = now;
+    Serial.println("[WIFI] 20 phut khong lien lac duoc -> noi lai WiFi");
+    WiFi.disconnect(false);
+    delay(50);
+    beginSta();
   }
 
   if (apOn && up && apStopAt && (int32_t)(now - apStopAt) >= 0 && tryState != TRY_RUN) stopAP();
@@ -1727,7 +1856,9 @@ String handleCmd(const Args& a, bool local) {
   if (act == "say") return sayCmd(a.get("text"), a.get("w") == "1");
 
 #if HTP_AC
-  // Máy lạnh: a=ac&p=1|0|t&t=25&d=+1|-1&mode=cool|heat|dry|fan|auto&fan=auto|low|med|high|max&sw=1|0[&sync=1]
+  // Máy lạnh: a=ac&p=1|0|t|r&t=25&d=+1|-1&mode=cool|heat|dry|fan|auto&fan=auto|low|med|high|max&sw=1|0[&sync=1]
+  //   p=r: gửi lại lệnh nguồn (máy lạnh lỡ lệnh vừa rồi), trạng thái trong app giữ nguyên
+  //   sync=1: chỉ sửa trạng thái trong app cho khớp máy thật, không phát hồng ngoại
   if (act == "ac") {
     int i = acIdx();
     if (i < 0 || pins[i].hidden) return errJson("noac", "Mạch này chưa thêm máy lạnh");
@@ -1746,13 +1877,38 @@ String handleCmd(const Args& a, bool local) {
       markState();
       return statusJson();
     }
+    if (pv == "r") {
+      if (!acReady()) return errJson("noir", "Chưa biết loại máy lạnh: bấm remote gốc 1 lần gần mắt thu, hoặc chọn loại máy trong phần sửa thiết bị");
+      if (!acPending()) {             // lệnh còn đang chờ gửi thì thôi, nó sẽ tự đi
+        acPrev = acSt;
+        acPrev.power = !acSt.power;
+        acSend();
+      }
+      markState();
+      return statusJson();
+    }
     bool sent;
     if (acApply(p, sent) == "noir")
       return errJson("noir", "Chưa biết loại máy lạnh: bấm remote gốc 1 lần gần mắt thu, hoặc chọn loại máy trong phần sửa thiết bị");
     return statusJson();
   }
 
-  // Cài máy lạnh: a=accfg&tx=4&rx=14&pr=WHIRLPOOL_AC|auto&model=2
+  // Học nút đảo gió từ remote gốc: a=aclearn&sw=1 (chờ mã ĐẢO) | sw=0 (chờ mã ĐỨNG YÊN) | sw=x (thôi) | sw=del (xoá mã đã học)
+  if (act == "aclearn") {
+    int i = acIdx();
+    if (i < 0 || pins[i].hidden) return errJson("noac", "Mạch này chưa thêm máy lạnh");
+    String v = a.get("sw");
+    if (v == "del") { acSwing[0] = acSwing[1] = ""; store.remove("acsw0"); store.remove("acsw1"); acLearn = -1; }
+    else if (v == "1" || v == "0") {
+      if (!acRx) return errJson("norx", "Mạch chưa có mắt thu nên không học được");
+      acLearn = v == "1" ? 1 : 0;
+      acLearnAt = millis();
+    } else acLearn = -1;
+    markState();
+    return statusJson();
+  }
+
+  // Cài máy lạnh: a=accfg&tx=4&rx=14&pr=WHIRLPOOL_AC|auto&model=2&gap=8 (giây chờ giữa hai lệnh nguồn)
   if (act == "accfg") {
     int i = acIdx();
     if (i < 0) return errJson("noac", "Loại mạch này không gắn được máy lạnh");
@@ -1784,7 +1940,8 @@ String handleCmd(const Args& a, bool local) {
       }
     }
     if (a.has("model")) acSt.model = (int16_t)constrain(a.getInt("model", 1), -1L, 20L);
-    acPrev = acSt;
+    if (a.has("gap")) { acGap = (uint8_t)constrain(a.getInt("gap", 8), 0L, 60L); store.putStr("acgap", String((int)acGap)); }
+    { bool pw = acPrev.power; acPrev = acSt; acPrev.power = pw; }   // lệnh nguồn đang chờ gửi thì vẫn chờ
     acSaveNow();
     if (repin) rebootAt = millis() + 1500;
     markState();
@@ -2026,6 +2183,7 @@ bool isIp(const String& h) {
 }
 
 void handleRoot() {
+  lastWebAt = lastAliveAt = millis();
   server.sendHeader("Cache-Control", "no-cache");
   server.sendHeader("Content-Encoding", "gzip");
   server.send_P(200, "text/html; charset=utf-8", (PGM_P)INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
@@ -2040,6 +2198,9 @@ void handleApi() {
     for (int i = 0; i < server.args(); i++) a.add(server.argName(i), server.arg(i));
     err = authApiKey(a, gHttp);                                  // Siri/tự động hoá: khoá API
   }
+  lastWebAt = lastAliveAt = millis();
+  // App gửi thẳng trong nhà kèm mã mạch: modem đổi IP giữa hai mạch thì không bật nhầm thiết bị của mạch kia
+  if (!err.length() && a.has("k") && a.get("k") != devKey) err = errJson("board", "Địa chỉ này là mạch khác");
   String r = err.length() ? err : handleCmd(a, true);
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json; charset=utf-8", r);
@@ -2084,6 +2245,10 @@ void onMqtt(char* topic, byte* payload, unsigned int len) {
   if (id.length()) resp = String("{\"id\":\"") + jsonEsc(id) + "\"," + resp.substring(1);
   resp = hmacHex(resp) + "|" + resp;  // ký trả lời: app biết chắc là mạch thật trả lời
   String t = topicBase() + "/resp";
+  if (mqtt.publish(t.c_str(), (const uint8_t*)resp.c_str(), resp.length(), false)) return;
+  // Không gửi được (câu trả lời quá dài hoặc thiếu bộ nhớ): báo lỗi ngắn thay vì im lặng để app khỏi chờ
+  resp = String("{") + (id.length() ? String("\"id\":\"") + jsonEsc(id) + "\"," : String("")) + "\"ok\":false,\"err\":\"big\",\"msg\":\"Mạch không gửi được câu trả lời\"}";
+  resp = hmacHex(resp) + "|" + resp;
   mqtt.publish(t.c_str(), (const uint8_t*)resp.c_str(), resp.length(), false);
 }
 
@@ -2094,8 +2259,14 @@ void mqttTask() {
   }
   uint32_t now = millis();
   if (!mqtt.connected()) {
-    if (lastMqttTry && now - lastMqttTry < 5000) return;   // mất kết nối: thử lại sau 5 giây
-    lastMqttTry = now ? now : 1;
+    // Mất kết nối: thử lại sau 5, 10, 20, 40, rồi mỗi 60 giây. Mỗi lần thử mạch phải đứng chờ vài giây,
+    // nên khi mất Internet mà thử dồn dập thì app gọi thẳng trong nhà cũng bị chậm.
+    if (lastMqttTry && now - lastMqttTry < mqttBack) return;
+    if (lastWebAt && now - lastWebAt < 3000 && now - lastMqttTry < mqttBack + 15000) return;   // đang có người bấm trong nhà: làm lệnh của họ trước
+#if defined(ESP8266)
+    netPlain.setTimeout(3000);
+    netTls.setTimeout(6000);
+#endif
     if (mqTls) netTls.setInsecure();
     mqtt.setClient(mqTls ? (Client&)netTls : (Client&)netPlain);
     mqtt.setServer(mqHost.c_str(), mqPort);
@@ -2108,18 +2279,22 @@ void mqttTask() {
                            mqUser.length() ? mqUser.c_str() : nullptr,
                            mqUser.length() ? mqPass.c_str() : nullptr,
                            willT.c_str(), 0, true, "0");
+    lastMqttTry = millis() ? millis() : 1;                 // tính từ lúc thử xong
     if (ok) {
+      mqttBack = 5000;
       if (!mqTls) netPlain.setNoDelay(true);
       mqtt.subscribe((topicBase() + "/cmd").c_str());
       mqtt.publish(willT.c_str(), "1", true);
       Serial.printf("[MQTT] Da ket noi %s:%u, topic: %s/#\n", mqHost.c_str(), (unsigned)mqPort, topicBase().c_str());
       markState();
     } else {
-      Serial.printf("[MQTT] Ket noi loi (%d), thu lai sau 5s\n", mqtt.state());
+      mqttBack = mqttBack >= 40000 ? 60000 : mqttBack * 2;
+      Serial.printf("[MQTT] Ket noi loi (%d), thu lai sau %lus\n", mqtt.state(), (unsigned long)(mqttBack / 1000));
     }
     return;
   }
   mqtt.loop();
+  lastAliveAt = now;
   if (now - lastStatePub > 60000) statePending = true;
   if (statePending && now - lastStatePub > 250) {
     String s = statusJson();
@@ -2263,6 +2438,18 @@ void loop() {
 #endif
   ledTask();
   buttonTask();
+#if defined(ESP8266)
+  {   // Bộ nhớ cạn liên tục 60 giây thì mạch sẽ không trả lời được nữa → lưu trạng thái rồi tự khởi động lại
+    static uint32_t lowSince = 0;
+    if (ESP.getFreeHeap() > 4000) lowSince = 0;
+    else if (!lowSince) lowSince = millis() | 1;
+    else if (!rebootAt && restoreStates && millis() - lowSince > 60000) {
+      Serial.printf("[BO NHO] Con %u byte -> tu khoi dong lai\n", (unsigned)ESP.getFreeHeap());
+      saveStates();
+      rebootAt = millis() | 1;
+    }
+  }
+#endif
   if (saveAt && (int32_t)(millis() - saveAt) >= 0) { saveAt = 0; saveStates(); if (useDirty) saveUsage(); }
   if (rebootAt && (int32_t)(millis() - rebootAt) >= 0) { usageTick(); saveUsage(); ESP.restart(); }
   if (pwApplyAt && (int32_t)(millis() - pwApplyAt) >= 0) {

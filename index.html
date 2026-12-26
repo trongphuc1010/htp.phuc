@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0f1c">
+<meta name="theme-color" content="#0e1535">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,13 +14,27 @@
 <title>Trọng Phúc Smart · Điều khiển thông minh</title>
 <style>
 :root{
-  --bg:#0a0f1c;--bg2:#0e1526;--card:#121a2d;--card2:#18223a;--line:#24304d;--text:#e8eefc;--muted:#8a97b5;
-  --acc:#22d3a6;--acc2:#3b82f6;--on:#ffc857;--red:#ff5d6c;--yellow:#ffc857;--green:#22d3a6;
-  --r:18px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  color-scheme:dark;
+  --s1:#0e1535;--s2:#1b2352;--s3:#34296b;--glow:rgba(188,204,255,.20);--sx:74%;--sy:9%;
+  --solid:#1f2756;--bar:rgba(13,19,48,.78);
+  --card:rgba(6,14,42,.36);--card2:rgba(255,255,255,.13);--bg2:rgba(3,9,30,.32);--line:rgba(255,255,255,.14);
+  --text:#fff;--muted:#d0dbf5;
+  --acc:#ffb84d;--acc2:#ffd27a;--on:#ffb03a;--ink:#3a2300;--cool:#5dbbff;--navy:#062a44;--red:#ff8d99;--yellow:#ffd27a;--green:#63e6ae;
+  --r:22px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
 }
+/* nền trời: đổi theo giờ trong ngày (hoặc chọn trong Cài đặt) */
+[data-sky=dawn]{--s1:#233066;--s2:#5a4380;--s3:#8f4e63;--glow:rgba(255,196,150,.42);--solid:#352f66;--bar:rgba(38,30,74,.80)}
+[data-sky=day]{--s1:#155f9a;--s2:#134f86;--s3:#123c6e;--glow:rgba(255,232,170,.46);--solid:#17457a;--bar:rgba(10,40,78,.80)}
+[data-sky=dusk]{--s1:#2a2c68;--s2:#683972;--s3:#96484f;--glow:rgba(255,178,110,.46);--solid:#3b2f66;--bar:rgba(48,27,62,.80)}
+#sky{position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at var(--sx) var(--sy),var(--glow),transparent 46%),linear-gradient(180deg,var(--s1),var(--s2) 52%,var(--s3))}
+#sky:before{content:"";position:absolute;left:var(--sx);top:var(--sy);width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff3cf;opacity:.30;filter:blur(1px)}
+[data-sky=night] #sky:after{content:"";position:absolute;inset:0;background-image:radial-gradient(1.4px 1.4px at 12% 14%,#fff,transparent),radial-gradient(1px 1px at 31% 7%,#fff,transparent),radial-gradient(1.6px 1.6px at 52% 19%,#fff,transparent),radial-gradient(1px 1px at 88% 24%,#fff,transparent),radial-gradient(1.2px 1.2px at 20% 33%,#fff,transparent),radial-gradient(1px 1px at 64% 38%,#fff,transparent),radial-gradient(1.3px 1.3px at 93% 47%,#fff,transparent),radial-gradient(1px 1px at 8% 56%,#fff,transparent);opacity:.55}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Inter",sans-serif}
-body{min-height:100vh;background:radial-gradient(1200px 500px at 50% -200px,#13306055,transparent),var(--bg)}
+html,body{margin:0;color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Inter",sans-serif}
+html{background:var(--s2)}
+body{min-height:100vh}
+select option{background:var(--solid);color:#fff}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .hidden{display:none!important}
@@ -30,9 +44,9 @@ svg{width:1em;height:1em;flex:none}
 
 /* ---------- Header ---------- */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:calc(10px + var(--safe-t)) 16px 10px;background:#0a0f1ccc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff0d}
+  padding:calc(10px + var(--safe-t)) 16px 10px;background:var(--bar);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff0d}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand .logo{width:38px;height:38px;border-radius:11px;box-shadow:0 6px 20px #22d3a633}
+.brand .logo{width:38px;height:38px;border-radius:11px}
 .word{font-weight:800;font-size:20px;letter-spacing:-.3px;line-height:1}
 .top .word{font-size:clamp(15px,4.6vw,20px);white-space:nowrap}
 .brand>div{min-width:0}
@@ -45,11 +59,11 @@ svg{width:1em;height:1em;flex:none}
 
 main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + var(--safe-b))}
 .banner{max-width:760px;margin:12px auto 0;padding:0 14px}
-.banner>div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:14px;background:#ffc85714;border:1px solid #ffc85744;color:#ffe2a3;font-size:13.5px}
+.banner>div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:14px;background:#ffc85714;border:1px solid #ffc85744;color:#ffecc7;font-size:13.5px}
 .banner button{flex:none}
 
 /* ---------- Cards ---------- */
-.card{background:linear-gradient(180deg,var(--card),#10182a);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
 .card h2{margin:0 0 4px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
 .card h2 svg{color:var(--acc)}
 .card>p.muted{margin:2px 0 12px;font-size:13px}
@@ -59,105 +73,133 @@ main{max-width:760px;margin:0 auto;padding:14px 14px calc(96px + var(--safe-b))}
 label.lbl{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 5px}
 input[type=text],input[type=password],input[type=number],input[type=time],input[type=url],select{
   width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none;min-height:44px}
-input:focus,select:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #3b82f633}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:600;font-size:14px;transition:transform .08s,background .2s}
+input:focus,select:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #ffd27a40}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:10px 16px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:600;font-size:14px;transition:transform .08s,background .2s}
 .btn:active{transform:scale(.97)}
-.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#041019}
-.btn.danger{color:#ffb3ba;border-color:#ff5d6c55;background:#ff5d6c14}
-.btn.sm{min-height:36px;padding:6px 12px;font-size:13px;border-radius:10px}
+.btn.primary{background:linear-gradient(135deg,#ffd27a,#ffb03a);border-color:transparent;color:var(--ink)}
+a.btn.primary{color:var(--ink)}
+.btn.danger{color:#ffc9cf;border-color:#ff5d6c55;background:#ff5d6c14}
+.btn.sm{min-height:42px;padding:6px 14px;font-size:13.5px;border-radius:12px}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .note{font-size:12.5px;color:var(--muted);background:var(--bg2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}
 .note b{color:var(--text)}
-.note code,.mono-box{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#bfe9ff;word-break:break-all}
+.note code,.mono-box{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#e3f1ff;word-break:break-all}
 
 /* switch */
 .tg{position:relative;display:inline-block;width:46px;height:28px;flex:none}
 .tg input{opacity:0;width:0;height:0}
-.tg span{position:absolute;inset:0;border-radius:99px;background:#2a3554;transition:.2s}
-.tg span:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#cbd5ef;transition:.2s}
+.tg span{position:absolute;inset:0;border-radius:99px;background:#ffffff38;transition:.2s}
+.tg span:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
 .tg input:checked+span{background:var(--acc)}
-.tg input:checked+span:before{transform:translateX(18px);background:#fff}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ffffff0a}
+.tg input:checked+span:before{transform:translateX(18px);background:var(--ink)}
+.tg input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ffffff1a}
 .opt:first-of-type{border-top:0}
 .opt small{display:block;color:var(--muted);font-size:12px}
 
 /* ---------- Control ---------- */
-.ctl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 12px}
-.ctl-head h1{margin:0;font-size:22px;letter-spacing:-.3px}
+.ctl-head{margin:6px 4px 14px}
+.ctl-head h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.6px;line-height:1.15;text-wrap:balance}
+.ctl-head .muted{font-size:14.5px}
 .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .pin{position:relative;border-radius:var(--r);background:var(--card);border:1px solid var(--line);overflow:hidden;transition:border-color .25s,background .25s}
-.pin.on{background:linear-gradient(160deg,#3a2f12,#1b1a1d 70%);border-color:#ffc85766}
+.pin.on{background:linear-gradient(135deg,#ffd27a,#ffb03a);border-color:transparent;color:var(--ink)}
+.pin.on small,.pin.on .pin-use,.pin.on .pin-foot button,.pin.on .pin-txt small,.pin.on .nh-tag{color:#6b4712}
 .pin-main{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%;padding:14px 14px 10px;text-align:left}
 .pin-top{display:flex;align-items:center;justify-content:space-between;width:100%}
-.bulb{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#1f2a45;color:#7d8bb0;font-size:21px;transition:.25s}
-.pin.on .bulb{background:var(--on);color:#3b2a00;box-shadow:0 0 22px #ffc85788}
-.sw{width:38px;height:22px;border-radius:99px;background:#2a3554;position:relative;transition:.2s}
-.sw i{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cbd5ef;transition:.2s}
-.pin.on .sw{background:var(--on)}
-.pin.on .sw i{transform:translateX(16px);background:#fff}
-.pin-txt b{display:block;font-size:14.5px;line-height:1.25;word-break:break-word}
-.pin-txt small{color:var(--muted);font-size:12px}
-.pin.on .pin-txt small{color:#f4d58b}
-.pin-tmr{display:flex;align-items:center;gap:6px;width:100%;padding:8px 14px;border-top:1px solid #ffffff0d;font-size:12.5px;color:var(--muted)}
-.pin-tmr.act{color:#9ff3dc;background:#22d3a612}
+.bulb{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#ffffff1f;color:#fff;font-size:25px;transition:.25s}
+.pin.on .bulb{background:#ffffff59;color:var(--ink)}
+.sw{width:50px;height:30px;border-radius:99px;background:#ffffff33;position:relative;transition:.2s}
+.sw i{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.pin.on .sw{background:var(--ink)}
+.pin.on .sw i{transform:translateX(20px);background:#ffd27a}
+.pin-txt b{display:block;font-size:16.5px;line-height:1.25;word-break:break-word}
+.pin-txt small{color:var(--muted);font-size:13px}
+.pin-tmr{display:flex;align-items:center;gap:6px;width:100%;padding:8px 14px;border-top:1px solid #ffffff1a;font-size:13px;color:var(--muted)}
+.pin-tmr.act{color:#ffe3b0;font-weight:700}
+.pin.on .pin-tmr.act{color:var(--ink)!important}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.pin-foot{display:flex;border-top:1px solid #ffffff0d}
-.pin-foot .pin-tmr{border-top:0;flex:1;min-width:0;padding:8px 10px;white-space:nowrap;overflow:hidden}
+.pin-foot{display:flex;border-top:1px solid #ffffff1f;min-height:46px}
+.pin.on .pin-foot{border-color:#3a230026}
+.pin-foot .pin-tmr{border-top:0;flex:1;min-width:0;padding:8px 6px 8px 14px;white-space:nowrap;overflow:hidden}
 .pin-foot .pin-tmr span{overflow:hidden;text-overflow:ellipsis}
-.pin-edit{display:grid;place-items:center;width:40px;flex:none;color:var(--muted);border-left:1px solid #ffffff0d;font-size:16px}
-.pin-edit:active{background:#ffffff0d}
-.pin-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:132px;border-radius:var(--r);border:2px dashed #2f3c5e;color:var(--muted);font-weight:700;font-size:14px;background:#0e152680}
+.pin-edit{display:grid;place-items:center;width:44px;flex:none;color:var(--muted);font-size:17px}
+.pin-edit:active{background:#ffffff1f}
+.pin-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:132px;border-radius:var(--r);border:2px dashed #ffffff4d;color:var(--text);font-weight:700;font-size:14.5px;background:#ffffff0d}
 .pin-add svg{font-size:30px;color:var(--acc)}
-.pin-add:active{background:#22d3a612}
+.pin-add:active{background:#ffffff1f}
 /* máy lạnh */
 .pin.ac{grid-column:span 2}
-.pin.ac.on{background:linear-gradient(160deg,#0d3550,#121a2d 72%);border-color:#38bdf866}
-.pin.ac.on .bulb{background:#38bdf8;color:#03263a;box-shadow:0 0 22px #38bdf888}
-.pin.ac.on .sw{background:#38bdf8}
-.pin.ac.on .pin-txt small{color:#a8e4ff}
+.pin.ac.on{background:linear-gradient(135deg,#7fd6ff,#3fa9f5);color:var(--navy)}
+.pin.ac.on .bulb{color:var(--navy)}
+.pin.ac.on .sw{background:var(--navy)}.pin.ac.on .sw i{background:#7fd6ff}
+.pin.ac.on small,.pin.ac.on .pin-txt small,.pin.ac.on .pin-use,.pin.ac.on .pin-foot button,.pin.ac.on .nh-tag{color:#0d3f60}
+.pin.ac.on .pin-tmr.act{color:var(--navy)!important}
+.pin.ac.on .pin-foot{border-color:#062a4426}
 .ac-temp{display:flex;align-items:center;justify-content:center;gap:18px;padding:0 14px 12px}
-.ac-btn{width:46px;height:46px;border-radius:50%;background:#1f2a45;border:1px solid var(--line);font-size:24px;font-weight:700;line-height:1;touch-action:manipulation}
-.ac-btn:active{background:#2a3a60}
+.ac-btn{width:56px;height:56px;border-radius:50%;background:#ffffff26;font-size:28px;font-weight:700;line-height:1;touch-action:manipulation}
+.ac-btn:active{background:#ffffff4d}
+.pin.ac.on .ac-btn{background:#ffffff59}
 .ac-t{min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
-.ac-t b{font-size:34px;font-weight:800;letter-spacing:-1px}
+.ac-t b{font-size:42px;font-weight:800;letter-spacing:-1px}
 .ac-t small{font-size:15px;color:var(--muted);margin-left:2px}
-.pin.ac.on .ac-t b{color:#bdeaff}
-.pin-rem,.pin-out{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;color:var(--muted);border-left:1px solid #ffffff0d;font-size:12.5px}
-.pin-out{width:38px;flex:none;padding:0;font-size:17px}
-.pin-rem:active,.pin-out:active{background:#ffffff0d}
+.pin-rem,.pin-out{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:var(--muted);font-size:13px}
+.pin-out{width:44px;flex:none;padding:0;font-size:17px}
+.pin-rem:active,.pin-out:active{background:#ffffff1f}
+.ac-fix{display:flex;align-items:center;gap:8px;padding:0 14px 12px;font-size:13px}
+.ac-fix span{flex:1;min-width:0;line-height:1.3}
+.ac-fix button{flex:none;min-height:40px;padding:6px 13px;border-radius:12px;background:#ffffff26;font-weight:700;font-size:13px}
+.pin.ac.on .ac-fix button{background:#ffffff59}
+.outbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin-bottom:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.outbar .grow{flex:1;min-width:0}.outbar b{display:block;font-size:15px}.outbar small{color:var(--muted);font-size:13px}
+.outbar .say-i{background:linear-gradient(135deg,#ffd27a,#ffb03a);color:var(--ink)}
+.outprev{display:flex;justify-content:center;gap:10px;margin:12px 0 4px;padding:16px;border-radius:18px;background:linear-gradient(170deg,#6d5b9b,#b4788f 60%,#e6a57e)}
+.outprev>span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:78px;height:88px;border-radius:20px;font-size:12px;background:#222b59;color:#fff;text-align:center;padding:4px;overflow:hidden}
+.outprev>span.l{background:linear-gradient(135deg,#ffd27a,#ffb03a);color:var(--ink)}.outprev>span.c{background:linear-gradient(135deg,#7fd6ff,#3fa9f5);color:var(--navy)}
+.outprev svg{font-size:26px}.outprev b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* thẻ gập trong Cài đặt, Giọng nói */
+[data-fold]>h2{margin:0;min-height:28px;cursor:pointer;user-select:none;-webkit-user-select:none}
+[data-fold]>h2:after{content:"";margin-left:auto;width:9px;height:9px;flex:none;border:solid var(--muted);border-width:0 2.5px 2.5px 0;transform:rotate(-135deg) translate(-3px,-3px);transition:transform .15s}
+[data-fold].fold>h2:after{transform:rotate(45deg) translate(-3px,-3px)}
+[data-fold].fold>:not(h2){display:none!important}
+[data-fold]:not(.fold)>h2{margin-bottom:6px}
+.navrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:700;font-size:16px}
+.navrow svg{color:var(--acc)}.navrow .grow{flex:1}
 .acr-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .acr-head h3{margin:0}
 .acr-head p{margin:2px 0 0;font-size:12.5px}
-.acr.on .acr-head .bulb{background:#38bdf8;color:#03263a;box-shadow:0 0 22px #38bdf888}
+.acr.on .acr-head .bulb{background:var(--cool);color:var(--navy)}
 .acr-pw{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:10px;border-radius:16px;background:var(--card2);border:1px solid var(--line);font-weight:800;font-size:15px}
 .acr-pw svg{font-size:22px}
-.acr.on .acr-pw{background:linear-gradient(135deg,#38bdf8,#3b82f6);border-color:transparent;color:#03182a}
+.acr-pw{background:linear-gradient(135deg,#7fd6ff,#3fa9f5);border-color:transparent;color:var(--navy)}
+.acr.on .acr-pw{background:var(--card2);color:var(--text)}
 .acr-temp{display:flex;align-items:center;justify-content:center;gap:26px;margin:16px 0 6px}
 .acr-temp button{width:64px;height:64px;border-radius:50%;background:var(--card2);border:1px solid var(--line);font-size:32px;font-weight:700;touch-action:manipulation}
-.acr-temp button:active{background:#2a3a60}
+.acr-temp button:active{background:#ffffff4d}
+.acr.on .acr-temp b{color:#a8e2ff}
 .acr-temp div{min-width:110px;text-align:center;font-variant-numeric:tabular-nums}
 .acr-temp b{font-size:52px;font-weight:800;letter-spacing:-2px}
 .acr-temp small{font-size:20px;color:var(--muted)}
 .acr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .acr-grid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-weight:700;font-size:13px;min-height:44px}
 .acr-grid button span{font-size:18px}
-.acr-grid button.on{border-color:#38bdf8;background:#38bdf822;color:#bdeaff}
-.note.warn{border-color:#ffc85766;color:#f4d58b}
+.acr-grid button.on{border-color:transparent;background:var(--cool);color:var(--navy)}
+.note.warn{border-color:#ffc85799;color:#ffe3b0}
 .irpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .irpick select{width:100%}
 .empty-dev{grid-column:1/-1;text-align:center;padding:22px 14px;color:var(--muted);font-size:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
 .empty-dev b{color:var(--text)}
 .pinpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin-top:6px}
 .pinpick button{padding:10px 4px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-weight:700;font-size:13px;min-height:44px}
-.pinpick button.on{border-color:var(--acc);background:#22d3a622;color:#aef6e2}
+.pinpick button.on{border-color:var(--acc);background:#ffb84d33;color:#ffe3b0}
 .pinpick button small{display:block;font-weight:500;font-size:10.5px;color:var(--muted)}
 .lvpick{display:grid;gap:8px;margin-top:6px}
 .qov{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:#05080fcc;backdrop-filter:blur(6px)}
-.qov>div{text-align:center;padding:30px 26px;border-radius:24px;background:var(--card);border:1px solid var(--line);min-width:240px;max-width:86vw}
-.qov .qi{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;background:#1c2640}
+.qov>div{text-align:center;padding:30px 26px;border-radius:24px;background:var(--solid);border:1px solid var(--line);min-width:240px;max-width:86vw}
+.qov .qi{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;background:#ffffff1f}
 .qov .qi.on{background:#facc1533;box-shadow:0 0 40px #facc1566;color:#facc15}
-.qov .qi.off{color:#9aa6c4}
-.qov .qi.bad{background:#ef444433;color:#ef4444}
+.qov .qi.off{color:#d0dbf5}
+.qov .qi.bad{background:#ff8d9933;color:#ffb1b9}
 .qov .qt{display:block;font-size:20px;font-weight:800}
 a.btn{text-decoration:none}
 .qov .qs{display:block;color:var(--muted);margin-top:6px;font-size:13px}
@@ -167,9 +209,9 @@ a.btn{text-decoration:none}
 .lvpick button{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);min-height:52px}
 .lvpick button b{font-size:14px;white-space:nowrap}
 .lvpick button small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
-.lvpick button i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #4a5675}
-.lvpick button.on{border-color:var(--acc);background:#22d3a622}
-.lvpick button.on i{border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--bg2);background:var(--acc)}
+.lvpick button i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #ffffff80}
+.lvpick button.on{border-color:var(--acc);background:#ffb84d26}
+.lvpick button.on i{border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--solid);background:var(--acc)}
 .lvpick button:disabled{opacity:.45}
 .quick .btn{min-height:50px}
 /* nhiều mạch */
@@ -179,12 +221,12 @@ a.btn{text-decoration:none}
 .bhead small{color:var(--muted);font-size:12px}
 .bhead .grow{flex:1;min-width:0}
 .bhead .btn{min-height:32px}
-.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:#56607a}
+.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:#ffffff80}
 .dot.ok{background:var(--green);box-shadow:0 0 7px var(--green)}
 .dot.off{background:var(--red);box-shadow:0 0 7px var(--red)}
 .dot.need{background:var(--yellow);box-shadow:0 0 7px var(--yellow)}
 .bsec.stale .pins,.pins.stale{opacity:.62;transition:opacity .3s}
-.board-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:4px;border-radius:var(--r);border:2px dashed #2f3c5e;color:var(--muted);font-weight:700;font-size:14px;background:#0e152680}
+.board-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:4px;border-radius:var(--r);border:2px dashed #ffffff4d;color:var(--text);font-weight:700;font-size:14.5px;background:#ffffff0d}
 .board-add svg{font-size:22px;color:var(--acc)}
 .bsel{display:flex;gap:8px;align-items:center;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
 .bsel::-webkit-scrollbar{display:none}
@@ -197,18 +239,18 @@ a.btn{text-decoration:none}
 /* ---------- Sheet ---------- */
 .sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
 .sheet-bg{position:absolute;inset:0;background:#000a;animation:fade .2s}
-.sheet-body{position:relative;width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + var(--safe-b));animation:up .22s ease-out;max-height:88vh;overflow:auto}
+.sheet-body{position:relative;width:100%;max-width:560px;background:var(--solid);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + var(--safe-b));animation:up .22s ease-out;max-height:88vh;overflow:auto}
 .sheet-body h3{margin:0 0 4px;font-size:17px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @keyframes fade{from{opacity:0}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chip{padding:8px 13px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;font-weight:600;min-height:38px}
-.chip.on{background:#22d3a622;border-color:var(--acc);color:#aef6e2}
+.chip.on{background:#ffb84d33;border-color:var(--acc);color:#ffe3b0}
 .nh-tag{display:inline-flex;align-items:center;gap:2px;color:var(--yellow)}.nh-tag svg{width:12px;height:12px}
 #nhH .chip{min-width:46px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{padding:9px 10px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--muted)}
-.seg button.on{background:var(--card2);color:var(--text);box-shadow:0 1px 0 #ffffff14 inset}
+.seg button.on{background:var(--acc);color:var(--ink)}
 
 /* ---------- Lists ---------- */
 .list{display:flex;flex-direction:column;gap:8px}
@@ -220,27 +262,27 @@ a.btn{text-decoration:none}
 .time-big{font-size:19px;font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums;min-width:54px}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:700}
 .badge.on{background:#ffc85722;color:var(--on)}
-.badge.off{background:#8a97b522;color:#c5cee6}
+.badge.off{background:#ffffff1f;color:#e3e9f8}
 .icon-btn{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--muted);font-size:18px;background:#ffffff08}
 .icon-btn:active{background:#ffffff14}
 .empty{padding:14px;text-align:center;color:var(--muted);font-size:13.5px}
 
 /* ---------- Voice ---------- */
 .voice-hero{text-align:center;padding:22px 16px}
-.mic{position:relative;width:110px;height:110px;border-radius:50%;margin:6px auto 14px;display:grid;place-items:center;font-size:44px;color:#041019;
-  background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 14px 40px #22d3a640}
-.mic.live:before,.mic.live:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #22d3a688;animation:ring 1.6s infinite}
+.mic{position:relative;width:110px;height:110px;border-radius:50%;margin:6px auto 14px;display:grid;place-items:center;font-size:44px;color:var(--ink);
+  background:linear-gradient(135deg,#ffd27a,#ffb03a);box-shadow:0 14px 40px #0004}
+.mic.live:before,.mic.live:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #ffd27acc;animation:ring 1.6s infinite}
 .mic.live:after{animation-delay:.8s}
 @keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
 .vstate{font-weight:600}
-.heard{min-height:22px;margin-top:8px;color:#bcd0ff;font-style:italic}
+.heard{min-height:22px;margin-top:8px;color:#e0e9ff;font-style:italic}
 .vres{min-height:22px;margin-top:6px;font-weight:700}
 .vres.ok{color:var(--green)}.vres.bad{color:var(--red)}
-.vrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;padding:10px 0;border-top:1px solid #ffffff0a}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;padding:10px 0;border-top:1px solid #ffffff1a}
 .vrow:first-child{border-top:0}
 .vrow .nm{font-size:13.5px;font-weight:700;margin-bottom:5px}
 .vrow .nm small{color:var(--muted);font-weight:500}
-.steps{margin:6px 0 0;padding-left:20px;font-size:13px;color:#c8d3ee}
+.steps{margin:6px 0 0;padding-left:20px;font-size:13px;color:#e3eaff}
 .steps li{margin:4px 0}
 
 /* ---------- RGB ---------- */
@@ -263,73 +305,82 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 
 /* ---------- WiFi ---------- */
 .wifi-now{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
-.wifi-now .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#22d3a61f;color:var(--acc)}
+.wifi-now .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#ffb84d2b;color:var(--acc)}
 .wifi-now.bad .ic{background:#ff5d6c1f;color:var(--red)}
 .wifi-now.mid .ic{background:#ffc8571f;color:var(--yellow)}
 .net{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);text-align:left}
 .net.sel{border-color:var(--acc)}
 .bars{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
-.bars i{width:4px;background:#3a4668;border-radius:1px}
+.bars i{width:4px;background:#ffffff40;border-radius:1px}
 .bars i.f{background:var(--acc)}
 .pw{position:relative}
 .pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;color:var(--muted);font-size:18px;display:grid;place-items:center}
 .prog{margin-top:12px;padding:12px;border-radius:12px;font-size:13.5px}
 .prog.run{background:#ffc85714;border:1px solid #ffc85744}
-.prog.ok{background:#22d3a614;border:1px solid #22d3a655}
+.prog.ok{background:#63e6ae1f;border:1px solid #63e6ae73}
 .prog.fail{background:#ff5d6c14;border:1px solid #ff5d6c55}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
-.pcfg{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #ffffff0a}
+.pcfg{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #ffffff1a}
 .pcfg:first-child{border-top:0}
 .pcfg .g{font-size:12px;color:var(--muted);font-weight:700}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
 .kv span:nth-child(odd){color:var(--muted)}
 
 /* ---------- Tabs ---------- */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
-  padding:6px 6px calc(6px + var(--safe-b));background:#0b111fe6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid #ffffff12}
-.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--muted);font-size:11.5px;font-weight:600}
-.tabs button svg{font-size:22px}
-.tabs button.on{color:var(--text)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);
+  padding:6px 6px calc(6px + var(--safe-b));background:var(--bar);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid #ffffff12}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:14px;color:var(--muted);font-size:12.5px;font-weight:600}
+.tabs button svg{font-size:24px}
+.tabs button.on{color:var(--text);background:#ffffff1a}
 .tabs button.on svg{color:var(--acc)}
 @media(min-width:800px){.tabs{max-width:620px;margin:0 auto 14px;border-radius:20px;border:1px solid #ffffff14}}
 
 #toast{position:fixed;left:50%;bottom:calc(88px + var(--safe-b));transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:92%;max-width:460px}
-#toast div{padding:10px 16px;border-radius:12px;background:#1d2945;border:1px solid var(--line);font-size:13.5px;box-shadow:0 10px 30px #0008;animation:up .2s}
-#toast div.err{border-color:#ff5d6c88;color:#ffc2c8}
-#toast div.ok{border-color:#22d3a688}
+#toast div{padding:10px 16px;border-radius:12px;background:var(--solid);border:1px solid var(--line);font-size:13.5px;box-shadow:0 10px 30px #0008;animation:up .2s}
+#toast div.err{border-color:#ff8d99b3;color:#ffd5da}
+#toast div.ok{border-color:#63e6aea6}
 .foot{text-align:center;color:var(--muted);font-size:12px;margin:22px 0 6px}
 /* đăng nhập & trang toàn màn hình */
-.login{position:fixed;inset:0;z-index:70;overflow:auto;background:radial-gradient(900px 500px at 50% -120px,#18406f88,transparent),var(--bg);display:flex;justify-content:center;padding:calc(28px + var(--safe-t)) 18px 28px}
+.login{position:fixed;inset:0;z-index:70;overflow:auto;background:linear-gradient(180deg,var(--s1),var(--s2) 52%,var(--s3));display:flex;justify-content:center;padding:calc(28px + var(--safe-t)) 18px 28px}
 .login-box{width:100%;max-width:400px;text-align:center}
-.login-box .logo{width:84px;height:84px;border-radius:24px;box-shadow:0 16px 40px #22d3a640;margin:18px auto 10px;display:block}
+.login-box .logo{width:84px;height:84px;border-radius:24px;margin:18px auto 10px;display:block}
 .login-box .word{font-size:34px}
 .login-box form{text-align:left;margin-top:18px}
 .lg-dev{margin:10px 0 0;color:var(--muted);font-size:13.5px}
 .lg-dev b{color:var(--text);font-size:15px}
 .chk{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:14px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
-.err{margin-top:12px;padding:10px 12px;border-radius:12px;background:#ff5d6c14;border:1px solid #ff5d6c55;color:#ffc2c8;font-size:13.5px;text-align:left}
+.err{margin-top:12px;padding:10px 12px;border-radius:12px;background:#ff5d6c26;border:1px solid #ff8d9980;color:#ffd5da;font-size:13.5px;text-align:left}
 .linkbtn{color:var(--acc);font-weight:600;font-size:14px;padding:10px;text-decoration:underline;text-underline-offset:3px}
 details.adv{margin-top:10px;font-size:13.5px}
 details.adv summary{cursor:pointer;color:var(--muted);padding:6px 0}
-.ov{position:fixed;inset:0;z-index:75;overflow:auto;background:var(--bg)}
-.ov-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;background:#0a0f1ce6;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff0d}
+.ov{position:fixed;inset:0;z-index:75;overflow:auto;background:linear-gradient(180deg,var(--s1),var(--s2) 52%,var(--s3))}
+.ov-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;background:var(--bar);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff0d}
 .ov-top b{font-size:17px}
 .ov-body{max-width:760px;margin:0 auto;padding:14px 14px calc(30px + var(--safe-b))}
+.uno,.is-uno .esp{display:none}.is-uno .uno{display:inline}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kinds button{display:grid;justify-items:center;gap:6px;padding:13px 6px 11px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;font-weight:600;color:#fff}
+.kinds svg{width:26px;height:26px}
+.kinds .on{background:var(--acc);color:#3a2300;border-color:transparent}
+.kinds .cool.on{background:var(--cool);color:var(--navy)}
+.wires{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+.wires td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}
+.wires td:first-child{color:var(--muted);width:46%}
 .boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
 .bcard{position:relative;text-align:left;padding:13px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);display:flex;gap:11px;align-items:flex-start}
-.bcard.sel{border-color:var(--acc);background:#22d3a612;box-shadow:0 0 0 1px var(--acc) inset}
+.bcard.sel{border-color:var(--acc);background:#ffb84d1f;box-shadow:0 0 0 1px var(--acc) inset}
 .bcard .chipic{width:42px;height:42px;flex:none}
 .bcard b{display:block;font-size:13.5px;line-height:1.3}
 .bcard small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .cbadge{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;margin-bottom:4px;color:#041019}
-.meter{height:6px;border-radius:9px;background:#24304d;margin-top:7px;overflow:hidden}
+.meter{height:6px;border-radius:9px;background:#ffffff33;margin-top:7px;overflow:hidden}
 .meter i{display:block;height:100%;width:0;border-radius:9px;transition:width .2s,background .2s}
 pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;line-height:1.5;overflow:auto;max-height:340px;color:#cfe3ff;white-space:pre}
-.warn-note{background:#ffc85714;border:1px solid #ffc85755;color:#ffe2a3;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.warn-note{background:#ffc85714;border:1px solid #ffc85755;color:#ffecc7;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
 .blist .item{cursor:pointer}
-.blist .item.sel{border-color:var(--acc);background:#22d3a612}
+.blist .item.sel{border-color:var(--acc);background:#ffb84d1f}
 .led-dot.single{border-radius:50%;width:46px;height:46px}
 .led-dot.blink-slow{animation:bslow 2s steps(1) infinite}
 .led-dot.blink-fast{animation:bfast .4s steps(1) infinite}
@@ -341,14 +392,14 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 .say .grow,.bill .grow{flex:1;min-width:0}
 .say b,.bill b{display:block;font-size:14.5px}
 .say small,.bill small{display:block;color:var(--muted);font-size:12.5px}
-.say-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#22d3a61f;color:var(--acc);font-size:20px;font-weight:800}
+.say-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffb84d2b;color:var(--acc);font-size:21px;font-weight:800}
 .bill strong{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pin-use{white-space:pre-line;padding:0 14px 10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pin-use:empty{display:none}
 .exs{display:grid;gap:7px}
-.exs button{text-align:left;padding:10px 12px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;color:#cfe0ff}
+.exs button{text-align:left;padding:10px 12px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;color:#fff}
 .pw-box{margin-top:14px;padding:12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
-.pw-box input{background:var(--card)}
+.pw-box input,.pw-box select{background:#ffffff14}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .grid3 .lbl{font-size:11.5px;white-space:nowrap}
 .ut{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
@@ -360,9 +411,12 @@ pre.code{background:#070b15;border:1px solid var(--line);border-radius:12px;padd
 .bl-sum strong{font-size:30px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .bl-sum span{color:var(--muted)}
 a.btn{color:inherit}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
 <body>
+<script>try{var h=new Date().getHours(),k=JSON.parse(localStorage.getItem("htp_sky")||'"auto"');document.documentElement.dataset.sky=k!=="auto"?k:h<5||h>=19?"night":h<8?"dawn":h<16?"day":"dusk"}catch(e){document.documentElement.dataset.sky="night"}</script>
+<div id="sky" aria-hidden="true"></div>
 <header class="top">
   <div class="brand">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#hg)"/><g transform="scale(.125)"><g transform="translate(-3 0)"><rect x="98" y="150" width="168" height="44" rx="9" fill="#fff"/><rect x="160" y="150" width="44" height="212" rx="9" fill="#fff"/><rect x="288" y="150" width="44" height="212" rx="9" fill="#fff"/><path d="M310 172H352A46 46 0 0 1 352 264H310" fill="none" stroke="#fff" stroke-width="44"/></g></g></svg>
@@ -376,15 +430,15 @@ a.btn{color:inherit}
 <div class="bsel hidden" id="bsel"></div>
 <!-- ================= ĐIỀU KHIỂN ================= -->
 <section id="tab-ctl" class="tab">
-  <div class="ctl-head"><h1>Thiết bị</h1><span class="muted" id="onCount"></span></div>
-  <div class="quick">
-    <button class="btn" id="allOn"><span data-i="power"></span>Bật hết</button>
+  <div class="ctl-head"><h1 id="onCount">Thiết bị</h1><span class="muted" id="onSub">Chạm vào thẻ để bật hoặc tắt</span></div>
+  <button class="outbar hidden" id="outBar"><span class="say-i" data-i="home"></span><span class="grow"><b>Đưa nút ra màn hình chính</b><small>Chạm là bật/tắt, không cần mở app</small></span>›</button>
+  <div id="pins"><div class="empty">Đang tải…</div></div>
+  <div class="quick" id="quickAll">
     <button class="btn" id="allOff"><span data-i="power"></span>Tắt hết</button>
+    <button class="btn" id="allOn"><span data-i="bulb"></span>Bật hết</button>
   </div>
   <button class="bill hidden" id="billBtn"></button>
-  <div id="pins"><div class="empty">Đang tải…</div></div>
-  <button class="board-add hidden" id="boardAdd"><span data-i="plus"></span>Thêm mạch (ESP32 / ESP8266)</button>
-  <p class="muted" style="font-size:12.5px;text-align:center;margin-top:14px">Bấm <b>✎</b> để sửa thiết bị. Bấm biểu tượng <b>điện thoại</b> (hoặc nhấn giữ thẻ) để đưa nút bật/tắt ra màn hình chính. <b>Máy lạnh:</b> chạm là bật/tắt, nhấn giữ là mở remote.</p>
+  <button class="board-add hidden" id="boardAdd"><span data-i="plus"></span>Thêm mạch mới</button>
 </section>
 
 <!-- ================= HẸN GIỜ ================= -->
@@ -422,45 +476,45 @@ a.btn{color:inherit}
     <div class="heard" id="vHeard"></div>
     <div class="vres" id="vRes"></div>
     <div class="note hidden" id="vSupport" style="text-align:left"></div>
-    <div style="text-align:left;margin-top:12px">
+    <details class="adv" style="text-align:left;margin-top:12px"><summary>Tuỳ chọn khi nói</summary>
       <div class="opt"><div>Nghe liên tục<small>Luôn nghe khi app đang mở, nghe được “bật/tắt + tên thiết bị” là làm ngay</small></div><label class="tg"><input type="checkbox" id="vCont"><span></span></label></div>
       <div class="opt"><div>Bắt buộc từ đánh thức<small>Chỉ làm theo câu có từ đánh thức (VD “hey bật…”) – nên bật nếu nghe liên tục ở chỗ đông người</small></div><label class="tg"><input type="checkbox" id="vWake"><span></span></label></div>
       <div class="opt"><div>Tự nghe khi mở app<small>Mở app là nghe ngay, không cần bấm mic</small></div><label class="tg"><input type="checkbox" id="vAuto"><span></span></label></div>
       <div class="opt"><div>Đọc phản hồi<small>Điện thoại nói “Đã bật …” sau mỗi lệnh</small></div><label class="tg"><input type="checkbox" id="vSpeak"><span></span></label></div>
-    </div>
+    </details>
     <div class="row" style="margin-top:10px"><input type="text" class="grow" id="vText" placeholder="Gõ thử: bật đèn phòng khách, máy lạnh 25 độ"><button class="btn" id="vSend">Gửi</button></div>
   </div>
-  <div class="card">
+  <div class="card" id="bgCard">
+    <h2><span data-i="talk"></span>Trọng Phúc Talk (Android)</h2>
+    <p class="muted">App phụ chạy trên điện thoại. Cài một lần, dùng được ba việc:</p>
+    <ul class="steps">
+      <li><b>Nghe ngầm:</b> nói thẳng “bật đèn ngủ” là làm, không cần mở app. Bật thì chạy nền, tắt thì dừng hẳn và để lại một thông báo hỏi bật lại.</li>
+      <li><b>Nút ngoài màn hình chính:</b> chạm là bật/tắt, có cả remote máy lạnh.</li>
+      <li><b>Nhắc tắt:</b> báo khi thiết bị bật quá lâu, có nút <b>Tắt ngay</b>.</li>
+    </ul>
+    <div class="sp"></div>
+    <div class="grid2 hidden" id="bgBtns"><a class="btn" href="trong-phuc-talk.apk?v=2.0" download="trong-phuc-talk.apk">1. Tải và cài app</a><button class="btn primary" id="bgSend">2. Chuyển mạch sang</button></div>
+    <div class="note" id="bgNote"></div>
+  </div>
+  <div class="card" data-fold="v-nhieu">
     <h2><span data-i="list"></span>Nhiều việc trong một câu</h2>
     <p class="muted" style="margin:0">Nói liền nhau, app làm lần lượt: <b>“tắt đèn phòng, bật đèn ngủ”</b>, <b>“tắt đèn phòng và quạt”</b>, <b>“tắt hết, bật đèn cổng”</b>.</p>
   </div>
-  <div class="card">
+  <div class="card" data-fold="v-hen">
     <h2><span data-i="clock"></span>Hẹn giờ bằng giọng nói</h2>
     <p class="muted">Bắt đầu bằng <b>“hẹn giờ”</b>, nói tên thiết bị rồi giờ bật, giờ tắt. Lịch lưu trong mạch nên tắt app vẫn chạy.</p>
     <div class="exs" id="henEx"><button type="button">hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt</button><button type="button">hẹn giờ đèn phòng khách từ 6 giờ tối đến 10 giờ tối</button><button type="button">hẹn giờ đèn bếp thứ 2 đến thứ 6 5h30 bật</button><button type="button">hẹn giờ tắt quạt sau 30 phút</button><button type="button">bật quạt trong 2 tiếng</button><button type="button">huỷ hẹn giờ đèn phòng ngủ</button></div>
     <p class="muted" style="font-size:12.5px;margin:10px 0 0">Không nói ngày thì lịch chạy <b>hằng ngày</b>. Chạm vào một câu để đưa lên ô gõ thử.</p>
   </div>
-  <div class="card">
-    <h2><span data-i="list"></span>Câu lệnh của từng thiết bị</h2>
+  <div class="card" data-fold="v-cau">
+    <h2><span data-i="mic"></span>Câu lệnh của từng thiết bị</h2>
     <p class="muted"><span id="vMultiNote"></span>Câu nói = <b>bật/tắt</b> + <b>tên thiết bị</b> (hoặc câu lệnh riêng), không cần “hey”. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói “tắt tất cả / tắt hết” để tắt mọi thứ.</p>
     <div id="voiceList"></div>
     <label class="lbl">Từ đánh thức (không bắt buộc, chỉ dùng khi bật “Bắt buộc từ đánh thức”)</label>
     <div class="row"><input type="text" class="grow" id="wakeIn"><button class="btn" id="wakeSave">Lưu</button></div>
   </div>
-  <div class="card" id="bgCard">
-    <h2><span data-i="hand"></span>Nghe ngầm – không cần mở app (Android)</h2>
-    <p class="muted">App phụ <b>TP Nghe</b> chạy nền và nghe liên tục: nói thẳng <b>“bật đèn ngủ”</b> là làm, không cần mở app. Điện thoại vào <b>WiFi nhà</b> (thấy được mạch) thì tự bật mic, ra ngoài thì tự tắt mic cho đỡ pin. Vẫn bật/tắt mic bằng tay được.<br>TP Nghe cũng <b>báo như tin nhắn khi thiết bị bật quá lâu</b> (cài trong phần sửa từng thiết bị), có nút <b>Tắt ngay</b>, báo được cả khi đang ở ngoài.</p>
-    <ol class="steps">
-      <li>Bấm <b>Tải app TP Nghe</b>, mở file vừa tải và chọn <b>Cài đặt</b>. Điện thoại hỏi “nguồn không xác định” thì cho phép Chrome.</li>
-      <li>Quay lại đây, bấm <b>Chuyển mạch sang TP Nghe</b>: danh sách mạch được chép sang, không phải gõ lại mật khẩu.</li>
-      <li>Bấm <b>BẬT NGHE NGẦM</b>.</li>
-    </ol>
-    <div class="sp"></div>
-    <div class="grid2 hidden" id="bgBtns"><a class="btn" href="tp-nghe.apk?v=1.7" download="tp-nghe.apk">1 · Tải app TP Nghe 1.7</a><button class="btn primary" id="bgSend">2 · Chuyển mạch sang TP Nghe</button></div>
-    <div class="note" id="bgNote"></div>
-  </div>
-  <div class="card">
-    <h2><span data-i="phone"></span>iPhone – Siri Phím tắt</h2>
+  <div class="card" data-fold="v-siri">
+    <h2><span data-i="phone"></span>iPhone: dùng Siri Phím tắt</h2>
     <p class="muted">iPhone không cho app nghe ngầm, nên dùng Siri:</p>
     <ol class="steps">
       <li>Mở app <b>Phím tắt</b> → <b>+</b> → thêm tác vụ <b>Đọc chính tả văn bản</b>, rồi <b>Mã hoá URL</b>.</li>
@@ -476,6 +530,7 @@ a.btn{color:inherit}
 
 <!-- ================= RGB ================= -->
 <section id="tab-rgb" class="tab hidden">
+  <button class="btn sm" id="rgbBack" style="margin-bottom:12px">‹ Cài đặt</button>
   <div class="card led-card">
     <div class="led-wrap"><div class="led-dot" id="ledDot"></div></div>
     <div style="min-width:0">
@@ -513,7 +568,7 @@ a.btn{color:inherit}
 
 <!-- ================= CÀI ĐẶT ================= -->
 <section id="tab-set" class="tab hidden">
-  <div class="card" id="wifiCard">
+  <div class="card" id="wifiCard" data-fold="wifi">
     <h2><span data-i="wifi"></span>WiFi</h2>
     <div class="sp"></div>
     <div class="wifi-now" id="wifiNow"></div>
@@ -531,19 +586,27 @@ a.btn{color:inherit}
       <div class="sp"></div>
       <div class="grid2"><button class="btn sm" id="wPortal">Bật lại WiFi cài đặt</button><button class="btn sm danger" id="wForget">Quên WiFi</button></div>
     </div>
-    <div class="note hidden" id="wifiRemote">Đổi WiFi: giữ nút <b>BOOT</b> trên mạch 5 giây, dùng điện thoại vào WiFi <b id="apName2">htp.phuc-XXXX</b> (mật khẩu = mật khẩu thiết bị) rồi mở <b>http://192.168.4.1</b>.</div>
+    <div class="note hidden" id="wifiRemote"><span class="esp">Đổi WiFi: giữ nút <b>BOOT</b> trên mạch 5 giây, dùng điện thoại vào WiFi <b id="apName2">htp.phuc-XXXX</b> (mật khẩu = mật khẩu thiết bị) rồi mở <b>http://192.168.4.1</b>.</span><span class="uno">Đổi WiFi: Arduino UNO R4 ghi WiFi trong code. Sửa <b>WIFI_SSID</b> và <b>WIFI_PASS</b> trong <b>config.h</b> rồi nạp lại. Thiết bị và lịch đã cài vẫn giữ nguyên.</span></div>
   </div>
 
-  <div class="card">
-    <h2><span data-i="chip"></span>Thiết bị &amp; chân GPIO</h2>
+  <button class="card navrow" id="rgbGo"><span data-i="sun"></span><span class="grow">Đèn báo trên mạch</span>›</button>
+
+  <div class="card" data-fold="nen">
+    <h2><span data-i="palette"></span>Màu nền</h2>
+    <p class="muted">Nền là bầu trời. Để tự động thì sáng, trưa, chiều, tối mỗi lúc một màu.</p>
+    <div class="chips" id="skyPick"><button class="chip" data-sk="auto">Tự động</button><button class="chip" data-sk="dawn">Bình minh</button><button class="chip" data-sk="day">Ban ngày</button><button class="chip" data-sk="dusk">Hoàng hôn</button><button class="chip" data-sk="night">Ban đêm</button></div>
+  </div>
+
+  <div class="card" data-fold="chan">
+    <h2><span data-i="plug"></span>Thiết bị và chân mạch</h2>
     <p class="muted">Thêm, đổi tên, đổi chân hoặc xoá thiết bị ở tab <b>Điều khiển</b> (nút ＋ và ✎). Mỗi thiết bị chọn được mức kích <b>LOW = BẬT</b> hoặc <b>HIGH = BẬT</b>.</p>
     <div id="pinCfgList"></div>
     <div class="sp"></div>
     <button class="btn primary" id="pinCfgSave" style="width:100%"><span data-i="plus"></span>Thêm thiết bị</button>
   </div>
 
-  <div class="card">
-    <h2><span data-i="gear"></span>Hệ thống</h2>
+  <div class="card" data-fold="he">
+    <h2><span data-i="gear"></span>Tên mạch và hệ thống</h2>
     <label class="lbl">Tên thiết bị</label>
     <input type="text" id="sName">
     <div class="opt" style="margin-top:8px"><div>Nhớ trạng thái khi mất điện<small>Có điện lại thì bật/tắt như trước</small></div><label class="tg"><input type="checkbox" id="sRestore"><span></span></label></div>
@@ -555,8 +618,8 @@ a.btn{color:inherit}
     <button class="btn danger sm" id="sReboot">Khởi động lại mạch</button>
   </div>
 
-  <div class="card" id="secCard">
-    <h2><span data-i="lock"></span>Bảo mật &amp; mật khẩu</h2>
+  <div class="card" id="secCard" data-fold="sec">
+    <h2><span data-i="lock"></span>Mật khẩu và bảo mật</h2>
     <p class="muted">Chỉ ai biết <b>mật khẩu thiết bị</b> mới điều khiển được. Mọi lệnh đều được ký bằng mật khẩu (kể cả khi điều khiển từ xa), nên nhà khác dùng chung máy chủ cũng không gửi lệnh được.</p>
     <div class="warn-note hidden" id="defpwNote">⚠ Mạch đang dùng mật khẩu mặc định <b>htp12345</b>. Hãy đổi ngay bên dưới.</div>
     <label class="lbl">Mật khẩu hiện tại</label>
@@ -568,7 +631,7 @@ a.btn{color:inherit}
     <input type="password" id="pwNew2" autocomplete="new-password">
     <div class="sp"></div>
     <button class="btn primary" id="pwSave" style="width:100%">Đổi mật khẩu</button>
-    <div class="note">Đổi xong, các điện thoại khác phải đăng nhập lại; WiFi cài đặt <b>htp.phuc-XXXX</b> cũng dùng mật khẩu mới. <b>Quên mật khẩu:</b> giữ nút BOOT trên mạch 15 giây để về mật khẩu trong code (config.h).</div>
+    <div class="note">Đổi xong, các điện thoại khác phải đăng nhập lại<span class="esp">; WiFi cài đặt <b>htp.phuc-XXXX</b> cũng dùng mật khẩu mới. <b>Quên mật khẩu:</b> giữ nút BOOT trên mạch 15 giây để về mật khẩu trong code (config.h)</span><span class="uno">. <b>Quên mật khẩu:</b> đặt mật khẩu khác trong config.h rồi nạp lại</span>.</div>
     <div id="apiBox" class="hidden">
       <label class="lbl">Khoá API cho Siri Phím tắt / tự động hoá (chỉ dùng trong WiFi nhà, chỉ bật/tắt được)</label>
       <div class="item"><b class="mono grow" id="apiKeyV" style="font-size:15px"></b><button class="btn sm" id="apiCopy"><span data-i="copy"></span>Chép</button><button class="btn sm" id="apiNew">Đổi khoá</button></div>
@@ -577,7 +640,7 @@ a.btn{color:inherit}
     <button class="btn danger sm" id="logoutBtn">Đăng xuất mạch này khỏi máy này</button>
   </div>
 
-  <div class="card" id="boardCard">
+  <div class="card" id="boardCard" data-fold="mach">
     <h2><span data-i="chip"></span>Loại mạch</h2>
     <div class="kv" id="chipKv" style="margin-top:8px"></div>
     <p class="muted" style="margin-top:12px">Chọn đúng phiên bản bo để có đúng danh sách chân và đèn báo. Mạch sẽ khởi động lại sau khi đổi.</p>
@@ -589,13 +652,13 @@ a.btn{color:inherit}
     <button class="btn" id="genOpen2" style="width:100%"><span data-i="plus"></span>Tạo code nạp cho mạch mới</button>
   </div>
 
-  <div class="card" id="cloudCard">
-    <h2><span data-i="cloud"></span>App điện thoại &amp; điều khiển từ xa</h2>
+  <div class="card" id="cloudCard" data-fold="cloud">
+    <h2><span data-i="cloud"></span>Các mạch và điều khiển từ xa</h2>
     <p class="muted" id="cloudIntro"></p>
     <div id="cloudBody"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-fold="cai">
     <h2><span data-i="phone"></span>Cài app lên điện thoại</h2>
     <button class="btn primary hidden" id="installBtn" style="width:100%;margin:8px 0">Cài app Trọng Phúc Smart</button>
     <ol class="steps">
@@ -604,7 +667,7 @@ a.btn{color:inherit}
     </ol>
     <div class="note" id="installNote"></div>
   </div>
-  <div class="foot"><b>Trọng Phúc Smart</b> · app bản 2.9 · ESP32 · ESP32-S3 · ESP32-C3 · ESP8266<br>Ý tưởng &amp; phát triển: Trọng Phúc (htp.phuc)</div>
+  <div class="foot"><b>Trọng Phúc Smart</b> · bản 3.0<br>Ý tưởng và phát triển: Trọng Phúc (htp.phuc)</div>
 </section>
 </main>
 
@@ -630,7 +693,7 @@ a.btn{color:inherit}
       <div class="err hidden" id="lgErr"></div>
       <div class="warn-note hidden" id="lgHint"></div>
     </form>
-    <p class="muted" style="font-size:12.5px;margin-top:16px">Mật khẩu thiết bị là mật khẩu bạn đặt trong code (config.h) khi nạp. Quên mật khẩu: giữ nút BOOT trên mạch 15 giây.</p>
+    <p class="muted" style="font-size:12.5px;margin-top:16px">Mật khẩu thiết bị là mật khẩu bạn đặt trong code (config.h) khi nạp. Quên mật khẩu: giữ nút BOOT trên mạch 15 giây (UNO R4: đổi mật khẩu trong config.h rồi nạp lại).</p>
     <button class="linkbtn" id="lgGen">Chưa có mạch? Chọn loại mạch &amp; tải code nạp</button>
   </div>
 </div>
@@ -645,14 +708,23 @@ a.btn{color:inherit}
       <div class="boards" id="genBoards"></div>
     </div>
     <div class="card">
-      <h2>2 · Mật khẩu thiết bị</h2>
+      <h2>2 · Mạch này điều khiển gì?</h2>
+      <div class="kinds" id="gKind" style="grid-template-columns:1fr 1fr;margin-top:10px"><button data-v="0"><span data-i="bulb"></span>Đèn, quạt, ổ cắm</button><button data-v="1" class="cool"><span data-i="snow"></span>Có thêm máy lạnh</button></div>
+      <div id="gWires"></div>
+    </div>
+    <div class="card hidden" id="gWifi">
+      <h2>WiFi nhà bạn</h2>
+      <p class="muted">UNO R4 không có trang cài WiFi như ESP, nên tên và mật khẩu WiFi được ghi sẵn vào code. App chỉ ghi vào file bạn tải, không gửi đi đâu. Chỉ dùng được WiFi 2,4 GHz.</p>
+      <div class="grid2"><div><label class="lbl">Tên WiFi</label><input type="text" id="gSsid" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32"></div><div><label class="lbl">Mật khẩu WiFi</label><input type="text" id="gWpass" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="63"></div></div>
+    </div>
+    <div class="card">
+      <h2>3 · Mật khẩu thiết bị</h2>
       <p class="muted">Web/app phải nhập đúng mật khẩu này mới vào được. Nhà khác không biết mật khẩu thì không điều khiển được mạch của bạn.</p>
       <label class="lbl">Mật khẩu thiết bị (8–64 ký tự)</label>
       <div class="pw"><input type="password" id="gPass" autocomplete="new-password" placeholder="VD: NhaPhuc@2026"><button type="button" id="gEye" aria-label="Hiện mật khẩu"><span data-i="eye"></span></button></div>
       <div class="meter"><i id="gMeter"></i></div>
       <div class="muted" id="gPassMsg" style="font-size:12.5px;margin-top:6px"></div>
-      <div class="opt" style="margin-top:6px"><div>WiFi cài đặt cũng cần mật khẩu này<small>WiFi htp.phuc-XXXX do mạch phát ra sẽ có mật khẩu, người lạ không vào được</small></div><label class="tg"><input type="checkbox" id="gApPw" checked><span></span></label></div>
-      <div class="opt"><div>Mạch này điều khiển máy lạnh (hồng ngoại)<small>Thêm được thiết bị “Máy lạnh”: LED phát IR + mắt thu VS1838B. Cần cài thêm thư viện IRremoteESP8266. ESP8266 phải dùng bộ board esp8266 bản 3.1.1</small></div><label class="tg"><input type="checkbox" id="gAc"><span></span></label></div>
+      <div class="opt" id="gApRow" style="margin-top:6px"><div>WiFi cài đặt cũng cần mật khẩu này<small>WiFi htp.phuc-XXXX do mạch phát ra sẽ có mật khẩu, người lạ không vào được</small></div><label class="tg"><input type="checkbox" id="gApPw" checked><span></span></label></div>
       <details class="adv"><summary>Điều khiển từ xa (nâng cao)</summary>
         <label class="lbl">Link app của bạn (GitHub Pages)</label><input type="url" id="gApp" placeholder="https://ten-ban.github.io/htp-phuc/">
         <div class="grid2"><div><label class="lbl">Máy chủ MQTT</label><input type="text" id="gHost" value="broker.emqx.io" autocapitalize="off"></div><div><label class="lbl">Cổng</label><input type="number" id="gPort" value="1883"></div></div>
@@ -662,7 +734,7 @@ a.btn{color:inherit}
       </details>
     </div>
     <div class="card">
-      <h2>3 · Công cụ nạp</h2>
+      <h2>4 · Tải và nạp code</h2>
       <div class="seg" id="gTool" style="margin-top:10px"><button data-v="arduino" class="on">Arduino IDE</button><button data-v="pio">PlatformIO</button></div>
       <ol class="steps" id="gSteps"></ol>
       <div class="sp"></div>
@@ -676,7 +748,6 @@ a.btn{color:inherit}
   <button data-tab="ctl" class="on"><span data-i="bulb"></span>Điều khiển</button>
   <button data-tab="sch"><span data-i="clock"></span>Hẹn giờ</button>
   <button data-tab="voice"><span data-i="mic"></span>Giọng nói</button>
-  <button data-tab="rgb"><span data-i="sun"></span>Đèn RGB</button>
   <button data-tab="set"><span data-i="gear"></span>Cài đặt</button>
 </nav>
 <div class="sheet hidden" id="sheet"><div class="sheet-bg" id="sheetBg"></div><div class="sheet-body" id="sheetBody"></div></div>
@@ -724,8 +795,20 @@ const ICON = {
   copy: `<svg viewBox="0 0 24 24" ${P}><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`,
   snow: `<svg viewBox="0 0 24 24" ${P}><path d="M12 2v20M4.9 7l14.2 10M4.9 17 19.1 7M9 4l3 3 3-3M9 20l3-3 3 3M3.5 9.6l4.1-.6-1.6-3.8M20.5 14.4l-4.1.6 1.6 3.8M3.5 14.4l4.1.6-1.6 3.8M20.5 9.6l-4.1-.6 1.6-3.8"/></svg>`,
   remote: `<svg viewBox="0 0 24 24" ${P}><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><path d="M10 12h4M10 15.5h4M10 19h4"/></svg>`,
+  fan: `<svg viewBox="0 0 24 24" ${P}><path d="M12,10.4c-1,-2.6 -0.6,-6.6 2,-7.4 2.7,-0.8 4,2.3 2.4,4.3 -1.1,1.4 -2.9,2 -3,3.1"/><path d="M13.6,12c2.6,-1 6.6,-0.6 7.4,2 0.8,2.7 -2.3,4 -4.3,2.4 -1.4,-1.1 -2,-2.9 -3.1,-3"/><path d="M12,13.6c1,2.6 0.6,6.6 -2,7.4 -2.7,0.8 -4,-2.3 -2.4,-4.3 1.1,-1.4 2.9,-2 3,-3.1"/><path d="M10.4,12c-2.6,1 -6.6,0.6 -7.4,-2 -0.8,-2.7 2.3,-4 4.3,-2.4 1.4,1.1 2,2.9 3.1,3"/><path d="M12,10.4a1.6,1.6 0,1 0,0 3.2a1.6,1.6 0,1 0,0 -3.2z"/></svg>`,
+  tv: `<svg viewBox="0 0 24 24" ${P}><path d="M4,5h16a1,1 0,0 1,1 1v10a1,1 0,0 1,-1 1H4a1,1 0,0 1,-1 -1V6a1,1 0,0 1,1 -1z"/><path d="M8,21h8"/></svg>`,
+  drop: `<svg viewBox="0 0 24 24" ${P}><path d="M12,3c3.4,4.2 6,7.2 6,10.6a6,6 0,0 1,-12 0C6,10.2 8.6,7.2 12,3z"/></svg>`,
+  plug: `<svg viewBox="0 0 24 24" ${P}><path d="M9,2v6"/><path d="M15,2v6"/><path d="M6,8h12v3a6,6 0,0 1,-12 0z"/><path d="M12,17v5"/></svg>`,
+  talk: `<svg viewBox="0 0 24 24" ${P}><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9 9.5v3M12 8v6M15 9.5v3"/></svg>`,
+  palette: `<svg viewBox="0 0 24 24" ${P}><path d="M12 3a9 9 0 0 1 0 18z"/><circle cx="12" cy="12" r="9"/></svg>`,
   home: `<svg viewBox="0 0 24 24" ${P}><rect x="5" y="2" width="14" height="20" rx="3"/><rect x="8.5" y="6" width="3" height="3" rx=".6"/><rect x="12.5" y="6" width="3" height="3" rx=".6"/><rect x="8.5" y="10.5" width="3" height="3" rx=".6"/><path d="M11 18h2"/></svg>`,
 };
+// Biểu tượng theo tên thiết bị (giống nút ngoài màn hình chính của Trọng Phúc Talk)
+function devIcon(p) {
+  if (p.ac) return ICON.snow;
+  const n = vnorm(p.n), has = (...w) => w.some(x => n.includes(' ' + x + ' '));
+  return has('den', 'bong') ? ICON.bulb : has('quat') ? ICON.fan : has('tivi', 'tv', 'ti vi') ? ICON.tv : has('bom', 'nuoc', 'ho ca', 'may loc') ? ICON.drop : has('o cam', 'sac') ? ICON.plug : ICON.power;
+}
 function paintIcons(root = document) { $$('[data-i]', root).forEach(e => { if (!e.firstChild) e.innerHTML = ICON[e.dataset.i] || ''; }); }
 
 function toast(msg, type = '') {
@@ -987,7 +1070,7 @@ const Cloud = {
   // Mở lại app sau khi chạy nền lâu: kết nối cũ thường đã chết mà chưa biết → nối lại ngay
   resume(hiddenMs) {
     if (!this.client || !S.loggedIn) return;
-    if (hiddenMs > 15000 || !this.client.connected) { this.cfgSig = ''; this.connect(); }
+    if (hiddenMs > 15000 || !this.client.connected) { this.cfgSig = ''; this.connect().then(ok => { if (ok && hiddenMs > 60000) loadAll().catch(() => {}); }); }
   },
   async callK(k, p) {
     if (this.connecting) await this.connecting;
@@ -1013,7 +1096,7 @@ const Cloud = {
 
 /* ---------- Nhắc tắt thiết bị bật quá lâu ----------
    Cài cho từng thiết bị (số giờ + việc làm khi quá giờ). Lưu trong máy và gửi lên máy chủ MQTT
-   (topic htpphuc/<mã>/nhac, máy chủ giữ lại, ký bằng khoá của mạch) để app TP Nghe trên Android
+   (topic htpphuc/<mã>/nhac, máy chủ giữ lại, ký bằng khoá của mạch) để app Trọng Phúc Talk trên Android
    đếm giờ và báo như tin nhắn, kể cả khi app này đang đóng. Mạch không cần nạp lại code.            */
 const NHAC = {
   A: [['Nhắc lại', 'Báo trên điện thoại. Đủ số giờ nữa mà vẫn bật thì báo lại'],
@@ -1033,7 +1116,7 @@ const NHAC = {
     this.save(); this.pub(k);
   },
   save() { if (MODE === 'cloud') LS.set('nhac', this.all); },
-  // Gửi bản đang có lên máy chủ (giữ lại cho TP Nghe). Chưa có kết nối thì gửi khi kết nối lại.
+  // Gửi bản đang có lên máy chủ (giữ lại cho Trọng Phúc Talk). Chưa có kết nối thì gửi khi kết nối lại.
   pub(k) {
     const x = this.all[k], b = BR.s(k), cl = Cloud.client;
     if (!x || !b.key || !cl || !cl.connected) return false;
@@ -1345,10 +1428,12 @@ const BOARD_CAT = [
     ard: ['Board: <b>ESP32C3 Dev Module</b>', 'USB CDC On Boot: <b>Enabled</b>', 'Partition Scheme: <b>Huge APP (3MB No OTA/1MB SPIFFS)</b>'], note: 'Có LED RGB như ESP32-S3.' },
   { id: 'esp8266-nodemcu', chip: 'ESP8266', name: 'NodeMCU v2/v3 · Wemos D1 mini', pins: ['D1','D2','D5','D6','D7','D0'], led: 'LED xanh · GPIO2 (D4)', env: 'nodemcuv2', core: 'esp8266',
     ard: ['Board: <b>NodeMCU 1.0 (ESP-12E Module)</b> hoặc <b>LOLIN(WEMOS) D1 R2 &amp; mini</b>', 'Flash Size: <b>4MB (FS:2MB OTA:~1019KB)</b>', 'Upload Speed: <b>921600</b>'], note: 'Dùng D1, D2, D5, D6, D7, D0. Wemos D1 mini với PlatformIO: đổi env thành d1_mini.' },
+  { id: 'uno-r4-wifi', chip: 'UNO R4', name: 'Arduino UNO R4 WiFi', pins: ['D4','D5','D6','D7','D8','D9','D10','D11','D12','A0','A1','A2','A3','D2','D3'], led: 'Đèn L trên mạch (sáng khi có WiFi)', env: 'uno_r4_wifi', core: 'renesas',
+    ard: ['Board: <b>Arduino UNO R4 WiFi</b>'], note: 'Chân ra 5V, dùng thẳng với relay 5V. Máy lạnh: loại mã Whirlpool (Nagakawa, Whirlpool).' },
   { id: 'esp8266-esp01', chip: 'ESP8266', name: 'ESP-01 / ESP-01S (1MB)', pins: ['GPIO0','GPIO2'], led: 'Không có đèn báo', env: 'esp01_1m', core: 'esp8266',
     ard: ['Board: <b>Generic ESP8266 Module</b>', 'Flash Size: <b>1MB (FS:64KB OTA:~470KB)</b>', 'Cần mạch nạp USB–ESP01 (giữ GPIO0 xuống GND khi nạp)'], note: '2 chân, hợp với module relay 1–2 kênh cho ESP-01.' },
 ];
-const CHIP_COLOR = { 'ESP32-S3': '#22d3a6', 'ESP32': '#3b82f6', 'ESP32-C3': '#f59e0b', 'ESP8266': '#ec4899' };
+const CHIP_COLOR = { 'ESP32-S3': '#22d3a6', 'ESP32': '#3b82f6', 'ESP32-C3': '#f59e0b', 'ESP8266': '#ec4899', 'UNO R4': '#00a3ad' };
 
 /* ---------- Thiết bị giả lập (xem thử giao diện) ---------- */
 function makeDemo(o) {
@@ -1368,7 +1453,7 @@ function makeDemo(o) {
     d.pins = b.pins.map((g, i) => { const u = pick.indexOf(i); return { g, n: u >= 0 && nm[u] ? nm[u][0] : label(g), v: u >= 0 && nm[u] ? nm[u][1] : '', h: u >= 0 ? 0 : 1, on: (o.on || []).includes(i) ? 1 : 0, tEnd: i === o.tmr ? Date.now() + 1490e3 : 0, ta: 0, u: u >= 0 ? 220 : 0, w: u >= 0 ? (o.w || [36, 18, 12, 55])[u] || 0 : 0, use: u >= 0 ? (o.sec || [[4.2, 96.5, 151, 420], [2.6, 71, 118, 300], [1.1, 33.4, 52, 160], [6.5, 140, 233, 610]])[u] : [0, 0, 0, 0] }; });
     // máy lạnh (thiết bị ảo chân 60) – mạch có từ 3 chân trở lên
     if (b.pins.length >= 3) d.pins.push({ g: 60, n: 'Máy lạnh', v: o.ac ? 'máy lạnh, điều hòa, điều hoà' : '', h: o.ac ? 0 : 1, on: o.ac && o.ac.on ? 1 : 0, tEnd: 0, ta: 0, u: o.ac ? 220 : 0, w: o.ac ? 950 : 0, use: o.ac ? [2.4, 61, 140, 300] : [0, 0, 0, 0], ac: 1 });
-    d.ac = Object.assign({ tx: b.chip === 'ESP8266' ? 4 : 4, rx: b.chip === 'ESP8266' ? 14 : 5, pr: '', model: 1, m: 'cool', t: 25, f: 'auto', sw: 0, src: '', at: 0 }, o.ac || {});
+    d.ac = Object.assign({ tx: b.chip === 'ESP8266' ? 4 : 4, rx: b.chip === 'ESP8266' ? 14 : 5, pr: '', model: 1, m: 'cool', t: 25, f: 'auto', sw: 0, src: '', at: 0, gap: 8, n: 0, swl: 0, lrn: -1, lrnAt: 0, pwAt: 0, due: 0, real: o.ac && o.ac.on ? 1 : 0 }, o.ac || {});
   };
   const acPin = () => d.pins.find(p => p.ac), acVis = () => !!(acPin() && !acPin().h);
   const brd = () => BOARD_CAT.find(x => x.id === d.board);
@@ -1385,30 +1470,38 @@ function makeDemo(o) {
     else if (now - d.wakeAt < 600e3) { g = d.ledlv; st = 'green'; } else { st = 'standby'; pat = 'off'; }
     return { mode: x.mode, st, pat, kind, pin: parseInt((brd().led.match(/GPIO(\d+)/) || [0, -1])[1]), r, g, b, tr: x.tr, tg: x.tg, tb: x.tb, tbr: x.tbr, standby: st === 'green' ? Math.round((600e3 - (now - d.wakeAt)) / 1000) : -1, testLeft: x.mode !== 'status' ? Math.round((300e3 - (now - x.at)) / 1000) : -1, lv: d.ledlv };
   };
+  // giống mạch thật: lệnh nguồn cách nhau ít nhất gap giây, bấm liên tiếp thì gộp lại
+  const acGo = () => {
+    const x = acPin(), a = d.ac, now = Date.now(); if (!x) return;
+    if (a.lrn >= 0 && now - a.lrnAt > 4000) { a.swl |= a.lrn ? 2 : 1; a.lrn = -1; }
+    if (a.real === x.on) { a.due = 0; return; }
+    if (a.pwAt && now - a.pwAt < a.gap * 1000) { a.due = a.pwAt + a.gap * 1000; return; }
+    a.real = x.on; a.pwAt = now; a.due = 0; a.n++;
+  };
   const status = () => {
-    const now = Date.now(), t = new Date();
+    acGo(); const now = Date.now(), t = new Date();
     d.pins.forEach(p => { if (p.tEnd && now >= p.tEnd) { p.on = p.ta; p.tEnd = 0; } });
     if (d.tr === 'run' && now - d.tryAt > 3500) { if (d.tryPass.length >= 8) { d.tr = 'ok'; d.wifi.ssid = d.trySsid; d.wakeAt = now; } else d.tr = 'fail'; }
     return {
       ok: true, t: `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`, tok: 1, wday: t.getDay(), up: Math.round((now - d.start) / 1000), heap: 241336, chip: brd().chip, board: d.board,
       wifi: { sta: 1, ssid: d.wifi.ssid, ip: d.wifi.ip, rssi: -54, saved: 1, ap: d.tr === 'run' ? 1 : 0, apSsid: 'htp.phuc-1A2B', apIp: '', apClients: 0, try: d.tr, trySsid: d.trySsid, tryMsg: d.tr === 'ok' ? d.wifi.ip : d.tr === 'fail' ? 'Sai mật khẩu hoặc WiFi không phản hồi' : '', host: 'htpphuc-1a2b.local' },
       mqtt: { en: 1, conn: 1 }, rgb: rgbNow(),
-      ...(acVis() ? { ac: { p: acPin().on, m: d.ac.m, t: d.ac.t, f: d.ac.f, sw: d.ac.sw, pr: d.ac.pr, ok: d.ac.pr ? 1 : 0, rx: d.ac.rx >= 0 ? 1 : 0, src: d.ac.src, ago: d.ac.at ? Math.round((now - d.ac.at) / 1000) : -1 } } : {}),
+      ...(acVis() ? { ac: { p: acPin().on, m: d.ac.m, t: d.ac.t, f: d.ac.f, sw: d.ac.sw, pr: d.ac.pr, ok: d.ac.pr ? 1 : 0, rx: d.ac.rx >= 0 ? 1 : 0, src: d.ac.src, ago: d.ac.at ? Math.round((now - d.ac.at) / 1000) : -1, w: d.ac.due ? Math.max(1, Math.ceil((d.ac.due - now) / 1000)) : 0, n: d.ac.n, e: 1, gap: d.ac.gap, lrn: d.ac.lrn, swl: d.ac.swl } } : {}),
       pins: d.pins.map(p => ({ g: p.g, on: p.on, tm: p.tEnd ? Math.round((p.tEnd - now) / 1000) : 0, ta: p.ta }))
     };
   };
   const config = () => ({
-    ok: true, name: d.name, fw: '2.5.0', key: d.devKey, restore: d.restore, wake: d.wake, ledlv: d.ledlv, rgbPin: rgbNow().pin, appurl: d.appurl, wsurl: d.wsurl,
+    ok: true, name: d.name, fw: '2.7.0', key: d.devKey, restore: d.restore, wake: d.wake, ledlv: d.ledlv, rgbPin: rgbNow().pin, appurl: d.appurl, wsurl: d.wsurl,
     defpw: d.pw === 'htp12345' ? 1 : 0, lowtx: d.lowtx ? 1 : 0, apikey: d.apikey, boardName: brd().name, host: 'htpphuc-1a2b.local', chip: brd().chip, board: d.board,
     chipInfo: { chip: brd().chip, model: brd().chip, rev: 0, flash: 16777216, psram: 8388608, mhz: 240, mac: '24:6F:28:1A:2B:3C' },
     boards: BOARD_CAT.filter(b => b.chip === brd().chip).map(b => ({ id: b.id, name: b.name, n: b.pins.length, note: b.note })),
     mqtt: { ...d.mqtt }, pins: d.pins.map(p => ({ g: p.g, l: label(p.g), n: p.n, v: p.v, h: p.h, lv: p.lv || 0, u: p.u, w: p.w, ...(p.ac ? { ac: 1 } : acVis() && (p.g == d.ac.tx || p.g == d.ac.rx) ? { r: 1 } : {}) })), kwh: d.kwh,
-    ...(acPin() ? { ac: { tx: d.ac.tx, rx: d.ac.rx, dtx: brd().chip === 'ESP8266' ? 4 : 4, drx: brd().chip === 'ESP8266' ? 14 : 5, pr: d.ac.pr, model: d.ac.model, run: acVis() ? 1 : 0 } } : {})
+    ...(acPin() ? { ac: { tx: d.ac.tx, rx: d.ac.rx, dtx: brd().chip === 'ESP8266' ? 4 : 4, drx: brd().chip === 'ESP8266' ? 14 : 5, pr: d.ac.pr, model: d.ac.model, run: acVis() ? 1 : 0, gap: d.ac.gap } } : {})
   });
   const usage = () => { const x = (Date.now() - d.start) / 1000 - 5234; return { ok: true, list: d.pins.filter(p => !p.h).map(p => { const [a, b, c, t] = p.use.map(y => Math.round(y * 3600)), z = p.on ? Math.round(x) : 0; return { g: p.g, d: a + z, m: b + z, p: c, t: t + z }; }) }; };
   const sched = () => ({ ok: true, max: 32, list: d.sched.map((x, i) => ({ id: i, ...x })) });
   const pin = g => d.pins.find(p => p.g == g);
-  const hello = () => ({ ok: true, hello: 1, name: d.name, fw: '2.5.0', chip: brd().chip, board: d.board, boardName: brd().name, now: Math.floor(Date.now() / 1000), sta: 1, ap: 0, defpw: d.pw === 'htp12345' ? 1 : 0 });
+  const hello = () => ({ ok: true, hello: 1, name: d.name, fw: '2.7.0', chip: brd().chip, board: d.board, boardName: brd().name, now: Math.floor(Date.now() / 1000), sta: 1, ap: 0, defpw: d.pw === 'htp12345' ? 1 : 0 });
   function handle(p) {
     const a = p.a || 'status';
     if (a === 'hello') return hello();
@@ -1422,12 +1515,15 @@ function makeDemo(o) {
       const x = acPin(); if (!x || x.h) return { ok: false, err: 'noac', msg: 'Mạch này chưa thêm máy lạnh' };
       if ('mode' in p) d.ac.m = p.mode; if ('fan' in p) d.ac.f = p.fan; if ('sw' in p) d.ac.sw = +p.sw ? 1 : 0;
       if ('t' in p) d.ac.t = Math.max(16, Math.min(30, +p.t)); if ('d' in p) d.ac.t = Math.max(16, Math.min(30, d.ac.t + +p.d));
-      if (p.sync == 1) { if ('p' in p) x.on = +p.p ? 1 : 0; d.ac.src = 'sync'; return status(); }
+      if (p.sync == 1) { if ('p' in p) x.on = d.ac.real = +p.p ? 1 : 0; d.ac.src = 'sync'; return status(); }
       if (!d.ac.pr) return { ok: false, err: 'noir', msg: 'Chưa biết loại máy lạnh: bấm remote gốc 1 lần gần mắt thu, hoặc chọn loại máy trong phần sửa thiết bị' };
+      if (p.p === 'r') { d.ac.pwAt = Date.now(); d.ac.n++; return status(); }
       if ('p' in p) x.on = p.p === 't' ? (x.on ? 0 : 1) : +p.p ? 1 : 0;
       d.ac.src = 'app'; return status();
     }
+    if (a === 'aclearn') { if (p.sw === 'del') { d.ac.swl = 0; d.ac.lrn = -1; } else if (p.sw === 'x') d.ac.lrn = -1; else { d.ac.lrn = +p.sw; d.ac.lrnAt = Date.now(); } return status(); }
     if (a === 'accfg') {
+      if ('gap' in p) d.ac.gap = Math.max(0, Math.min(60, +p.gap));
       if (!acPin()) return { ok: false, msg: 'Loại mạch này không gắn được máy lạnh' };
       const tx = 'tx' in p ? +p.tx : d.ac.tx, rx = 'rx' in p ? +p.rx : d.ac.rx;
       if (tx === rx) return { ok: false, msg: 'Chân phát và chân thu phải khác nhau' };
@@ -1643,7 +1739,7 @@ function setActive(k, quiet) {
 function openAddBoard(preKey) {
   const re = preKey && BR.has(preKey);
   openSheet(`<h3>${re ? 'Đăng nhập lại · ' + esc(bName(preKey)) : 'Thêm mạch'}</h3>
-    <p class="muted" style="margin:0 0 6px;font-size:13px">${re ? 'Mật khẩu của mạch này vừa đổi hoặc phiên đã hết.' : 'Mỗi mạch ESP32 / ESP8266 có <b>mã thiết bị</b> riêng (xem ở Serial Monitor dòng “Ma thiet bi (app)” hoặc web của mạch → Cài đặt → App điện thoại). Tất cả mạch phải dùng cùng máy chủ MQTT.'}</p>
+    <p class="muted" style="margin:0 0 6px;font-size:13px">${re ? 'Mật khẩu của mạch này vừa đổi hoặc phiên đã hết.' : 'Mỗi mạch (ESP32, ESP8266, UNO R4) có <b>mã thiết bị</b> riêng, xem ở Serial Monitor dòng “Ma thiet bi (app)”. Mạch ESP còn xem được trên web của mạch, mục Cài đặt → App điện thoại. Tất cả mạch phải dùng cùng máy chủ MQTT.'}</p>
     ${DEMO ? '<div class="note">Bản xem thử: thử mã <b>demo8266sv</b>, mật khẩu <b>htp12345</b>.</div>' : ''}
     <label class="lbl">Mã thiết bị</label><input type="text" id="abKey" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(preKey || '')}" ${re ? 'readonly' : ''} placeholder="VD: k8sm2p7qxa">
     <label class="lbl">Mật khẩu thiết bị</label><input type="password" id="abPass" autocomplete="current-password" placeholder="Mật khẩu đặt khi nạp code">
@@ -1822,8 +1918,8 @@ function pinCard(k, p) {
   const st = pinStK(k, p.g), left = tmLeftK(k, st), id = esc(k) + '|' + p.g;
   return `<div class="pin ${st.on ? 'on' : ''}">
       <button class="pin-main" data-k="${esc(k)}" data-g="${p.g}" aria-pressed="${st.on ? 'true' : 'false'}">
-        <span class="pin-top"><span class="bulb">${ICON.bulb}</span><span class="sw"><i></i></span></span>
-        <span class="pin-txt"><b>${esc(p.n)}</b><small>${esc(String(p.l || 'GPIO ' + p.g).split(' · ')[0])}${p.lv === 1 ? ' · HIGH' : ''} · ${st.on ? 'Đang bật' : 'Đang tắt'}${NHAC.tag(k, p.g)}</small></span>
+        <span class="pin-top"><span class="bulb">${devIcon(p)}</span><span class="sw"><i></i></span></span>
+        <span class="pin-txt"><b>${esc(p.n)}</b><small>${st.on ? 'Đang bật' : 'Đang tắt'}${NHAC.tag(k, p.g)}</small></span>
       </button>
       <div class="pin-use" data-use="${id}">${useLine(k, p)}</div>
       <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${esc(k)}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-out" data-k="${esc(k)}" data-og="${p.g}" aria-label="Đưa nút ra màn hình chính" title="Đưa nút ra màn hình chính">${ICON.home}</button><button class="pin-edit" data-k="${esc(k)}" data-eg="${p.g}" aria-label="Sửa thiết bị">✎</button></div>
@@ -1837,17 +1933,22 @@ function renderPins(force) {
   const sig = JSON.stringify(ks.map(k => { const b = BR.s(k); return [k, visK(k), b.status && b.status.pins.map(p => [p.g, p.on, p.tm > 0, p.ta]), bDot(k), b.stale, bName(k), NHAC.sigK(k), acSig(k)]; }));
   let onN = 0, tot = 0;
   ks.forEach(k => { const v = visK(k); tot += v.length; onN += v.filter(p => pinStK(k, p.g).on).length; });
-  $('#onCount').textContent = `${onN}/${tot} đang bật`;
+  $('#onCount').textContent = !tot ? 'Chưa có thiết bị' : onN ? `${onN} thiết bị đang bật` : 'Tất cả đang tắt';
+  $('#onSub').textContent = tot ? 'Chạm vào thẻ để bật hoặc tắt' : 'Bấm “Thêm thiết bị” để bắt đầu';
+  $('#quickAll').classList.toggle('hidden', tot < 2);
+  const ob = $('#outBar'); ob.classList.toggle('hidden', MODE === 'local' || !tot);
+  if (LS.get('outDone', 0) && ob.nextElementSibling === $('#pins')) $('#quickAll').after(ob);   // đã dùng rồi thì dời xuống dưới cho gọn
   renderBillBtn();
   if (!force && sig === S.sig) { tickTimers(); return; }
   S.sig = sig;
   $('#pins').innerHTML = ks.map(k => {
     const b = BR.s(k), vis = visK(k), cfg = b.config;
-    const addCard = cfg && b.key && vis.length < cfg.pins.length ? `<button class="pin-add" data-k="${esc(k)}" data-add="1">${ICON.plus}Thêm thiết bị</button>` : '';
+    const acP0 = cfg && cfg.pins.find(p => p.ac), addAc = acP0 && acP0.h && cfg.ac;   // mạch có phần hồng ngoại mà chưa thêm máy lạnh
+    const addCard = cfg && b.key && vis.length < cfg.pins.length ? `<button class="pin-add" data-k="${esc(k)}" data-add="1">${ICON.plus}Thêm thiết bị</button>${addAc ? `<button class="pin-add" data-k="${esc(k)}" data-add="ac">${ICON.snow}Thêm máy lạnh</button>` : ''}` : '';
     let body;
     if (!b.key) body = '';
     else if (!cfg || !b.status) body = '<div class="empty-dev">Đang tải…</div>';
-    else body = vis.map(p => pinCard(k, p)).join('') + (vis.length ? '' : '<div class="empty-dev">Chưa có thiết bị nào.<br>Bấm <b>＋ Thêm thiết bị</b> để đặt tên và gán chân GPIO.</div>') + addCard;
+    else body = vis.map(p => pinCard(k, p)).join('') + (vis.length ? '' : '<div class="empty-dev">Chưa có thiết bị nào.<br>Bấm <b>Thêm thiết bị</b> để đặt tên và chọn chân.</div>') + addCard;
     if (!many) return `<div class="pins ${b.stale ? 'stale' : ''}">${body}</div>`;
     const v = vis.filter(p => pinStK(k, p.g).on).length, dot = bDot(k);
     const chip = cfg && cfg.chip && !bName(k).includes(cfg.chip) ? cfg.chip : '';
@@ -1857,6 +1958,7 @@ function renderPins(force) {
 }
 function tickTimers() {
   $$('[data-left]').forEach(el => { const [k, g] = el.dataset.left.split('|'), st = pinStK(k, g), l = tmLeftK(k, st); el.textContent = l ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(l)}` : 'Hẹn giờ'; el.parentElement.classList.toggle('act', !!l); });
+  $$('[data-acw]').forEach(el => { const t = String(acWait(el.dataset.acw) || 1); if (el.textContent !== t) el.textContent = t; });
   $$('[data-use]').forEach(el => { const [k, g] = el.dataset.use.split('|'), p = pinCfgK(k, g), t = p ? useLine(k, p) : ''; if (el.textContent !== t) el.textContent = t; });
   renderBillBtn();
   $$('[data-tleft]').forEach(el => { el.textContent = fmtLeft(tmLeft(pinSt(el.dataset.tleft))); });
@@ -1875,19 +1977,11 @@ $('#pins').addEventListener('contextmenu', e => { if (e.target.closest('.pin-mai
 function openHoldMenu(k, g) {
   const p = pinCfgK(k, g); if (!p) return;
   if (p.ac) return openAcRemote(k, g);   // máy lạnh: nhấn giữ = remote
-  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   openSheet(`<h3>${esc(p.n)}</h3>
-    <p class="muted" style="font-size:13px;margin:0 0 10px">${BR.list.length > 1 ? esc(bName(k)) + ' · ' : ''}${esc(String(p.l || 'GPIO ' + g).split(' · ')[0])}</p>
-    ${MODE === 'cloud' ? `<label class="lbl">Đưa ra màn hình chính (nút một chạm)</label>
-    <div class="list" style="margin-top:6px">
-      <button class="item brow" data-hq="2" style="width:100%;text-align:left"><span class="grow"><b>Nút Bật/Tắt</b><small>Chạm 1 lần đảo trạng thái</small></span>›</button>
-      <button class="item brow" data-hq="1" style="width:100%;text-align:left"><span class="grow"><b>Nút Chỉ bật</b><small>Chạm là bật</small></span>›</button>
-      <button class="item brow" data-hq="0" style="width:100%;text-align:left"><span class="grow"><b>Nút Chỉ tắt</b><small>Chạm là tắt</small></span>›</button>
-    </div>
-    <p class="muted" style="font-size:12px;margin:8px 2px 0">${ios ? 'iPhone: sao chép link → mở <b>Safari</b> → dán → nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>. Lần đầu chạm nút, đăng nhập mạch một lần trong Safari.' : 'Android: Chrome mở trang tạo nút → <b>⋮ → Thêm vào màn hình chính</b>.'}</p>` : '<p class="muted">Nút ra màn hình chính chỉ tạo được từ app điện thoại (link GitHub).</p>'}
-    <div class="sp"></div>
+    <p class="muted" style="font-size:13.5px;margin:0 0 12px">${BR.list.length > 1 ? esc(bName(k)) + ', ' : ''}chân ${esc(String(p.l || 'GPIO ' + g).split(' · ')[0])}</p>
+    ${MODE === 'local' ? '' : `<button class="btn primary" id="hmOut" style="width:100%">${ICON.home}Đưa nút ra màn hình chính</button><div class="sp"></div>`}
     <div class="row"><button class="btn grow" id="hmTmr">Hẹn giờ</button><button class="btn grow" id="hmEdit">Sửa thiết bị</button></div>`);
-  $$('[data-hq]').forEach(b => b.onclick = () => { setActive(k, true); openQuickMaker(k, g, +b.dataset.hq); });
+  if ($('#hmOut')) $('#hmOut').onclick = () => openOut(k, g);
   $('#hmTmr').onclick = () => { setActive(k); openTimer(g); };
   $('#hmEdit').onclick = () => { setActive(k); openDevice(g); };
 }
@@ -1896,12 +1990,13 @@ $('#pins').addEventListener('click', e => {
   const m = e.target.closest('.pin-main'), t = e.target.closest('.pin-tmr'), ed = e.target.closest('.pin-edit'), ad = e.target.closest('[data-add]'), rl = e.target.closest('[data-relog]');
   const ou = e.target.closest('.pin-out'), rm = e.target.closest('.pin-rem'), ad2 = e.target.closest('[data-acd]');
   if (rl) return openAddBoard(rl.dataset.relog);
-  if (ou) return openHoldMenu(ou.dataset.k, +ou.dataset.og);
+  if (ou) return openOut(ou.dataset.k, +ou.dataset.og);
+  const rs = e.target.closest('[data-acre]'); if (rs) return acResend(rs.dataset.acre);
   if (rm) return openAcRemote(rm.dataset.k, +rm.dataset.rg);
   if (ad2) return acTemp(ad2.dataset.k, +ad2.dataset.acg, +ad2.dataset.acd);
   const el = m || t || ed || ad; if (!el) return;
   const k = el.dataset.k;
-  if (ad) { setActive(k); return openDevice(null); }
+  if (ad) { setActive(k); return openDevice(null, ad.dataset.add === 'ac'); }
   if (ed) { setActive(k); return openDevice(+ed.dataset.eg); }
   if (t) { setActive(k); return openTimer(+t.dataset.tg); }
   const g = +m.dataset.g, st = pinStK(k, g), on = st.on ? 0 : 1;
@@ -1915,20 +2010,36 @@ $('#boardAdd').onclick = () => openAddBoard('');
    Máy lạnh là "thiết bị ảo" chân 60 trong danh sách thiết bị: bật/tắt, hẹn giờ, lịch, giọng nói, nút một chạm dùng chung như đèn.
    Nhiệt độ / chế độ / quạt / đảo gió: lệnh a=ac. Trạng thái nằm trong status.ac (nghe từ remote gốc qua mắt thu). */
 const AC_G = 60;
-const AC_MODES = [['cool', 'Lạnh', '❄️'], ['dry', 'Khô', '💧'], ['fan', 'Quạt', '🌀'], ['auto', 'Tự động', '🅰'], ['heat', 'Sưởi', '☀️']];
+const AC_MODES = [['cool', 'Lạnh'], ['dry', 'Khô'], ['fan', 'Quạt'], ['auto', 'Tự động'], ['heat', 'Sưởi']];
 const AC_FANS = [['auto', 'Tự động'], ['low', 'Nhẹ'], ['med', 'Vừa'], ['high', 'Mạnh'], ['max', 'Rất mạnh']];
 const AC_PROTOS = ['WHIRLPOOL_AC', 'DAIKIN', 'PANASONIC_AC', 'LG', 'SAMSUNG_AC', 'MITSUBISHI_AC', 'TOSHIBA_AC', 'SHARP_AC', 'GREE', 'MIDEA', 'COOLIX', 'HITACHI_AC', 'FUJITSU_AC', 'HAIER_AC', 'TCL112AC', 'CARRIER_AC', 'ELECTRA_AC', 'KELVINATOR', 'VESTEL_AC', 'TECO', 'AIRWELL', 'NEOCLIMA', 'DAIKIN2', 'DAIKIN216', 'MITSUBISHI_HEAVY_152'];
 const AC_BRAND = { WHIRLPOOL_AC: 'Whirlpool, Nagakawa (remote DG11J1)', DAIKIN: 'Daikin', DAIKIN2: 'Daikin (đời mới)', DAIKIN216: 'Daikin (216 bit)', PANASONIC_AC: 'Panasonic', LG: 'LG', SAMSUNG_AC: 'Samsung', MITSUBISHI_AC: 'Mitsubishi Electric', MITSUBISHI_HEAVY_152: 'Mitsubishi Heavy', TOSHIBA_AC: 'Toshiba', SHARP_AC: 'Sharp', GREE: 'Gree', MIDEA: 'Midea', COOLIX: 'Coolix (Midea, Beko, Kendo…)', HITACHI_AC: 'Hitachi', FUJITSU_AC: 'Fujitsu', HAIER_AC: 'Haier, Aqua', TCL112AC: 'TCL', CARRIER_AC: 'Carrier', ELECTRA_AC: 'Electra', KELVINATOR: 'Kelvinator', VESTEL_AC: 'Vestel', TECO: 'Teco', AIRWELL: 'Airwell', NEOCLIMA: 'Neoclima' };
 const acBrand = pr => AC_BRAND[pr] ? `${AC_BRAND[pr]} · ${pr}` : pr;
 const acSt = k => { const s = BR.s(k).status; return (s && s.ac) || null; };
 const acName = (L, v) => (L.find(x => x[0] === v) || [v, v || '?'])[1];
-const acSig = k => { const a = acSt(k); return a ? [a.p, a.m, a.t, a.f, a.sw, a.ok, a.pr].join() : ''; };
+const acSig = k => { const a = acSt(k); return a ? [a.p, a.m, a.t, a.f, a.sw, a.ok, a.pr, acWait(k) > 0, acAsk(k)].join() : ''; };
+// Mã nguồn của remote máy lạnh chỉ là "đảo trạng thái". Bật lại quá sớm thì máy bỏ lỡ lệnh, app và máy ngược nhau.
+// Mạch 2.7.0 tự chờ đủ vài giây rồi mới phát; status.ac.w = còn mấy giây nữa.
+const acWait = k => { const a = acSt(k); return a && a.w > 0 ? Math.max(1, Math.ceil(a.w - (Date.now() - BR.s(k).statusAt) / 1000)) : 0; };
+const acAsk = k => { const b = BR.s(k), a = acSt(k); return !!(a && a.gap != null && a.ok && !(a.w > 0) && b.acTap && Date.now() - b.acTap < 45000); };   // vừa bấm nguồn: hỏi máy có làm theo không
+function acFixHtml(k, on) {
+  if (acWait(k)) return `<div class="ac-fix"><span>Máy vừa ${on ? 'tắt' : 'bật'}. Mạch chờ <b data-acw="${esc(k)}">${acWait(k)}</b> giây rồi mới gửi lệnh ${on ? 'bật' : 'tắt'} để máy không bỏ lỡ.</span></div>`;
+  if (acAsk(k)) return `<div class="ac-fix"><span>Máy lạnh chưa ${on ? 'bật' : 'tắt'}?</span><button data-acre="${esc(k)}">Gửi lại</button></div>`;
+  return '';
+}
+// Máy lỡ lệnh: phát lại mã nguồn, trạng thái trên app giữ nguyên
+async function acResend(k) {
+  const b = BR.s(k); b.acTap = Date.now();
+  if (navigator.vibrate) navigator.vibrate(12);
+  try { const j = await callOn(k, { a: 'ac', p: 'r' }); if (j && j.ok) toast('Đã gửi lại lệnh ' + (pinStK(k, AC_G).on ? 'bật' : 'tắt'), 'ok'); } catch (e) {}
+}
 const acCfgOk = k => { const c = BR.s(k).config; return !!(c && c.ac && c.pins.some(p => p.ac)); };
 function acLine(k, p, on) {
   const a = acSt(k);
   if (!a) return on ? 'Đang bật' : 'Đang tắt';
-  if (!a.ok) return '⚠ Chưa biết loại máy · bấm remote gốc 1 lần';
-  return `${acName(AC_MODES, a.m)} · quạt ${acName(AC_FANS, a.f).toLowerCase()} · ${on ? 'Đang bật' : 'Đang tắt'}`;
+  if (!a.ok) return 'Chưa biết loại máy: bấm remote gốc 1 lần gần mắt thu';
+  if (acWait(k)) return on ? 'Sắp bật…' : 'Sắp tắt…';
+  return on ? `Đang bật, ${acName(AC_MODES, a.m).toLowerCase()}, quạt ${acName(AC_FANS, a.f).toLowerCase()}` : 'Đang tắt';
 }
 function acCard(k, p) {
   const st = pinStK(k, p.g), a = acSt(k) || {}, on = !!st.on, left = tmLeftK(k, st), id = esc(k) + '|' + p.g, kk = esc(k);
@@ -1938,8 +2049,9 @@ function acCard(k, p) {
         <span class="pin-txt"><b>${esc(p.n)}</b><small>${acLine(k, p, on)}${NHAC.tag(k, p.g)}</small></span>
       </button>
       <div class="ac-temp"><button class="ac-btn" data-k="${kk}" data-acg="${p.g}" data-acd="-1" aria-label="Giảm nhiệt độ">−</button><span class="ac-t"><b>${a.t || '--'}</b><small>°C</small></span><button class="ac-btn" data-k="${kk}" data-acg="${p.g}" data-acd="1" aria-label="Tăng nhiệt độ">+</button></div>
+      ${acFixHtml(k, on)}
       <div class="pin-use" data-use="${id}">${useLine(k, p)}</div>
-      <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${kk}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-rem" data-k="${kk}" data-rg="${p.g}">${ICON.remote}Remote</button><button class="pin-edit" data-k="${kk}" data-eg="${p.g}" aria-label="Sửa máy lạnh">✎</button></div>
+      <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${kk}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-rem" data-k="${kk}" data-rg="${p.g}">${ICON.remote}Remote</button><button class="pin-out" data-k="${kk}" data-og="${p.g}" aria-label="Đưa nút ra màn hình chính" title="Đưa nút ra màn hình chính">${ICON.home}</button><button class="pin-edit" data-k="${kk}" data-eg="${p.g}" aria-label="Sửa máy lạnh">✎</button></div>
     </div>`;
 }
 // Gửi lệnh máy lạnh, cập nhật màn hình ngay (không chờ mạch trả lời)
@@ -1966,7 +2078,7 @@ function acPower(k, g, v) {
   const st = pinStK(k, g), a = acSt(k);
   if (a && !a.ok) return toast('Chưa biết loại máy lạnh: cầm remote gốc bấm 1 nút gần mắt thu, hoặc chọn loại máy trong ✎', 'err');
   const on = v == null ? (st.on ? 0 : 1) : v, old = st.on;
-  st.on = on; if (a) a.p = on; S.sig = ''; renderPins(); acRefresh();
+  st.on = on; if (a) a.p = on; BR.s(k).acTap = Date.now(); S.sig = ''; renderPins(); acRefresh();
   if (navigator.vibrate) navigator.vibrate(12);
   return callOn(k, { a: 'set', gpio: g, v: on }).catch(() => { st.on = old; S.sig = ''; renderPins(); acRefresh(); });
 }
@@ -1975,26 +2087,34 @@ let acOpen = null;
 function acRemoteHtml(k, g) {
   const p = pinCfgK(k, g), st = pinStK(k, g), a = acSt(k) || {}, on = !!st.on, cloud = MODE === 'cloud';
   return `<div id="acRem" class="acr ${on ? 'on' : ''}">
-    <div class="acr-head"><span class="bulb">${ICON.snow}</span><div class="grow"><h3>${esc(p ? p.n : 'Máy lạnh')}</h3><p class="muted">${BR.list.length > 1 ? esc(bName(k)) + ' · ' : ''}${a.pr ? 'Loại máy: ' + esc(acBrand(a.pr)) : 'Chưa biết loại máy'}${a.ago >= 0 ? ' · remote gốc ' + fmtAgo(a.ago) : ''}</p></div></div>
+    <div class="acr-head"><span class="bulb">${ICON.snow}</span><div class="grow"><h3>${esc(p ? p.n : 'Máy lạnh')}</h3><p class="muted">${acLine(k, p || {}, on)}</p></div></div>
     ${a.ok ? '' : `<div class="note warn">⚠ <b>Chưa biết loại máy lạnh.</b> Cầm remote gốc, đứng cách mắt thu 1–3 m, bấm 1 nút bất kỳ: mạch tự nhận loại máy. Hoặc chọn loại máy trong <b>Sửa thiết bị</b>.</div>`}
-    <button class="acr-pw" data-acp="1">${ICON.power}<span>${on ? 'ĐANG BẬT · chạm để tắt' : 'ĐANG TẮT · chạm để bật'}</span></button>
+    <button class="acr-pw" data-acp="1">${ICON.power}<span>${on ? 'Tắt máy lạnh' : 'Bật máy lạnh'}</span></button>
+    ${acFixHtml(k, on)}
     <div class="acr-temp"><button data-acd="-1" aria-label="Giảm nhiệt độ">−</button><div><b>${a.t || '--'}</b><small>°C</small></div><button data-acd="1" aria-label="Tăng nhiệt độ">+</button></div>
     <label class="lbl">Chế độ</label>
-    <div class="acr-grid">${AC_MODES.map(m => `<button data-acm="${m[0]}" class="${a.m === m[0] ? 'on' : ''}"><span>${m[2]}</span>${m[1]}</button>`).join('')}</div>
+    <div class="acr-grid">${AC_MODES.map(m => `<button data-acm="${m[0]}" class="${a.m === m[0] ? 'on' : ''}">${m[1]}</button>`).join('')}</div>
     <label class="lbl">Tốc độ quạt</label>
     <div class="acr-grid">${AC_FANS.map(f => `<button data-acf="${f[0]}" class="${a.f === f[0] ? 'on' : ''}">${f[1]}</button>`).join('')}</div>
     <div class="opt"><div>Đảo gió<small>Cánh gió đảo lên xuống</small></div><label class="tg"><input type="checkbox" id="acSw" ${a.sw ? 'checked' : ''}><span></span></label></div>
+    ${acLearnHtml(a)}
     ${!on ? '<p class="muted" style="font-size:12px;margin:4px 2px 0">Máy đang tắt: đổi nhiệt độ/chế độ chỉ được lưu, lúc bật máy sẽ dùng.</p>' : ''}
-    <div class="note">Máy thật đang bật/tắt khác với app (VD bấm remote xa mắt thu)? Bấm để sửa lại trên app, <b>không phát lệnh</b>:
-      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm grow" data-acs="1">Máy đang BẬT</button><button class="btn sm grow" data-acs="0">Máy đang TẮT</button></div></div>
-    <label class="lbl">Đưa ra màn hình chính</label>
-    ${cloud ? `<div class="list" style="margin-top:6px">
-      <button class="item brow" data-hq="2" style="width:100%;text-align:left"><span class="grow"><b>Nút Bật/Tắt máy lạnh</b><small>Chạm 1 lần là bật, chạm lần nữa là tắt</small></span>›</button>
-      <button class="item brow" data-hq="3" style="width:100%;text-align:left"><span class="grow"><b>Nút Remote máy lạnh</b><small>Mở thẳng remote này (nhiệt độ, chế độ, quạt)</small></span>›</button>
-    </div>` : '<p class="muted" style="font-size:12.5px">Nút ra màn hình chính chỉ tạo được từ app điện thoại (link GitHub).</p>'}
+    <div class="note"><b>App và máy thật đang ngược nhau?</b> Chọn đúng tình trạng của máy, app sửa lại ngay và không phát lệnh nào:
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm grow" data-acs="1">Máy đang bật</button><button class="btn sm grow" data-acs="0">Máy đang tắt</button></div>
+      ${a.gap != null && a.ok ? '<div class="row" style="margin-top:8px"><button class="btn sm grow" data-acre2="1">Máy không nhận: gửi lại lệnh nguồn</button></div>' : ''}</div>
+    ${a.e === 0 ? '<div class="note warn">Mắt thu không nghe thấy mã vừa phát. Kiểm tra LED hồng ngoại, transistor và dây nối.</div>' : ''}
+    ${a.pr ? `<p class="muted" style="font-size:12.5px;margin:10px 2px 0">Loại máy: ${esc(acBrand(a.pr))}${a.ago >= 0 ? ', remote gốc bấm ' + fmtAgo(a.ago) : ''}</p>` : ''}
     <div class="sp"></div>
+    ${MODE === 'local' ? '' : `<button class="btn primary" id="acOut" style="width:100%">${ICON.home}Đưa remote ra màn hình chính</button><div class="sp"></div>`}
     <div class="row"><button class="btn grow" id="acTmr">Hẹn giờ</button><button class="btn grow" id="acEdit">Sửa thiết bị</button></div>
   </div>`;
+}
+// Dạy mạch nút đảo gió: mỗi hãng một kiểu mã, chép đúng mã từ remote gốc là chắc ăn nhất
+function acLearnHtml(a) {
+  if (a.swl == null || !a.ok || !a.rx) return '';
+  if (a.lrn >= 0) return '<div class="note"><b>Đang chờ remote gốc…</b> Hướng remote về mắt thu, bấm nút <b>đảo gió (Swing)</b> một lần. Mạch chờ 30 giây.<div class="row" style="margin-top:8px"><button class="btn sm grow" data-acl="x">Thôi</button></div></div>';
+  if (a.swl) return '<div class="note">Mạch đã học nút đảo gió từ remote gốc. <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm grow" data-acl="1">Dạy lại</button><button class="btn sm grow" data-acl="del">Xoá mã đã học</button></div></div>';
+  return '<div class="note">Bấm đảo gió mà cánh gió không đổi? Dạy mạch bằng remote gốc, làm một lần là nhớ. <div class="row" style="margin-top:8px"><button class="btn sm grow" data-acl="1">Dạy nút đảo gió</button></div></div>';
 }
 function fmtAgo(s) { return s < 60 ? s + ' giây trước' : s < 3600 ? Math.round(s / 60) + ' phút trước' : s < 86400 ? Math.round(s / 3600) + ' giờ trước' : Math.round(s / 86400) + ' ngày trước'; }
 function openAcRemote(k, g) {
@@ -2019,7 +2139,9 @@ function acBind() {
     if (b.dataset.acm) return acAct(k, g, { mode: b.dataset.acm }, a => { a.m = b.dataset.acm; });
     if (b.dataset.acf) return acAct(k, g, { fan: b.dataset.acf }, a => { a.f = b.dataset.acf; });
     if (b.dataset.acs) { const v = +b.dataset.acs, st = pinStK(k, g); st.on = v; return acAct(k, g, { sync: 1, p: v }, a => { a.p = v; }).then(() => toast('Đã sửa trạng thái trên app', 'ok')); }
-    if (b.dataset.hq) { acOpen = null; setActive(k, true); return openQuickMaker(k, g, +b.dataset.hq); }
+    if (b.dataset.acre || b.dataset.acre2) return acResend(k);
+    if (b.dataset.acl) return callOn(k, { a: 'aclearn', sw: b.dataset.acl }).then(() => acRefresh()).catch(() => {});
+    if (b.id === 'acOut') { acOpen = null; return openOut(k, g); }
   };
   $('#acSw').onchange = e => acAct(k, g, { sw: e.target.checked ? 1 : 0 }, a => { a.sw = e.target.checked ? 1 : 0; });
   $('#acTmr').onclick = () => { acOpen = null; setActive(k); openTimer(g); };
@@ -2078,7 +2200,8 @@ async function acSay(c) {
   try { j = await callOn(c.k, q, true); } catch (e) { return { ok: false, err: 'offline', msg: bName(c.k) + ' không phản hồi' }; }
   if (!j || !j.ok) return { ok: false, err: 'ac', msg: (j && j.msg) || 'Máy lạnh không nhận lệnh' };
   const a = j.ac || {}, on = (j.pins || []).some(p => p.g == c.g && p.on), parts = [];
-  if (c.p === 1) parts.push('đã bật'); else if (c.p === 0) parts.push('đã tắt');
+  if (c.p === 1) parts.push(a.w > 0 ? `chờ ${a.w} giây rồi bật` : 'đã bật'); else if (c.p === 0) parts.push(a.w > 0 ? `chờ ${a.w} giây rồi tắt` : 'đã tắt');
+  if (c.p != null) BR.s(c.k).acTap = Date.now();
   if (c.t != null || c.d) parts.push(a.t + ' độ');
   if (c.mode) parts.push('chế độ ' + acName(AC_MODES, a.m).toLowerCase());
   if (c.fan) parts.push('quạt ' + acName(AC_FANS, a.f).toLowerCase());
@@ -2092,14 +2215,32 @@ const LV_OPTS = [
   ['LOW = BẬT · tắt 3.3V', 'Tắt: xuất 3.3V. Module kích mức thấp chạy 3.3V, cần mức cao rõ ràng.']
 ];
 const LV_TAG = ['', 'HIGH = bật', 'LOW = bật · tắt 3.3V'];
+// Loại thiết bị lúc thêm mới: biểu tượng, tên trên nút, [tên, câu lệnh giọng nói] điền sẵn, là máy lạnh
+const DEV_KINDS = [['bulb', 'Đèn'], ['fan', 'Quạt', ['Quạt', 'quạt']], ['snow', 'Máy lạnh', ['Máy lạnh', 'máy lạnh, điều hòa, điều hoà'], true], ['plug', 'Ổ cắm', ['Ổ cắm', 'ổ cắm']], ['drop', 'Máy bơm', ['Máy bơm', 'máy bơm, bơm nước']], ['power', 'Khác', ['', '']]];
 const DEV_PRESETS = [['Đèn phòng khách', 'đèn phòng khách, phòng khách'], ['Đèn phòng ngủ', 'đèn phòng ngủ, phòng ngủ'], ['Đèn bếp', 'đèn bếp, nhà bếp'], ['Đèn cổng', 'đèn cổng, cổng'], ['Quạt', 'quạt'], ['Ổ cắm', 'ổ cắm'], ['Máy bơm', 'máy bơm, bơm nước']];
-function openDevice(g) {
+/* Bấm "Máy lạnh" mà mạch này không thêm được: nói rõ vì sao và chỉ đường đi tiếp */
+function openAcHelp() {
+  const k = BR.active, p = S.config.pins.find(x => x.ac), has = p && !p.h, nm = esc(bName(k));
+  const can = BR.ready().map(b => b.k).filter(x => x !== k && acCfgOk(x) && pinCfgK(x, AC_G).h);
+  openSheet(`<div class="acr-head" style="padding-bottom:10px"><span class="bulb" style="background:var(--cool);color:var(--navy)">${ICON.snow}</span><div class="grow"><h3 style="margin:0">Thêm máy lạnh</h3></div></div>
+    ${has ? `<p style="margin:0 0 12px">Mạch <b>${nm}</b> đã điều khiển máy “${esc(p.n)}”. Mỗi mạch có một mắt phát hồng ngoại nên điều khiển được <b>một máy lạnh</b>. Muốn thêm máy ở phòng khác thì dùng thêm một mạch nữa.</p>
+      <button class="btn primary" id="ahRem" style="width:100%">Mở remote “${esc(p.n)}”</button>`
+    : `<p style="margin:0 0 12px">Code đang chạy trên mạch <b>${nm}</b> chưa có phần máy lạnh. Tải code mới, nạp vào mạch rồi quay lại đây là thêm được. Thiết bị, lịch và mật khẩu cũ vẫn giữ nguyên.</p>
+      <button class="btn primary" id="ahGen" style="width:100%">Tải code có máy lạnh</button>`}
+    ${can.length ? `<label class="lbl">Mạch khác của bạn thêm được ngay</label>${can.map(x => `<button class="btn" style="width:100%;margin-bottom:8px" data-ahk="${esc(x)}">Thêm vào “${esc(bName(x))}”</button>`).join('')}` : ''}
+    ${has ? '<div class="sp"></div><button class="btn" id="ahGen" style="width:100%">Tải code cho mạch mới</button>' : ''}`);
+  if ($('#ahRem')) $('#ahRem').onclick = () => openAcRemote(k, AC_G);
+  $('#ahGen').onclick = () => { closeSheet(); if (MODE === 'local') return $('#genOpen2').onclick(); openGen(true); };
+  $$('[data-ahk]').forEach(b => b.onclick = () => { setActive(b.dataset.ahk, true); openDevice(null, true); });
+}
+function openDevice(g, wantAc) {
   const edit = g != null, cur = edit ? pinCfg(g) : null;
   const acP = S.config.pins.find(p => p.ac), acC = S.config.ac, acFree = !!(acP && acP.h && acC);
   const free = S.config.pins.filter(p => !p.ac && ((p.h && !p.r) || p.g === g));
+  if (wantAc && !acFree) return openAcHelp();
   if (!free.length && !acFree && !(cur && cur.ac)) return toast('Đã dùng hết các chân của mạch', 'err');
-  let pick = edit ? g : free.length ? free[0].g : AC_G;
-  let isAc = edit ? !!cur.ac : !free.length;
+  let pick = edit ? g : free.length && !wantAc ? free[0].g : AC_G;
+  let isAc = edit ? !!cur.ac : wantAc || !free.length;
   // chân phát / thu IR cho máy lạnh: chọn trong các chân còn trống (cộng 2 chân IR đang dùng)
   const irPins = S.config.pins.filter(p => !p.ac && ((p.h && !p.r) || p.r));
   let irTx = acC ? acC.tx : -1, irRx = acC ? acC.rx : -1;
@@ -2113,16 +2254,18 @@ function openDevice(g) {
   const uOk = useOk(BR.active), K = BR.active;
   const nh0 = edit ? NHAC.get(K, g) : null; let nhH = nh0 ? nh0.h : 3, nhA = nh0 ? nh0.a : 0;
   openSheet(`<h3>${edit ? 'Sửa thiết bị' : 'Thêm thiết bị'}</h3>
-    <p class="muted" style="margin:0 0 6px;font-size:13px">Đặt tên, chọn chân GPIO nối với relay, mức tín hiệu kích và câu lệnh giọng nói.</p>
-    ${edit ? '' : `<div class="chips" id="dvPre">${acFree ? `<button class="chip ${isAc ? 'on' : ''}" data-pi="ac">❄️ Máy lạnh</button>` : ''}${DEV_PRESETS.map((x, i) => `<button class="chip" data-pi="${i}">${esc(x[0])}</button>`).join('')}</div>`}
-    ${!edit && !acC ? `<p class="muted" style="font-size:12px;margin:6px 2px 0">Muốn thêm <b>máy lạnh</b> (hồng ngoại): nạp firmware 2.6.0 trở lên có bật máy lạnh cho mạch này.</p>` : ''}
+    ${edit ? '' : `<label class="lbl">Bạn muốn điều khiển gì?</label>
+    <div class="kinds" id="dvPre">${DEV_KINDS.map((x, i) => `<button data-pi="${x[3] ? 'ac' : i}" class="${x[3] ? 'cool ' : ''}${!!x[3] === isAc && (isAc || i === 0) ? 'on' : ''}">${ICON[x[0]]}<span>${esc(x[1])}</span></button>`).join('')}</div>`}
     <label class="lbl">Tên thiết bị</label><input type="text" id="dvName" maxlength="40" value="${esc(edit ? cur.n : '')}" placeholder="VD: Đèn phòng khách">
-    <div id="dvIr" class="pw-box ${isAc ? '' : 'hidden'}"><b>❄️ Máy lạnh – mạch hồng ngoại</b>
+    ${edit ? '' : `<div class="chips ${isAc ? 'hidden' : ''}" id="dvNames" style="margin-top:8px">${DEV_PRESETS.slice(0, 4).map((x, i) => `<button class="chip" data-pn="${i}">${esc(x[0])}</button>`).join('')}</div>`}
+    <div id="dvIr" class="pw-box ${isAc ? '' : 'hidden'}"><b>Máy lạnh, mạch hồng ngoại</b>
       ${acC ? `<div class="irpick">
         <div><label class="lbl">Chân phát IR (LED)</label><select id="irTx">${irOpt(irTx, false)}</select></div>
         <div><label class="lbl">Chân mắt thu</label><select id="irRx">${irOpt(irRx, true)}</select></div></div>
       <label class="lbl">Loại máy lạnh (theo kiểu mã remote – nhiều hãng dùng chung một kiểu mã)</label>
-      <select id="irPr"><option value="auto" ${prNow ? '' : 'selected'}>Tự nhận từ remote gốc (khuyên dùng)</option>${[...new Set((prNow ? [prNow] : []).concat(AC_PROTOS))].map(x => `<option value="${x}" ${x === prNow ? 'selected' : ''}>${esc(acBrand(x))}${x === prNow ? ' – đang dùng' : ''}</option>`).join('')}</select>
+      <select id="irPr"><option value="auto" ${prNow ? '' : 'selected'}>Tự nhận từ remote gốc (khuyên dùng)</option>${[...new Set((prNow ? [prNow] : []).concat(acC.prs || AC_PROTOS))].map(x => `<option value="${x}" ${x === prNow ? 'selected' : ''}>${esc(acBrand(x))}${x === prNow ? ' – đang dùng' : ''}</option>`).join('')}</select>
+      ${acC.gap != null ? `<label class="lbl">Chờ bao nhiêu giây giữa hai lần bật/tắt</label><input type="number" id="irGap" min="0" max="60" inputmode="numeric" value="${acC.gap}">
+      <p class="muted" style="font-size:12.5px;margin:6px 2px 0">Tắt xong bật lại liền thì mạch tự chờ đủ số giây này rồi mới phát, để máy lạnh không bỏ lỡ lệnh. Máy vẫn lỡ thì tăng lên.</p>` : '<p class="muted" style="font-size:12.5px;margin:6px 2px 0">Mạch đang chạy code cũ: nạp bản 2.7.0 để hết bị ngược khi tắt rồi bật liền.</p>'}
       <p class="muted" style="font-size:12px;margin:8px 2px 0">${prNow ? `Mạch đang dùng mã <b>${esc(acBrand(prNow))}</b>${acNow && acNow.ago >= 0 ? ' (nhận từ remote gốc)' : ''}.` : 'Sau khi thêm: cầm remote gốc, đứng cách mắt thu 1–3 m, bấm 1 nút bất kỳ là mạch tự nhận loại máy.'} Mặc định: phát <b>${esc(pLbl(acC.dtx))}</b>, thu <b>${esc(pLbl(acC.drx))}</b>. Đổi chân khi máy lạnh đang chạy thì mạch tự khởi động lại.</p>` : ''}
     </div>
     <div id="dvRelay" class="${isAc ? 'hidden' : ''}">
@@ -2150,27 +2293,27 @@ function openDevice(g) {
         <label class="lbl">Khi quá giờ</label>
         <div class="lvpick" id="nhA">${NHAC.A.map((o, i) => `<button data-na="${i}" class="${i === nhA ? 'on' : ''}"><i></i><span><b>${o[0]}</b><small>${o[1]}</small></span></button>`).join('')}</div>
       </div>
-      <p class="muted" style="font-size:12px;margin:8px 2px 0">Thông báo hiện trên thanh thông báo của điện thoại như một tin nhắn, có nút <b>Tắt ngay</b>. Cần cài app phụ <b>TP Nghe</b> (Android, tab Giọng nói) và chuyển mạch sang đó. Báo được cả khi đang ở ngoài.</p>`
+      <p class="muted" style="font-size:12px;margin:8px 2px 0">Thông báo hiện trên thanh thông báo của điện thoại như một tin nhắn, có nút <b>Tắt ngay</b>. Cần cài app phụ <b>Trọng Phúc Talk</b> (Android, tab Giọng nói) và chuyển mạch sang đó. Báo được cả khi đang ở ngoài.</p>`
       : '<p class="muted" style="font-size:12.5px;margin:6px 0 0">Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để cài nhắc tắt cho thiết bị này.</p>'}
     </div>
     <div class="sp"></div>
     <button class="btn primary" id="dvSave" style="width:100%">${edit ? 'Lưu thay đổi' : 'Thêm thiết bị'}</button>
-    ${edit && MODE === 'cloud' ? `<div class="sp"></div><label class="lbl">Nút một chạm ra màn hình chính</label>
-      <p class="muted" style="font-size:12.5px;margin:2px 2px 8px">Tạo biểu tượng riêng cho thiết bị này ngoài màn hình điện thoại: chạm 1 lần là bật/tắt, không cần mở app.</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap">${cur.ac ? '<button class="btn sm" data-qk="2">Bật/Tắt máy lạnh</button><button class="btn sm" data-qk="3">Remote máy lạnh</button>' : '<button class="btn sm" data-qk="2">Bật/Tắt (đảo)</button><button class="btn sm" data-qk="1">Chỉ bật</button><button class="btn sm" data-qk="0">Chỉ tắt</button>'}</div>` : ''}
+    ${edit && MODE !== 'local' ? `<div class="sp"></div><button class="btn" id="dvOut" style="width:100%">${ICON.home}Đưa nút ra màn hình chính</button>` : ''}
     ${edit ? `<div class="sp"></div><button class="btn danger" id="dvDel" style="width:100%">${cur.ac ? 'Xoá máy lạnh khỏi app' : 'Xoá thiết bị này'}</button>` : ''}`);
-  $$('[data-qk]').forEach(b => b.onclick = () => openQuickMaker(BR.active, g, +b.dataset.qk));
+  if ($('#dvOut')) $('#dvOut').onclick = () => openOut(BR.active, g);
   const syncKind = () => { $('#dvIr').classList.toggle('hidden', !isAc); $('#dvRelay').classList.toggle('hidden', isAc); };
   if (!edit) $('#dvPre').onclick = e => {
     const b = e.target.closest('[data-pi]'); if (!b) return;
-    if (b.dataset.pi === 'ac') { isAc = true; pick = AC_G; $('#dvName').value = 'Máy lạnh'; $('#dvVoice').value = 'máy lạnh, điều hòa, điều hoà'; }
+    if (b.dataset.pi === 'ac') { if (!acFree) return openAcHelp(); isAc = true; pick = AC_G; $('#dvName').value = 'Máy lạnh'; $('#dvVoice').value = 'máy lạnh, điều hòa, điều hoà'; }
     else {
       if (!free.length) return toast('Đã dùng hết các chân của mạch', 'err');
-      const x = DEV_PRESETS[+b.dataset.pi]; $('#dvName').value = x[0]; $('#dvVoice').value = x[1];
+      const x = DEV_KINDS[+b.dataset.pi][2] || ['', '']; $('#dvName').value = x[0]; $('#dvVoice').value = x[1];
       if (isAc) { isAc = false; pick = free[0].g; $$('#dvPins button').forEach(y => y.classList.toggle('on', +y.dataset.pg === pick)); }
     }
-    $$('#dvPre .chip').forEach(c => c.classList.toggle('on', c === b)); syncKind();
+    $$('#dvPre button').forEach(c => c.classList.toggle('on', c === b)); $('#dvNames').classList.toggle('hidden', b.dataset.pi !== '0'); syncKind();
+    if (b.dataset.pi === '0' || !$('#dvName').value) $('#dvName').focus({ preventScroll: true });
   };
+  if (!edit) $('#dvNames').onclick = e => { const b = e.target.closest('[data-pn]'); if (!b) return; const x = DEV_PRESETS[+b.dataset.pn]; $('#dvName').value = x[0]; $('#dvVoice').value = x[1]; };
   if (!edit && isAc) { $('#dvName').value = 'Máy lạnh'; $('#dvVoice').value = 'máy lạnh, điều hòa, điều hoà'; }
   $('#dvPins').onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; pick = +b.dataset.pg; $$('#dvPins button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#dvLv').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b || b.disabled) return; lv = +b.dataset.lv; $$('#dvLv button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -2215,6 +2358,7 @@ function openDevice(g) {
       if (tx === rx) { btn.disabled = false; return toast('Chân phát và chân thu phải khác nhau', 'err'); }
       if (tx !== acC.tx || rx !== acC.rx) { aq.tx = tx; aq.rx = rx; }
       if (pr !== (prNow || 'auto')) aq.pr = pr;
+      if ($('#irGap')) { const gp = Math.max(0, Math.min(60, Math.round(+$('#irGap').value || 0))); if (gp !== acC.gap) aq.gap = gp; }
       if (Object.keys(aq).length > 1) {
         try {
           const r0 = await call(aq);
@@ -2235,6 +2379,7 @@ function openDevice(g) {
       if (r && r.ok) {
         if (MODE === 'cloud') { if (move) NHAC.set(K, g, null); NHAC.set(K, pick, nhOn ? { h: nhH, a: nhA } : null); }
         S.config = r; S.sig = ''; closeSheet(); renderAll(); toast(edit ? 'Đã lưu thiết bị' : `Đã thêm “${name}”`, 'ok');
+        if (isAc && !edit) { await callOn(K, { a: 'status' }, true).catch(() => {}); if (acSt(K)) openAcRemote(K, AC_G); }   // mở remote luôn: chưa biết loại máy thì có hướng dẫn bấm remote gốc
       }
     } catch (e) {}
     btn.disabled = false;
@@ -2259,7 +2404,7 @@ $('#allOff').onclick = () => allBoards(0);
 /* ---------- Bảng hẹn giờ đếm ngược ---------- */
 function openSheet(html, onClose) {
   $('#sheetBody').innerHTML = html; paintIcons($('#sheetBody'));
-  $('#sheet').classList.remove('hidden');
+  $('#sheet').classList.remove('hidden'); $('#sheetBody').scrollTop = 0;
   $('#sheetBg').onclick = () => { closeSheet(); if (onClose) onClose(); };
 }
 function closeSheet() { $('#sheet').classList.add('hidden'); }
@@ -2599,21 +2744,53 @@ function speakOut(t) {
 }
 $('#henEx').onclick = e => { const b = e.target.closest('button'); if (b) { $('#vText').value = b.textContent; $('#vText').scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
 $('#schSay').onclick = () => { showTab('voice'); if (SR && !DEMO && !(MODE === 'local' && !window.isSecureContext)) startListen(); };
-/* ---------- Chuyển danh sách mạch sang app Android "TP Nghe" ---------- */
+/* ---------- App Android "Trọng Phúc Talk": chuyển mạch sang, đưa nút ra màn hình chính ---------- */
 const b64u = t => btoa(String.fromCharCode(...HC.utf8(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-function bgLink() {
+const isAndroid = /Android/i.test(navigator.userAgent), isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+const TALK_APK = 'trong-phuc-talk.apk?v=2.0';
+function talkData() {
   const c = Cloud.cfg(), b = BR.ready().map(x => ({ k: x.k, n: bName(x.k), h: HC.hex(BR.s(x.k).key) }));
-  return 'intent://setup?d=' + b64u(JSON.stringify({ ws: c.ws, u: c.user, p: c.pass, b })) + '#Intent;scheme=tpsmart;package=com.trongphuc.smart;end';
+  return b64u(JSON.stringify({ ws: c.ws, u: c.user, p: c.pass, b }));
 }
+// Chưa cài app (hoặc còn bản cũ chưa có nút màn hình chính) thì Chrome mở lại app này với ?talk → hiện chỗ tải
+const talkUrl = (host, q) => 'intent://' + host + '?' + new URLSearchParams(q) + '#Intent;scheme=tpsmart;package=com.trongphuc.smart;S.browser_fallback_url=' + encodeURIComponent(location.origin + location.pathname + '?talk') + ';end';
+const bgLink = () => talkUrl('setup', { d: talkData() });
+const pinLink = (w, k, g) => talkUrl('pin', { w, k: k || '-', g: g || 0, d: talkData() });
+function openTalkInstall() {
+  openSheet(`<h3>Cài Trọng Phúc Talk trước đã</h3>
+    <p class="muted" style="margin:0 0 6px">Nút ngoài màn hình chính do app phụ này vẽ, vì trang web không được phép đặt nút ra ngoài. Cài một lần là xong. Đang có TP Nghe thì cứ cài đè, mạch và cài đặt giữ nguyên.</p>
+    <ol class="steps"><li>Bấm <b>Tải app</b>, mở file vừa tải rồi chọn <b>Cài đặt</b>.</li><li>Điện thoại hỏi “nguồn không xác định” thì cho phép Chrome.</li><li>Quay lại đây, bấm <b>Đưa nút ra màn hình chính</b>.</li></ol><div class="sp"></div>
+    <a class="btn primary" style="width:100%" href="${TALK_APK}" download="trong-phuc-talk.apk">Tải app Trọng Phúc Talk</a>`);
+}
+function openOut(k, g) {
+  const one = g != null ? pinCfgK(k, g) : null, many = ctlBoards().length > 1;
+  const L = one ? [{ k, p: one }] : ctlBoards().flatMap(x => visK(x).map(p => ({ k: x, p })));
+  const row = (w, x, t, sub) => `<div class="item"><span class="say-i">${x ? devIcon(x.p) : ICON.list}</span><span class="grow"><b>${t}</b><small>${sub}</small></span><button class="btn sm primary" data-out="${w}" data-ok="${x ? esc(x.k) : '-'}" data-og2="${x ? x.p.g : 0}">Đưa ra</button></div>`;
+  const rows = L.map(x => (x.p.ac ? row('ac', x, esc(x.p.n) + ': remote', 'Bật/tắt, nhiệt độ, chế độ, quạt') : '') + row('btn', x, esc(x.p.n) + (x.p.ac ? ': nút nhỏ' : ''), (many ? esc(bName(x.k)) + ', ' : '') + 'chạm là bật/tắt')).join('') + (one || isIos ? '' : row('panel', null, 'Bảng tất cả thiết bị', 'Một bảng, chạm từng ô'));
+  const phone = isAndroid || isIos;
+  openSheet(`<h3>Đưa nút ra màn hình chính</h3>
+    ${isIos ? '<p class="muted" style="margin:0 0 8px">iPhone không cho app web đặt nút sống, nên dùng lối tắt: chạm là mở app và làm lệnh ngay.</p>' : `<div class="outprev" aria-hidden="true"><span class="l">${ICON.bulb}<b>Đèn phòng</b>Đang bật</span><span>${ICON.bulb}<b>Đèn ngủ</b>Đang tắt</span><span class="c">${ICON.snow}<b>Máy lạnh</b>25°, lạnh</span></div>
+    <p class="muted" style="margin:8px 0">Bấm <b>Đưa ra</b>, app Trọng Phúc Talk mở lên, chọn <b>Thêm</b>. Từ đó chạm nút là bật/tắt, nút tự đổi màu theo trạng thái thật.</p>`}
+    ${phone || DEMO ? '' : '<div class="note warn">Mở app này trên <b>điện thoại</b> rồi bấm lại nút này. Trên máy tính không đưa nút ra được.</div>'}
+    <div class="list">${rows}</div>
+    ${isIos ? '' : `<div class="note">Chưa cài Trọng Phúc Talk? <a href="${TALK_APK}" download="trong-phuc-talk.apk"><b>Tải app</b></a> (chỉ cài một lần).<br>Bấm mà không thấy gì: ra màn hình chính, nhấn giữ chỗ trống → <b>Widget</b> → <b>Trọng Phúc Talk</b> → kéo nút ra.</div>`}`);
+  $$('[data-out]').forEach(b => b.onclick = () => {
+    const w = b.dataset.out, kk = b.dataset.ok, gg = +b.dataset.og2;
+    if (DEMO) return toast('Đây là bản xem thử, chưa có mạch thật');
+    if (isIos) { setActive(kk, true); return openQuickMaker(kk, gg, w === 'ac' ? 3 : 2); }
+    if (!isAndroid) return toast('Hãy mở app này trên điện thoại Android', 'err');
+    LS.set('outDone', 1); location.href = pinLink(w, kk, gg);
+  });
+}
+$('#outBar').onclick = () => openOut();
 $('#bgSend').onclick = () => {
   if (!/Android/i.test(navigator.userAgent)) return toast('Hãy mở app này trên điện thoại Android', 'err');
   if (!BR.ready().length) return toast('Chưa có mạch nào', 'err');
   location.href = bgLink();
-  setTimeout(() => { if (!document.hidden) toast('Chưa thấy app TP Nghe. Hãy tải và cài ở bước 1 trước.', 'err'); }, 2500);
 };
 function renderBg() {
   $('#bgBtns').classList.toggle('hidden', MODE !== 'cloud');
-  $('#bgNote').innerHTML = (MODE === 'local' ? 'Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để tải TP Nghe.<br>' : '') + 'Đã cài TP Nghe bản cũ thì tải lại và cài đè, không cần gỡ. Khi mic bật, tiếng nói được gửi tới dịch vụ giọng nói của Google để chuyển thành chữ; app không ghi âm, không lưu lại.';
+  $('#bgNote').innerHTML = (MODE === 'local' ? 'Mở <b>app Trọng Phúc Smart</b> (link https) trên điện thoại để tải.<br>' : '') + 'Đây là app TP Nghe cũ, nay đổi tên. Đang có TP Nghe thì tải về cài đè, không cần gỡ.<br><b>Đang mở YouTube:</b> lắc điện thoại hoặc bấm “Nói lệnh” trên thanh thông báo, video tự dừng để nghe bạn nói rồi chạy tiếp. Tắt YouTube là app nghe lại ngay.<br>Khi mic bật, tiếng nói được gửi tới dịch vụ giọng nói của Google để chuyển thành chữ; app không ghi âm, không lưu lại.';
 }
 $('#vSend').onclick = () => { const t = $('#vText').value.trim(); if (!t) return; $('#vHeard').textContent = '“' + t + '”'; runVoice(t, false); };
 $('#vText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#vSend').click(); });
@@ -2763,14 +2940,14 @@ $('#wSave').onclick = async () => {
 };
 $('#wPortal').onclick = async () => { await call({ a: 'portal' }); toast('Đã bật WiFi cài đặt trong 10 phút', 'ok'); };
 $('#wForget').onclick = async () => { if (!await ask('Xoá WiFi đã lưu? Mạch sẽ ngắt WiFi nhà và phát WiFi cài đặt.', 'Quên WiFi', true)) return; await call({ a: 'wifi_forget' }); toast('Đã xoá WiFi'); };
-document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c) copyText(c.dataset.copy); const g = e.target.closest('[data-go]'); if (g) { showTab(g.dataset.go); if (g.dataset.scroll) setTimeout(() => $('#' + g.dataset.scroll).scrollIntoView({ behavior: 'smooth' }), 50); } });
+document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c) copyText(c.dataset.copy); const g = e.target.closest('[data-go]'); if (g) { showTab(g.dataset.go); const f = $('#' + (g.dataset.scroll || (g.dataset.go === 'set' ? 'wifiCard' : 'x'))); if (f && f.dataset.fold) FOLD.set(f, true); if (g.dataset.scroll) setTimeout(() => $('#' + g.dataset.scroll).scrollIntoView({ behavior: 'smooth' }), 50); } });
 
 function renderPinCfg() {
   if (!S.config) return;
   const used = S.config.pins.filter(p => !p.h);
   $('#pinCfgList').innerHTML = `<div class="kv"><span>Đã dùng</span><span><b>${used.length}</b> / ${S.config.pins.length} chân</span></div>`
-    + (used.length ? '<div class="list" style="margin-top:10px">' + used.map(p => `<div class="item"><div class="grow"><b>${esc(p.n)}</b><small>${esc(p.l || 'GPIO ' + p.g)}${'lv' in p ? ' · ' + (LV_TAG[p.lv] || 'LOW = bật') : ''}${p.v ? ' · “' + esc(p.v) + '”' : ''}</small></div><button class="icon-btn" data-cfge="${p.g}" aria-label="Sửa">✎</button></div>`).join('') + '</div>' : '')
-    + `<div class="muted" style="font-size:12.5px;margin-top:10px">Chân còn trống: ${S.config.pins.filter(p => p.h).map(p => esc(String(p.l || 'GPIO ' + p.g).split(' · ')[0])).join(', ') || 'không còn'}</div>`;
+    + (used.length ? '<div class="list" style="margin-top:10px">' + used.map(p => `<div class="item"><div class="grow"><b>${esc(p.n)}</b><small>${esc(p.l || 'GPIO ' + p.g)}${'lv' in p && !p.ac ? ' · ' + (LV_TAG[p.lv] || 'LOW = bật') : ''}${p.v ? ' · “' + esc(p.v) + '”' : ''}</small></div><button class="icon-btn" data-cfge="${p.g}" aria-label="Sửa">✎</button></div>`).join('') + '</div>' : '')
+    + `<div class="muted" style="font-size:12.5px;margin-top:10px">Chân còn trống: ${S.config.pins.filter(p => p.h && !p.r && !p.ac).map(p => esc(String(p.l || 'GPIO ' + p.g).split(' · ')[0])).join(', ') || 'không còn'}</div>`;
 }
 $('#pinCfgList').onclick = e => { const b = e.target.closest('[data-cfge]'); if (b) openDevice(+b.dataset.cfge); };
 $('#pinCfgSave').onclick = () => openDevice(null);
@@ -2808,7 +2985,7 @@ function renderCloud() {
     }).join('')}</div>
       <div class="sp"></div><button class="btn primary" id="cAdd" style="width:100%">${ICON.plus}Thêm mạch</button>
       ${MODE === 'cloud' ? `<div class="kv" style="margin-top:12px"><span>Máy chủ</span><span class="mono">${esc(c.ws)}</span></div>` : ''}
-      <div class="note">Đổi tên mạch: chọn mạch đó rồi sửa ở mục <b>Hệ thống → Tên thiết bị</b>. Tất cả mạch phải dùng <b>cùng máy chủ MQTT</b>.</div>`;
+      <div class="note">Đổi tên mạch: chọn mạch đó rồi sửa ở mục <b>Tên mạch và hệ thống</b>. Tất cả mạch phải dùng <b>cùng máy chủ MQTT</b>.</div>`;
     $('#cAdd').onclick = () => openAddBoard('');
     body.onclick = async e => {
       const rl = e.target.closest('[data-relog]'), sel = e.target.closest('[data-bk]'), del = e.target.closest('[data-bdel]');
@@ -2914,6 +3091,7 @@ $('#logoutBtn').onclick = async () => { if (!await ask(MULTI && BR.list.length >
 let boardSel = null;
 function renderBoard() {
   const c = S.config; if (!c) return;
+  document.body.classList.toggle('is-uno', c.board === 'uno-r4-wifi');
   const ci = c.chipInfo || {}, mb = v => v ? (v / 1048576).toFixed(v % 1048576 ? 1 : 0) + ' MB' : 'không có';
   $('#chipKv').innerHTML = `<span>Chip</span><span>${esc(ci.model || c.chip || '-')}${ci.rev != null ? ' (rev ' + esc(ci.rev) + ')' : ''} · ${esc(ci.mhz || '-')} MHz</span><span>Flash</span><span>${mb(ci.flash)}</span><span>PSRAM</span><span>${mb(ci.psram)}</span><span>MAC</span><span class="mono">${esc(ci.mac || '-')}</span><span>Đang dùng</span><span>${esc(c.boardName || c.board || '-')}</span>`;
   if (boardSel == null || !(c.boards || []).some(b => b.id === boardSel)) boardSel = c.board;
@@ -2933,13 +3111,36 @@ $('#boardSave').onclick = async () => {
 };
 
 /* ====================== TẠO CODE NẠP (Arduino IDE / PlatformIO) ====================== */
-const GEN = { board: 's3-oct-v10', tool: LS.get('genTool', 'arduino') };
+const GEN = { board: 's3-oct-v10', tool: LS.get('genTool', 'arduino'), ac: LS.get('genAc', null) };
 const chipSvg = col => `<svg class="chipic" viewBox="0 0 42 42"><rect x="9" y="9" width="24" height="24" rx="4" fill="${col}"/><rect x="15" y="15" width="12" height="12" rx="2" fill="#0a0f1c" opacity=".35"/>${[11, 17, 23, 29].map(v => `<path d="M${v + 1} 9V4M${v + 1} 38v-5M9 ${v + 1}H4M38 ${v + 1}h-5" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`).join('')}</svg>`;
 const cstr = v => '"' + String(v).replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 const genBoard = () => BOARD_CAT.find(x => x.id === GEN.board) || BOARD_CAT[0];
-const genAc = () => $('#gAc').checked && genBoard().id !== 'esp8266-esp01';   // ESP-01 chỉ có 2 chân: không gắn máy lạnh
+const genUno = () => genBoard().core === 'renesas';
+const genAc = () => genUno() || (GEN.ac && genBoard().id !== 'esp8266-esp01');   // UNO R4 luôn có sẵn phần máy lạnh; ESP-01 chỉ có 2 chân nên không gắn được
+// Chân hồng ngoại mặc định của từng loại mạch (khớp với code)
+const genIr = b => b.core === 'renesas' ? { tx: 'D3', rx: 'D2', v: '5V', p: '5V' } : b.core === 'esp8266' ? { tx: 'D2 (GPIO4)', rx: 'D5 (GPIO14)', v: '3V3', p: 'VU hoặc VIN (5V), không có thì 3V3' } : { tx: 'GPIO4', rx: 'GPIO5', v: '3V3', p: '5V' };
+const genWires = b => { const r = genIr(b); return [['Dây phát hồng ngoại', r.tx], ['Dây mắt thu (chân OUT)', r.rx], ['Dây 5V nuôi LED phát', r.p], ['Dây nguồn mắt thu (VCC)', r.v], ['Dây GND', 'GND']]; };
 function genConfig() {
   const b = genBoard(), pw = $('#gPass').value || 'htp12345';
+  if (genUno()) return `/*********************************************************************
+ *  Trọng Phúc Smart – CẤU HÌNH CỦA BẠN (tạo bằng app Trọng Phúc Smart ngày ${new Date().toLocaleDateString('vi-VN')})
+ *  Mạch: Arduino UNO R4 WiFi
+ *********************************************************************/
+#pragma once
+
+#define WIFI_SSID       ${cstr($('#gSsid').value.trim() || 'TEN_WIFI_NHA_BAN')}      // tên WiFi nhà (chỉ dùng được WiFi 2,4 GHz)
+#define WIFI_PASS       ${cstr($('#gWpass').value || 'MAT_KHAU_WIFI')}
+#define DEVICE_PASSWORD ${cstr(pw)}      // mật khẩu thiết bị để vào app, từ 8 đến 64 ký tự
+
+// Điều khiển từ xa (app điện thoại)
+#define APP_URL   ${cstr($('#gApp').value.trim())}
+#define MQTT_HOST ${cstr($('#gHost').value.trim() || 'broker.emqx.io')}
+#define MQTT_PORT ${parseInt($('#gPort').value) || 1883}
+#define MQTT_TLS  ${$('#gTls').checked ? 'true' : 'false'}
+#define MQTT_USER ${cstr($('#gUser').value.trim())}
+#define MQTT_PASS ${cstr($('#gBpass').value)}
+#define MQTT_WSS  ${cstr($('#gWs').value.trim() || 'wss://broker.emqx.io:8084/mqtt')}
+`;
   return `/*********************************************************************
  *  Trọng Phúc Smart – CẤU HÌNH CỦA BẠN (tạo bằng app Trọng Phúc Smart ngày ${new Date().toLocaleDateString('vi-VN')})
  *  Mạch: ${b.name} (${b.chip})
@@ -2971,6 +3172,11 @@ function genConfig() {
 }
 function genSteps(b, tool) {
   const ac = genAc();
+  if (genUno()) {
+    const end = ['Bấm <b>→ Upload</b>, xong mở <b>Serial Monitor 115200</b>. Đợi dòng <b>Da vao WiFi</b> và chép <b>Ma thiet bi (app)</b>.', 'Trong app này bấm <b>Thêm mạch</b>, nhập mã đó và mật khẩu thiết bị. Sau đó bấm <b>Thêm thiết bị</b>, chọn Đèn hoặc Máy lạnh.'];
+    return tool === 'arduino' ? ['Cài <b>Arduino IDE 2</b> (arduino.cc).', 'Vào <b>Boards Manager</b> cài <b>Arduino UNO R4 Boards</b>.', 'Vào <b>Library Manager</b> cài <b>PubSubClient</b> (Nick O’Leary). Không cần thư viện hồng ngoại.', 'Tải code bên dưới, giải nén, mở <b>trong_phuc_uno_r4/trong_phuc_uno_r4.ino</b>. WiFi và mật khẩu đã điền sẵn trong <b>config.h</b>.', 'Menu <b>Tools → Board</b> chọn <b>Arduino UNO R4 WiFi</b>, rồi chọn cổng COM.', ...end]
+      : ['Cài <b>VS Code</b> và tiện ích <b>PlatformIO IDE</b>.', 'Tải code bên dưới, giải nén, <b>File → Open Folder</b> chọn thư mục có file <b>platformio.ini</b>.', ...end];
+  }
   const core = b.core === 'esp8266'
     ? 'Vào <b>File → Preferences</b>, ô “Additional boards manager URLs” dán <code>http://arduino.esp8266.com/stable/package_esp8266com_index.json</code>, rồi vào <b>Boards Manager</b> cài <b>esp8266 by ESP8266 Community</b>' + (ac ? ' – chọn <b>bản 3.1.1</b> (bản 3.1.2 bị lỗi biên dịch khi code lớn)' : '') + '.'
     : 'Vào <b>Boards Manager</b> cài <b>esp32 by Espressif Systems</b> (bản 3.x).';
@@ -2997,20 +3203,31 @@ function genReadme(b) {
 Ý tưởng & phát triển: Trọng Phúc (htp.phuc)
 
 Mạch    : ${b.name} (${b.chip})
-Chân    : ${b.pins.map(x => typeof x === 'number' ? 'GPIO' + x : x).join(', ')}  (mặc định LOW = BẬT; đổi sang HIGH = BẬT trong app: ✎ trên thiết bị → Mức tín hiệu kích relay)
+${genAc() ? 'Máy lạnh: có\n' + genWires(b).map(w => `   - ${w[0]}: ${w[1]}`).join('\n') + '\n' : ''}Chân    : ${b.pins.map(x => typeof x === 'number' ? 'GPIO' + x : x).join(', ')}  (mặc định LOW = BẬT; đổi sang HIGH = BẬT trong app: ✎ trên thiết bị → Mức tín hiệu kích relay)
 Đèn báo : ${b.led}
 Công cụ : ${GEN.tool === 'pio' ? 'PlatformIO' : 'Arduino IDE'}
 
 CÁC BƯỚC NẠP
 ${genSteps(b, GEN.tool).map((t, i) => `${i + 1}. ${plain(t)}`).join('\n')}
 
-Mật khẩu thiết bị nằm trong htp_phuc/config.h (DEVICE_PASSWORD).
-Quên mật khẩu: giữ nút BOOT trên mạch 15 giây để về mật khẩu trong config.h.
-`;
+${genUno() ? `WiFi và mật khẩu thiết bị nằm trong trong_phuc_uno_r4/config.h.
+Đổi WiFi hoặc quên mật khẩu: sửa config.h rồi nạp lại. Thiết bị và lịch đã cài vẫn giữ nguyên.` : `Mật khẩu thiết bị nằm trong htp_phuc/config.h (DEVICE_PASSWORD).
+Quên mật khẩu: giữ nút BOOT trên mạch 15 giây để về mật khẩu trong config.h.`}
+${genAc() ? `
+DÙNG MÁY LẠNH (làm một lần)
+1. Mở app, bấm Thêm thiết bị → Máy lạnh → Thêm.
+2. Cầm remote gốc, hướng vào mắt thu, bấm một nút: mạch tự nhận loại máy.
+3. Bật/tắt bằng app. Tắt rồi bật lại liền thì mạch tự chờ 8 giây mới phát, để máy lạnh không bỏ lỡ lệnh.
+` : ''}`;
 }
 function renderGen() {
   $('#genBoards').innerHTML = BOARD_CAT.map(b => `<button class="bcard ${b.id === GEN.board ? 'sel' : ''}" data-gb="${b.id}">${chipSvg(CHIP_COLOR[b.chip])}<span><span class="cbadge" style="background:${CHIP_COLOR[b.chip]}">${b.chip}</span><b>${esc(b.name)}</b><small>${b.pins.length} chân · ${esc(b.led)}</small><small>${esc(b.note)}</small></span></button>`).join('');
   $$('#gTool button').forEach(x => x.classList.toggle('on', x.dataset.v === GEN.tool));
+  $$('#gKind button').forEach(x => x.classList.toggle('on', (x.dataset.v === '1') === genAc()));
+  $('#gWifi').classList.toggle('hidden', !genUno()); $('#gApRow').classList.toggle('hidden', genUno());
+  $('#gWires').innerHTML = genAc() ? `<table class="wires">${genWires(genBoard()).map(w => `<tr><td>${w[0]}</td><td><b>${w[1]}</b></td></tr>`).join('')}</table>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">${genUno() ? 'Chân UNO ra 5V nên trở vào chân B của transistor phải từ <b>1 kΩ</b> (có trở 470 Ω thì nối tiếp hai con). Code có sẵn phần máy lạnh, dùng cho máy mã Whirlpool như Nagakawa; hãng khác thì chọn ESP8266 hoặc ESP32.' : 'Đổi được chân khác trong app sau khi nạp.' + (genBoard().core === 'esp8266' ? ' Nhớ cài bộ board esp8266 <b>bản 3.1.1</b>.' : '')}</p>`
+    : genBoard().id === 'esp8266-esp01' && GEN.ac ? '<p class="muted" style="font-size:12.5px;margin:8px 0 0">ESP-01 chỉ có 2 chân nên không gắn được máy lạnh, hãy chọn NodeMCU.</p>' : '';
   $('#gSteps').innerHTML = genSteps(genBoard(), GEN.tool).map(t => `<li>${t}</li>`).join('');
   $('#gConfig').textContent = genConfig();
   const pw = $('#gPass').value, sc = paintMeter($('#gMeter'), pw);
@@ -3018,7 +3235,8 @@ function renderGen() {
   $('#gPassMsg').textContent = (!pw ? 'Chưa nhập: code sẽ dùng mật khẩu mặc định htp12345 (không an toàn).' : pw.length < 8 ? 'Cần ít nhất 8 ký tự.' : pw.length > 64 ? 'Tối đa 64 ký tự.' : 'Độ mạnh: ' + PW_TXT[sc])
     + (apBad ? ' · Lưu ý: WiFi chỉ nhận chữ không dấu, số và ký hiệu thường, nên WiFi cài đặt htp.phuc-XXXX sẽ để mở (web vẫn bắt nhập mật khẩu). Muốn WiFi cài đặt cũng có mật khẩu: dùng mật khẩu không dấu.' : '');
 }
-function openGen() {
+function openGen(ac) {
+  if (ac === true || (GEN.ac == null && S.config && S.config.ac)) GEN.ac = true;
   if (!$('#gApp').value) $('#gApp').value = MODE === 'cloud' && location.protocol === 'https:' ? location.origin + location.pathname.replace(/index\.html$/, '') : (S.config && S.config.appurl) || '';
   if (S.config && S.config.board && BOARD_CAT.some(b => b.id === S.config.board) && !GEN.touched) GEN.board = S.config.board;
   $('#gen').classList.remove('hidden');
@@ -3036,7 +3254,8 @@ async function genDownload() {
   if (pw && (pw.length < 8 || pw.length > 64)) return toast('Mật khẩu thiết bị phải từ 8 đến 64 ký tự', 'err');
   if (!pw && !await ask('Chưa đặt mật khẩu. Code sẽ dùng mật khẩu mặc định htp12345 – ai biết cũng vào được. Vẫn tải?', 'Vẫn tải')) return;
   if (pw && pwScore(pw) < 2 && !await ask('Mật khẩu khá yếu, dễ bị đoán. Vẫn dùng?', 'Vẫn dùng')) return;
-  const name = `htp_phuc_${b.env}_${GEN.tool === 'pio' ? 'platformio' : 'arduino'}.zip`;
+  if (genUno() && (!$('#gSsid').value.trim() || !$('#gWpass').value) && !await ask('Chưa nhập WiFi. Bạn sẽ phải tự sửa tên và mật khẩu WiFi trong config.h trước khi nạp. Vẫn tải?', 'Vẫn tải')) return;
+  const name = `trong_phuc_smart_${b.env}${genAc() ? '_maylanh' : ''}_${GEN.tool === 'pio' ? 'platformio' : 'arduino'}.zip`;
   if (MODE === 'demo') {
     openSheet(`<h3>Bản xem trước không tải file được</h3><p class="muted" style="font-size:13.5px">Trên app thật, nút này tải về <b>${esc(name)}</b> gồm toàn bộ code + config.h đã điền mật khẩu. Nội dung config.h:</p><pre class="code">${esc(genConfig())}</pre><div class="sp"></div><button class="btn" style="width:100%" id="shClose">Đóng</button>`);
     $('#shClose').onclick = closeSheet; return;
@@ -3044,12 +3263,20 @@ async function genDownload() {
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Đang đóng gói…';
   try {
     await loadScript('jszip.min.js', 'JSZip');
-    const files = ['htp_phuc.ino', 'boards.h', 'htp_crypto.h', 'voice_match.h', 'web_index.h', 'platformio.ini'];
-    const got = await Promise.all(files.map(f => fetch('firmware/' + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Thiếu file firmware/' + f + ' trên trang app'); return r.text(); })));
+    const get = f => fetch('firmware/' + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Thiếu file firmware/' + f + ' trên trang app'); return r.text(); });
     const zip = new JSZip(), root = name.replace(/\.zip$/, '') + '/';
+    if (genUno()) {
+      const fs = ['trong_phuc_uno_r4.ino', 'ac_nagakawa.h', 'htp_crypto.h'], g = await Promise.all(fs.map(f => get('trong_phuc_uno_r4/' + f)));
+      fs.forEach((f, i) => zip.file(root + 'trong_phuc_uno_r4/' + f, g[i]));
+      zip.file(root + 'trong_phuc_uno_r4/config.h', genConfig());
+      if (GEN.tool === 'pio') zip.file(root + 'platformio.ini', '[platformio]\nsrc_dir = trong_phuc_uno_r4\n\n[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi\nframework = arduino\nmonitor_speed = 115200\nlib_deps = knolleary/PubSubClient@^2.8\n');
+    } else {
+    const files = ['htp_phuc.ino', 'boards.h', 'htp_crypto.h', 'voice_match.h', 'web_index.h', 'platformio.ini'];
+    const got = await Promise.all(files.map(get));
     files.slice(0, 5).forEach((f, i) => zip.file(root + 'htp_phuc/' + f, got[i]));
     zip.file(root + 'htp_phuc/config.h', genConfig());
     if (GEN.tool === 'pio') zip.file(root + 'platformio.ini', got[5].replace(/^src_dir\s*=.*$/m, 'src_dir = htp_phuc').replace(/^default_envs\s*=.*$/m, 'default_envs = ' + b.env));
+    }
     zip.file(root + 'HUONG_DAN_NAP.txt', genReadme(b));
     const blob = await zip.generateAsync({ type: 'blob' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -3061,15 +3288,15 @@ async function genDownload() {
 }
 $('#genBoards').onclick = e => { const c = e.target.closest('[data-gb]'); if (!c) return; GEN.board = c.dataset.gb; GEN.touched = true; renderGen(); };
 $('#gTool').onclick = e => { const b = e.target.closest('button'); if (!b) return; GEN.tool = b.dataset.v; LS.set('genTool', GEN.tool); renderGen(); };
-['gPass', 'gApp', 'gHost', 'gPort', 'gUser', 'gBpass', 'gWs'].forEach(id => $('#' + id).addEventListener('input', renderGen));
+['gPass', 'gApp', 'gHost', 'gPort', 'gUser', 'gBpass', 'gWs', 'gSsid', 'gWpass'].forEach(id => $('#' + id).addEventListener('input', renderGen));
 $('#gApPw').onchange = renderGen;
-$('#gAc').onchange = renderGen;
+$('#gKind').onclick = e => { const b = e.target.closest('button'); if (!b || genUno()) return; GEN.ac = b.dataset.v === '1'; LS.set('genAc', GEN.ac); renderGen(); };
 $('#gTls').onchange = () => { const p = $('#gPort'); if ($('#gTls').checked && p.value == '1883') p.value = 8883; if (!$('#gTls').checked && p.value == '8883') p.value = 1883; renderGen(); };
 $('#gEye').onclick = () => { const i = $('#gPass'); i.type = i.type === 'password' ? 'text' : 'password'; };
 $('#gDownload').onclick = genDownload;
 $('#gCopy').onclick = () => copyText(genConfig());
 $('#genClose').onclick = closeGen;
-$('#lgGen').onclick = openGen;
+$('#lgGen').onclick = () => openGen();
 $('#genOpen2').onclick = () => {
   if (MODE !== 'local') return openGen();
   const u = S.config && S.config.appurl;
@@ -3090,10 +3317,32 @@ function renderBsel() {
 $('#bsel').onclick = e => { const b = e.target.closest('[data-bk]'), r = e.target.closest('[data-relog]'); if (r) openAddBoard(r.dataset.relog); else if (b) setActive(b.dataset.bk); };
 function showTab(t) {
   $$('.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + t));
-  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (t === 'rgb' ? 'set' : t)));
   LS.set('tab', t); window.scrollTo(0, 0); renderBsel();
   if (t === 'voice') voiceSupportNote();
 }
+// Thẻ gập: nhớ thẻ nào đang mở
+const FOLD = {
+  open: new Set(LS.get('open', [])),
+  set(el, on) { el.classList.toggle('fold', !on); el.querySelector('h2').setAttribute('aria-expanded', on); this.open[on ? 'add' : 'delete'](el.dataset.fold); LS.set('open', [...this.open]); },
+  init() {
+    $$('[data-fold]').forEach(el => {
+      const h = el.querySelector('h2'); h.tabIndex = 0; h.setAttribute('role', 'button'); this.set(el, this.open.has(el.dataset.fold));
+      h.onclick = () => this.set(el, el.classList.contains('fold'));
+      h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
+    });
+  }
+};
+const SKYC = { dawn: '#233066', day: '#155f9a', dusk: '#2a2c68', night: '#0e1535' };
+function applySky() {
+  const k = LS.get('sky', 'auto'), h = new Date().getHours(), v = SKYC[k] ? k : h < 5 || h >= 19 ? 'night' : h < 8 ? 'dawn' : h < 16 ? 'day' : 'dusk';
+  document.documentElement.dataset.sky = v; document.querySelector('meta[name="theme-color"]').content = SKYC[v];
+  $$('#skyPick .chip').forEach(b => b.classList.toggle('on', b.dataset.sk === k));
+}
+$('#skyPick').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) { LS.set('sky', b.dataset.sk); applySky(); } };
+setInterval(applySky, 300000);
+$('#rgbGo').onclick = () => showTab('rgb');
+$('#rgbBack').onclick = () => showTab('set');
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 function renderAll() {
   renderConn(); renderBanner(); renderSystem(); renderPins(true); renderSchedForm(); renderSched(); renderTimers(); renderClockInfo();
@@ -3141,11 +3390,10 @@ async function runQuick(q) {
   if (isAcQ && acSt(q.k) && !acSt(q.k).ok) return quickShow('Chưa biết loại máy lạnh', 'Cầm remote gốc bấm 1 nút gần mắt thu để mạch tự nhận.', 'bad', 5000);
   if (navigator.vibrate) navigator.vibrate(15);
   try {
-    let v = q.v;
-    if (v === 2) { const b = BR.s(q.k); if (!b.status || b.stale || Date.now() - b.statusAt > 3000) await callOn(q.k, { a: 'status' }, true); v = pinStK(q.k, q.g).on ? 0 : 1; }
-    const j = await callOn(q.k, { a: 'set', gpio: q.g, v }, true);
+    const j = await callOn(q.k, { a: 'set', gpio: q.g, v: q.v === 2 ? 't' : q.v }, true);
     if (!j || !j.ok) throw new Error((j && j.msg) || 'Mạch không làm được lệnh');
-    const p = pinCfgK(q.k, q.g);
+    const p = pinCfgK(q.k, q.g), v = (j.pins || []).some(x => x.g == q.g && x.on) ? 1 : 0;
+    if (isAcQ) { BR.s(q.k).acTap = Date.now(); if (acWait(q.k)) return quickShow(esc(p ? p.n : name), `Máy vừa ${v ? 'tắt' : 'bật'}, chờ ${acWait(q.k)} giây rồi mạch tự ${v ? 'bật' : 'tắt'}.`, v ? 'on' : 'off', 4000, ICON.snow); }
     if (isAcQ) {
       quickShow((v ? 'Đã bật ' : 'Đã tắt ') + esc(p ? p.n : name), '<button class="btn sm" id="qRem" style="margin-top:12px">' + ICON.remote + 'Mở remote</button>', v ? 'on' : 'off', 6000, ICON.snow);
       $('#qRem').onclick = () => { const el = $('#quick'); if (el) el.remove(); setActive(q.k, true); openAcRemote(q.k, q.g); };
@@ -3177,6 +3425,7 @@ function openQuickMaker(k, g, v) {
   $('#qkCopy').onclick = async () => { try { await navigator.clipboard.writeText(link.replace('&setup=1', '')); toast('Đã sao chép link', 'ok'); } catch (e) { toast('Không sao chép được, hãy giữ tay lên ô link để sao chép', 'err'); } };
 }
 
+if (/[?&]talk\b/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(openTalkInstall, 600); }
 let hashKey = '';
 function readHashCfg() {
   if (MODE !== 'cloud' || !location.hash.includes('k=')) return;
@@ -3199,7 +3448,7 @@ function loadBoardList() {
   BR.save();
 }
 async function boot() {
-  paintIcons(); renderDaysChips(); showTab(LS.get('tab', 'ctl')); voiceSupportNote(); readHashCfg();
+  paintIcons(); FOLD.init(); applySky(); renderDaysChips(); showTab(LS.get('tab', 'ctl')); voiceSupportNote(); readHashCfg();
   loadBoardList();
   renderConn(); renderBanner(); renderInstall();
   if (MULTI) {
@@ -3241,10 +3490,11 @@ function enterAppLite() {
   if (V.auto && SR && !V.autoDone) { V.autoDone = true; showTab('voice'); setTimeout(startListen, 400); }
   if (!S.polling) { S.polling = true; API.poll(); }
 }
-if (/[?&]test\b/.test(location.search)) window.__htp = { BR, AUTH, Cloud, NHAC, setActive, bgLink };  // chỉ dùng khi kiểm thử
+if (/[?&]test\b/.test(location.search)) window.__htp = { BR, AUTH, Cloud, NHAC, setActive, bgLink, pinLink };  // chỉ dùng khi kiểm thử
 boot();
 if (MODE === 'cloud' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let hiddenAt = 0;
+window.addEventListener('online', () => { if (MODE === 'cloud' && !document.hidden) setTimeout(() => Cloud.resume(16000), 500); });   // vừa có mạng lại, hoặc đổi WiFi ↔ 4G: kết nối cũ đã chết
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   if (MODE === 'local' && S.loggedIn) call({ a: 'status' }, true).catch(() => {});
