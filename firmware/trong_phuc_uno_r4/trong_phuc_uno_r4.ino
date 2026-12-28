@@ -31,7 +31,7 @@
 #include "ac_nagakawa.h"
 #include "led_matrix.h"
 
-#define FW_VERSION   "2.8.0"
+#define FW_VERSION   "2.8.1"
 #define BOARD_ID     "uno-r4-wifi"
 #define BOARD_NAME   "Arduino UNO R4 WiFi"
 #define CHIP_NAME    "UNO R4"
@@ -894,15 +894,20 @@ void webTask() {
 // ======================= WIFI, GIỜ, HẸN GIỜ =======================
 void wifiTask() {
   static uint32_t look = 0;
+  static uint8_t miss = 0;
   const uint32_t now = millis();
-  if (now - look < 1000 && look) return;
+  if (now - look < (wifiUp && !miss ? 3000UL : 1000UL) && look) return;
   look = now | 1;
   const bool up = WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0);
+  // Khối WiFi bận thì trả lời hụt 1-2 lần dù vẫn đang có mạng. Hụt 5 lần liền mới coi là mất WiFi,
+  // vì gọi WiFi.begin() lúc này sẽ tự cắt kết nối đang tốt.
+  if (up) miss = 0;
+  else if (wifiUp && ++miss < 5) return;
   if (up != wifiUp) {
     wifiUp = up;
     digitalWrite(LED_BUILTIN, up);
     if (up) {
-      Serial.print("[WIFI] Da vao WiFi, dia chi "); Serial.println(WiFi.localIP());
+      Serial.print("[WIFI] Da vao WiFi, dia chi "); Serial.print(WiFi.localIP()); Serial.print(", song "); Serial.print(WiFi.RSSI()); Serial.println(" dBm");
       if (!serverOn) { server.begin(); serverOn = true; }
       ntpTry = 0; lastTry = 0; tryBack = 5000;
       markState();

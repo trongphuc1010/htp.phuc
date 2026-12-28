@@ -42,24 +42,30 @@ static uint8_t live[MX_COLS], work[MX_COLS];      // mỗi byte là một cột 
 static volatile uint16_t len = 12, off = 0;
 static volatile uint8_t step = 0;                 // số khung hình cho mỗi bước chạy, 0 = đứng yên
 
-static void isr(timer_callback_args_t*) {         // 10.000 lần/giây, mỗi lần 1 đèn
-  static uint8_t i = 0, n = 0;
-  uint16_t c = off + i % 12;
+#define MX_HZ 6000.0f                // 96 đèn → khoảng 62 khung hình/giây: đủ mượt, nhẹ hơn 10.000 của thư viện gốc
+static void isr(timer_callback_args_t*) {         // mỗi lần 1 đèn, làm thật ít việc để nhường mạch WiFi
+  static uint8_t i = 0, col = 0, bit = 1, n = 0;
+  uint16_t c = off + col;
   if (c >= len) c -= len;
-  turnLed(i, live[c] >> (i / 12) & 1);
-  if (++i < 96) return;
-  i = 0;
+  turnLed(i, live[c] & bit);
+  i++;
+  if (++col < 12) return;
+  col = 0; bit <<= 1;
+  if (i < 96) return;
+  i = 0; bit = 1;
   if (step && ++n >= step) { n = 0; off = off + 1 >= len ? 0 : off + 1; }
 }
+// Ưu tiên 15 = thấp nhất: dữ liệu từ khối WiFi luôn được nhận trước, không bị rơi chữ
 inline void begin() {
   uint8_t type;
   int8_t ch = FspTimer::get_available_timer(type);
   if (ch < 0) return;
-  ready = timer.begin(TIMER_MODE_PERIODIC, type, ch, 10000.0, 50.0, isr, nullptr) && timer.setup_overflow_irq() && timer.open() && timer.start();
+  ready = timer.begin(TIMER_MODE_PERIODIC, type, ch, MX_HZ, 50.0f, isr, nullptr) && timer.setup_overflow_irq(15) && timer.open() && timer.start();
 }
 // Tạm nghỉ khi phát hồng ngoại để xung 38 kHz không bị chen ngang
+static bool dark = false;                         // chế độ Tắt: dừng hẳn bộ quét
 inline void pause()  { if (ready) { timer.stop(); turnLed(0, false); } }
-inline void resume() { if (ready) timer.start(); }
+inline void resume() { if (ready && !dark) timer.start(); }
 
 inline void show(uint16_t n, uint8_t st) {        // đưa work ra bảng LED
   if (n == len && st == step && !memcmp(live, work, n)) return;
@@ -84,13 +90,16 @@ inline uint16_t putText(const char* s) {          // trả về số cột
   return n;
 }
 inline void scroll(const char* s, uint8_t spd) {
-  static const uint8_t STEP[6] = {8, 16, 11, 8, 6, 4};
+  static const uint8_t STEP[6] = {5, 10, 7, 5, 4, 2};
   uint16_t n = putText(s);
   for (uint8_t k = 0; k < 12; k++) work[n++] = 0;  // khoảng trống trước khi lặp lại
   show(n, STEP[spd > 5 ? 3 : spd]);
 }
 inline void render(const Set& c, bool wifi, uint8_t onCount, int minute) {
   if (!ready) return;
+  const bool d = c.mode == OFF;
+  if (d != dark) { dark = d; if (d) pause(); else resume(); }
+  if (d) return;
   memset(work, 0, 12);
   if (c.mode == STATUS) {
     memcpy(work, WIFI_ICON, 8);
