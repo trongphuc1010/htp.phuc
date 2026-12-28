@@ -14,6 +14,7 @@
  *   Mắt thu IR  : D2 (VS1838B nhìn từ mặt lồi: trái = OUT ra D2, giữa = GND, phải = 5V)
  *   LED phát IR : D3 → trở 1 kΩ → chân B của transistor (chân UNO ra 5V: đừng dùng 470 Ω, quá dòng 8 mA)
  *   Không gắn máy lạnh thì D2, D3 dùng làm chân relay như bình thường.
+ *   Bảng LED 12×8 có sẵn trên mạch, chỉnh trong app: Cài đặt → Bảng LED trên mạch.
  *
  *  Khác bản ESP32/ESP8266: WiFi ghi trong config.h, không có trang web trên mạch
  *  (dùng app), máy lạnh chỉ hỗ trợ mã Whirlpool (Nagakawa, Whirlpool…).
@@ -28,8 +29,9 @@
 #include "config.h"
 #include "htp_crypto.h"
 #include "ac_nagakawa.h"
+#include "led_matrix.h"
 
-#define FW_VERSION   "2.7.0"
+#define FW_VERSION   "2.8.0"
 #define BOARD_ID     "uno-r4-wifi"
 #define BOARD_NAME   "Arduino UNO R4 WiFi"
 #define CHIP_NAME    "UNO R4"
@@ -59,6 +61,7 @@ struct Cfg {                                                     // cài đặt:
   PinCfg p[N_PIN];
   int8_t tx, rx;
   uint8_t acKnown, model, gap, swHas[2], swCode[2][nk::LEN];
+  mx::Set mx;                                                    // bảng LED: để cuối cùng nên nâng cấp từ bản 2.7.0 không mất cài đặt
 } cfg;
 struct Run {                                                     // đang bật/tắt, giờ đã dùng: ghi xoay vòng nhiều ô để bộ nhớ bền lâu
   uint32_t seq, day, on;
@@ -99,7 +102,7 @@ int32_t schedKey = -1;
 char newPw[66];
 nk::Engine ac;
 const char* acSrc = "";
-uint32_t acHeard = 0, acSent = 0, acSaveAt = 0, acQuiet = 0, learnAt = 0;
+uint32_t acHeard = 0, acSent = 0, acSaveAt = 0, acQuiet = 0, learnAt = 0, mxSaveAt = 0;
 int8_t acEcho = -1, acLearn = -1;
 bool acEchoEver = false, acEchoWait = false, irOn = false;
 char acRaw[2 * nk::LEN + 1] = "";
@@ -208,6 +211,12 @@ void loadCfg() {
   }
   cfg.key[11] = cfg.name[41] = cfg.wake[81] = cfg.pw[65] = cfg.pwbase[17] = cfg.kwh[13] = 0;
   if (cfg.nSch > MAX_SCHED) cfg.nSch = 0;
+  if (cfg.mx.magic != MX_MAGIC || cfg.mx.mode > mx::DRAW) {      // lần đầu có bảng LED
+    memset(&cfg.mx, 0, sizeof(cfg.mx));
+    cfg.mx.magic = MX_MAGIC; cfg.mx.mode = mx::STATUS; cfg.mx.spd = 3;
+    strcpy(cfg.mx.text, "Trong Phuc Smart");
+  }
+  cfg.mx.text[MX_TEXT - 1] = 0;
   for (uint8_t i = 0; i < N_PIN; i++) cfg.p[i].name[49] = cfg.p[i].voice[97] = 0;
   uint8_t m[32]; char hx[65];                       // nạp code với mật khẩu khác → dùng mật khẩu mới trong code
   hc::sha256((const uint8_t*)DEVICE_PASSWORD, strlen(DEVICE_PASSWORD), m);
@@ -287,6 +296,7 @@ void irMark(uint32_t us) {
 }
 void irFire(const uint8_t* r) {
   static const uint8_t part[3] = {6, 8, 7};
+  mx::pause();
   irT = CYC + 480;
   irMark(8950); irSpace(4484);
   uint8_t b = 0;
@@ -295,6 +305,7 @@ void irFire(const uint8_t* r) {
       for (uint8_t bit = 0; bit < 8; bit++) { irMark(597); irSpace(r[b] >> bit & 1 ? 1649 : 533); }
     irMark(597); irSpace(7920);
   }
+  mx::resume();
   acSent++;
   acQuiet = millis() + 800;                         // tín hiệu dội lại của chính LED phát: không phải remote
   acEchoWait = irOn;
@@ -390,7 +401,7 @@ String helloJson() {
 }
 String statusJson() {
   String s;
-  s.reserve(1800);
+  s.reserve(1950);
   struct tm t;
   const bool tok = localTime(t);
   char b[12] = "";
@@ -420,6 +431,11 @@ String statusJson() {
     KV("swl", (cfg.swHas[0] ? 1 : 0) + (cfg.swHas[1] ? 2 : 0));
     s += ",\"raw\":\""; s += acRaw; s += "\"}";
   }
+  s += ",\"mx\":{\"ok\":"; s += mx::ready ? 1 : 0;
+  s += ",\"m\":\""; s += mx::NAMES[cfg.mx.mode]; s += "\"";
+  KV("s", (int)cfg.mx.spd);
+  s += ",\"t\":\""; esc(s, cfg.mx.text);
+  { char f[25]; hc::toHex(cfg.mx.draw, 12, f); f[24] = 0; s += "\",\"f\":\""; s += f; s += "\"}"; }
   s += ",\"pins\":[";
   for (uint8_t i = 0; i < N_PIN; i++) {
     if (i) s += ',';
@@ -637,6 +653,38 @@ String pinCfg(const Args& a) {
   saveCfg(); markState();
   return configJson();
 }
+// Bảng LED: a=mtx & m=off|st|clk|txt|draw & t=chữ & s=tốc độ 1-5 & f=24 số hex (96 đèn, từ trái sang phải, trên xuống dưới)
+String mxCmd(const Args& a) {
+  mx::Set c = cfg.mx;
+  if (a.has("m")) { int m = findIn(mx::NAMES, 5, a.get("m")); if (m < 0) return errJson("bad", "Kiểu hiển thị không hợp lệ"); c.mode = m; }
+  if (a.has("s")) c.spd = constrain(a.num("s", 3), 1L, 5L);
+  if (a.has("t")) {
+    String t = a.get("t"), o;
+    for (unsigned i = 0; i < t.length(); i++) if (t[i] >= 32 && t[i] < 127) o += t[i];
+    o.trim();
+    if (!o.length()) return errJson("bad", "Chữ để chạy trên bảng LED đang trống");
+    put(c.text, sizeof(c.text), o);
+  }
+  if (a.has("f")) {
+    String f = a.get("f");
+    if (f.length() != 24) return errJson("bad", "Hình vẽ không hợp lệ");
+    for (uint8_t i = 0; i < 12; i++) { int x = hexVal(f[2 * i]), y = hexVal(f[2 * i + 1]); if (x < 0 || y < 0) return errJson("bad", "Hình vẽ không hợp lệ"); c.draw[i] = x * 16 + y; }
+  }
+  if (memcmp(&c, &cfg.mx, sizeof(c))) { cfg.mx = c; mxSaveAt = (millis() + 3000) | 1; }   // gom nhiều lần đổi rồi mới ghi, bộ nhớ bền lâu
+  mxTask(true);
+  markState();
+  return statusJson();
+}
+void mxTask(bool force) {
+  static uint32_t last = 0;
+  const uint32_t now = millis();
+  if (mxSaveAt && (int32_t)(now - mxSaveAt) >= 0) { mxSaveAt = 0; saveCfg(); }
+  if (!force && now - last < 250) return;
+  last = now;
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < N_PIN; i++) if (cfg.p[i].used && on_[i]) n++;
+  mx::render(cfg.mx, wifiUp, n, minuteNow());
+}
 String handleCmd(const Args& a) {
   String act = a.get("a", "status");
   if (act == "hello") return helloJson();
@@ -714,6 +762,7 @@ String handleCmd(const Args& a) {
     pwAt = millis() | 1;                            // trả lời xong mới đổi khoá
     return "{\"ok\":true}";
   }
+  if (act == "mtx") return mxCmd(a);
   if (act == "rgb") return "{\"ok\":true}";
   return errJson("unknown", "Arduino UNO R4 không có chức năng này");
 }
@@ -909,6 +958,8 @@ void setup() {
   applyPassword(cfg.pw);
   for (uint8_t i = 0; i < N_PIN; i++) { on_[i] = cfg.p[i].used && (run.on >> i & 1) && (cfg.restore || i == AC_IDX); if (cfg.p[i].used) applyPin(i); }
   acLoad();
+  mx::begin();
+  mxTask(true);
   irBegin();
   useLast = useSaved = millis();
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
@@ -927,4 +978,5 @@ void loop() {
   mqttTask();
   clockTask();
   acTask();
+  mxTask(false);
 }

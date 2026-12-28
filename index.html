@@ -360,6 +360,11 @@ details.adv summary{cursor:pointer;color:var(--muted);padding:6px 0}
 .ov-top b{font-size:17px}
 .ov-body{max-width:760px;margin:0 auto;padding:14px 14px calc(30px + var(--safe-b))}
 .uno,.is-uno .esp{display:none}.is-uno .uno{display:inline}
+.unob,.is-uno .espb{display:none}.is-uno .unob{display:block}
+/* ---------- Bảng LED 12×8 của UNO R4 ---------- */
+.mxgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:10px;border-radius:14px;background:#0b1024;border:1px solid var(--line);touch-action:none;max-width:420px;margin:12px auto;user-select:none}
+.mxgrid i{aspect-ratio:1;border-radius:5px;background:#232b4d;cursor:pointer}
+.mxgrid i.on{background:#ff4b4b;box-shadow:0 0 8px #ff4b4b}
 .kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kinds button{display:grid;justify-items:center;gap:6px;padding:13px 6px 11px;border-radius:16px;background:var(--bg2);border:1px solid var(--line);font-size:13.5px;font-weight:600;color:#fff}
 .kinds svg{width:26px;height:26px}
@@ -531,7 +536,28 @@ a.btn{color:inherit}
 <!-- ================= RGB ================= -->
 <section id="tab-rgb" class="tab hidden">
   <button class="btn sm" id="rgbBack" style="margin-bottom:12px">‹ Cài đặt</button>
-  <div class="card led-card">
+  <div class="card unob" id="mxCard">
+    <h2><span data-i="sun"></span>Bảng LED 12×8 trên mạch</h2>
+    <div class="note hidden" id="mxOld">Code trong mạch là bản cũ, chưa điều khiển được bảng LED. Vào <b>Cài đặt → Loại mạch → Tạo code nạp cho mạch mới</b>, tải code mới rồi nạp lại. Thiết bị và lịch đã cài vẫn giữ nguyên.</div>
+    <div id="mxCtl">
+      <div class="chips" id="mxMode"><button class="chip" data-m="st">Trạng thái</button><button class="chip" data-m="clk">Đồng hồ</button><button class="chip" data-m="txt">Chạy chữ</button><button class="chip" data-m="draw">Hình vẽ</button><button class="chip" data-m="off">Tắt</button></div>
+      <p class="muted" id="mxHelp"></p>
+      <div id="mxTxt" class="hidden">
+        <label class="lbl">Chữ chạy trên bảng LED (tối đa 49 ký tự)</label>
+        <input type="text" id="mxT" maxlength="49" autocomplete="off" placeholder="VD: Xin chao Trong Phuc">
+        <p class="muted" id="mxTn" style="font-size:12.5px;margin:6px 2px 0"></p>
+      </div>
+      <div id="mxDraw" class="hidden">
+        <div class="chips" id="mxPre"></div>
+        <div class="mxgrid" id="mxG" role="img" aria-label="Bảng vẽ 12 cột 8 hàng"></div>
+        <div class="grid2"><button class="btn sm" id="mxClr">Xoá hết</button><button class="btn sm" id="mxInv">Đảo sáng tối</button></div>
+      </div>
+      <div id="mxSpd" class="hidden"><label class="lbl">Tốc độ chạy: <b id="mxSv">3</b>/5</label><input type="range" id="mxS" min="1" max="5" value="3" style="width:100%"></div>
+      <div class="sp"></div>
+      <button class="btn primary" id="mxGo" style="width:100%">Hiện lên bảng LED</button>
+    </div>
+  </div>
+  <div class="card led-card espb">
     <div class="led-wrap"><div class="led-dot" id="ledDot"></div></div>
     <div style="min-width:0">
       <div class="muted" style="font-size:12px;font-weight:700;letter-spacing:.6px" id="ledHead">ĐÈN BÁO TRÊN MẠCH</div>
@@ -540,7 +566,7 @@ a.btn{color:inherit}
       <div class="mono muted" id="ledVal" style="margin-top:4px"></div>
     </div>
   </div>
-  <div class="card">
+  <div class="card espb">
     <h2><span data-i="sun"></span><span id="rgbTestTitle">Test đèn báo</span></h2>
     <p class="muted" id="rgbDesc"></p>
     <div id="rgbNone" class="note hidden">Loại mạch này không có đèn báo trên mạch nên không test được. Có thể chọn lại loại mạch ở <b>Cài đặt → Loại mạch</b>.</div>
@@ -558,7 +584,7 @@ a.btn{color:inherit}
     <button class="btn" id="rgbStatus" style="width:100%">Về đèn trạng thái WiFi</button>
     </div>
   </div>
-  <div class="card">
+  <div class="card espb">
     <h2><span data-i="info"></span>Ý nghĩa đèn báo</h2>
     <div class="legend" style="margin-top:10px" id="ledLegend"></div>
     <label class="lbl">Độ sáng đèn báo trạng thái (thấp = đỡ tốn điện): <b id="lvV">10</b>/255</label>
@@ -589,7 +615,7 @@ a.btn{color:inherit}
     <div class="note hidden" id="wifiRemote"><span class="esp">Đổi WiFi: giữ nút <b>BOOT</b> trên mạch 5 giây, dùng điện thoại vào WiFi <b id="apName2">htp.phuc-XXXX</b> (mật khẩu = mật khẩu thiết bị) rồi mở <b>http://192.168.4.1</b>.</span><span class="uno">Đổi WiFi: Arduino UNO R4 ghi WiFi trong code. Sửa <b>WIFI_SSID</b> và <b>WIFI_PASS</b> trong <b>config.h</b> rồi nạp lại. Thiết bị và lịch đã cài vẫn giữ nguyên.</span></div>
   </div>
 
-  <button class="card navrow" id="rgbGo"><span data-i="sun"></span><span class="grow">Đèn báo trên mạch</span>›</button>
+  <button class="card navrow" id="rgbGo"><span data-i="sun"></span><span class="grow"><span class="esp">Đèn báo trên mạch</span><span class="uno">Bảng LED trên mạch</span></span>›</button>
 
   <div class="card" data-fold="nen">
     <h2><span data-i="palette"></span>Màu nền</h2>
@@ -667,7 +693,7 @@ a.btn{color:inherit}
     </ol>
     <div class="note" id="installNote"></div>
   </div>
-  <div class="foot"><b>Trọng Phúc Smart</b> · bản 3.0<br>Ý tưởng và phát triển: Trọng Phúc (htp.phuc)</div>
+  <div class="foot"><b>Trọng Phúc Smart</b> · bản 3.1<br>Ý tưởng và phát triển: Trọng Phúc (htp.phuc)</div>
 </section>
 </main>
 
@@ -740,6 +766,15 @@ a.btn{color:inherit}
       <div class="sp"></div>
       <button class="btn primary" id="gDownload" style="width:100%">Tải code (.zip)</button>
       <details class="adv"><summary>Xem file config.h (cấu hình của bạn)</summary><pre class="code" id="gConfig"></pre><button class="btn sm" id="gCopy"><span data-i="copy"></span>Chép config.h</button></details>
+    </div>
+    <div class="card" id="gTest">
+      <h2>Code test WiFi</h2>
+      <p class="muted" id="gTestMsg"></p>
+      <div id="gTestBox">
+        <div class="grid2"><div><label class="lbl">Tên WiFi</label><input type="text" id="tSsid" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32"></div><div><label class="lbl">Mật khẩu WiFi</label><input type="text" id="tPass" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="63"></div></div>
+        <div class="sp"></div>
+        <button class="btn" id="gTestDl" style="width:100%">Tải code test WiFi (.ino)</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1428,7 +1463,7 @@ const BOARD_CAT = [
     ard: ['Board: <b>ESP32C3 Dev Module</b>', 'USB CDC On Boot: <b>Enabled</b>', 'Partition Scheme: <b>Huge APP (3MB No OTA/1MB SPIFFS)</b>'], note: 'Có LED RGB như ESP32-S3.' },
   { id: 'esp8266-nodemcu', chip: 'ESP8266', name: 'NodeMCU v2/v3 · Wemos D1 mini', pins: ['D1','D2','D5','D6','D7','D0'], led: 'LED xanh · GPIO2 (D4)', env: 'nodemcuv2', core: 'esp8266',
     ard: ['Board: <b>NodeMCU 1.0 (ESP-12E Module)</b> hoặc <b>LOLIN(WEMOS) D1 R2 &amp; mini</b>', 'Flash Size: <b>4MB (FS:2MB OTA:~1019KB)</b>', 'Upload Speed: <b>921600</b>'], note: 'Dùng D1, D2, D5, D6, D7, D0. Wemos D1 mini với PlatformIO: đổi env thành d1_mini.' },
-  { id: 'uno-r4-wifi', chip: 'UNO R4', name: 'Arduino UNO R4 WiFi', pins: ['D4','D5','D6','D7','D8','D9','D10','D11','D12','A0','A1','A2','A3','D2','D3'], led: 'Đèn L trên mạch (sáng khi có WiFi)', env: 'uno_r4_wifi', core: 'renesas',
+  { id: 'uno-r4-wifi', chip: 'UNO R4', name: 'Arduino UNO R4 WiFi', pins: ['D4','D5','D6','D7','D8','D9','D10','D11','D12','A0','A1','A2','A3','D2','D3'], led: 'Bảng LED 12×8 và đèn L', env: 'uno_r4_wifi', core: 'renesas',
     ard: ['Board: <b>Arduino UNO R4 WiFi</b>'], note: 'Chân ra 5V, dùng thẳng với relay 5V. Máy lạnh: loại mã Whirlpool (Nagakawa, Whirlpool).' },
   { id: 'esp8266-esp01', chip: 'ESP8266', name: 'ESP-01 / ESP-01S (1MB)', pins: ['GPIO0','GPIO2'], led: 'Không có đèn báo', env: 'esp01_1m', core: 'esp8266',
     ard: ['Board: <b>Generic ESP8266 Module</b>', 'Flash Size: <b>1MB (FS:64KB OTA:~470KB)</b>', 'Cần mạch nạp USB–ESP01 (giữ GPIO0 xuống GND khi nạp)'], note: '2 chân, hợp với module relay 1–2 kênh cho ESP-01.' },
@@ -1443,6 +1478,7 @@ function makeDemo(o) {
     name: o.name, devKey: o.devKey, restore: 1, kwh: 2500, wake: 'hey, hây, hê', ledlv: 10, appurl: 'https://htp-phuc.github.io/app/', wsurl: 'wss://broker.emqx.io:8084/mqtt',
     mqtt: { en: 1, host: 'broker.emqx.io', port: 1883, user: '', hasPass: 0, tls: 0 }, board: 's3-oct-v10', pins: [],
     sched: o.sched || [],
+    mx: { ok: 1, m: 'st', s: 3, t: 'Trong Phuc Smart', f: '000000000000000000000000' },
     rgb: { mode: 'status', tr: 255, tg: 0, tb: 0, tbr: 40, at: 0 }, wakeAt: Date.now() - (600 - 437) * 1000, start: Date.now() - 5234e3,
     wifi: { ssid: 'Nha Phuc 5G', ip: o.ip || '192.168.1.50' }, tr: 'idle', trySsid: '', tryAt: 0, tryPass: ''
   };
@@ -1485,7 +1521,7 @@ function makeDemo(o) {
     return {
       ok: true, t: `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`, tok: 1, wday: t.getDay(), up: Math.round((now - d.start) / 1000), heap: 241336, chip: brd().chip, board: d.board,
       wifi: { sta: 1, ssid: d.wifi.ssid, ip: d.wifi.ip, rssi: -54, saved: 1, ap: d.tr === 'run' ? 1 : 0, apSsid: 'htp.phuc-1A2B', apIp: '', apClients: 0, try: d.tr, trySsid: d.trySsid, tryMsg: d.tr === 'ok' ? d.wifi.ip : d.tr === 'fail' ? 'Sai mật khẩu hoặc WiFi không phản hồi' : '', host: 'htpphuc-1a2b.local' },
-      mqtt: { en: 1, conn: 1 }, rgb: rgbNow(),
+      mqtt: { en: 1, conn: 1 }, rgb: rgbNow(), ...(brd().core === 'renesas' ? { mx: { ...d.mx } } : {}),
       ...(acVis() ? { ac: { p: acPin().on, m: d.ac.m, t: d.ac.t, f: d.ac.f, sw: d.ac.sw, pr: d.ac.pr, ok: d.ac.pr ? 1 : 0, rx: d.ac.rx >= 0 ? 1 : 0, src: d.ac.src, ago: d.ac.at ? Math.round((now - d.ac.at) / 1000) : -1, w: d.ac.due ? Math.max(1, Math.ceil((d.ac.due - now) / 1000)) : 0, n: d.ac.n, e: 1, gap: d.ac.gap, lrn: d.ac.lrn, swl: d.ac.swl } } : {}),
       pins: d.pins.map(p => ({ g: p.g, on: p.on, tm: p.tEnd ? Math.round((p.tEnd - now) / 1000) : 0, ta: p.ta }))
     };
@@ -1548,6 +1584,7 @@ function makeDemo(o) {
     if (a === 'sched_del') { d.sched.splice(+p.id, 1); return sched(); }
     if (a === 'sched_en') { d.sched[+p.id].en = p.en == 1 ? 1 : 0; return sched(); }
     if (a === 'rgb') { if (p.br) d.rgb.tbr = +p.br; if (p.mode === 'test') Object.assign(d.rgb, { mode: 'test', tr: +p.r, tg: +p.g, tb: +p.b, at: Date.now() }); else if (p.mode === 'rainbow') Object.assign(d.rgb, { mode: 'rainbow', at: Date.now() }); else { d.rgb.mode = 'status'; d.wakeAt = Date.now(); } return { ok: true, rgb: rgbNow() }; }
+    if (a === 'mtx' && brd().core === 'renesas') { ['m', 't', 'f'].forEach(k => { if (k in p) d.mx[k] = p[k]; }); if ('s' in p) d.mx.s = +p.s; return status(); }
     if (a === 'settings') { ['name', 'wake', 'appurl', 'wsurl'].forEach(k => { if (k in p) d[k] = p[k]; }); if ('restore' in p) d.restore = +p.restore; if ('kwh' in p) d.kwh = +p.kwh; if ('lowtx' in p) d.lowtx = +p.lowtx; if ('ledlv' in p) { d.ledlv = +p.ledlv; d.wakeAt = Date.now(); } return config(); }
     if (a === 'passwd') { if (!p.new || p.new.length < 8) return { ok: false, err: 'bad', msg: 'Mật khẩu mới phải từ 8 đến 64 ký tự' }; setTimeout(() => { d.pw = p.new; d.key = HC.deriveKey(p.new); }, 300); return { ok: true }; }
     if (a === 'board') { if (!config().boards.some(b => b.id === p.id)) return { ok: false, msg: 'Loại mạch không hợp lệ' }; setTimeout(() => setBoard(p.id), 800); return { ok: true, reboot: 1 }; }
@@ -2843,6 +2880,7 @@ let lvDirty = false;
 $('#lvIn').oninput = () => { lvDirty = true; $('#lvV').textContent = $('#lvIn').value; };
 $('#lvSave').onclick = async () => { const r = await call({ a: 'settings', ledlv: $('#lvIn').value }); if (r && r.ok) { S.config = r; lvDirty = false; toast('Đã lưu độ sáng đèn báo', 'ok'); } };
 function renderLed() {
+  renderMx();
   const st = S.status; if (!st || !st.rgb) return;
   const x = st.rgb, dot = $('#ledDot'), kind = x.kind || 'ws2812', pin = x.pin != null ? x.pin : (S.config && S.config.rgbPin);
   const mx = Math.max(x.r, x.g, x.b);
@@ -2891,6 +2929,64 @@ function tickLed() {
   const el = (Date.now() - S.statusAt) / 1000;
   $$('[data-rleft]').forEach(e => { const v = e.dataset.rleft === 'standby' ? st.rgb.standby : st.rgb.testLeft; e.textContent = fmtLeft(v - el); });
 }
+
+/* ====================== BẢNG LED UNO R4 ====================== */
+const MX = { m: null, px: Array(96).fill(0), dirty: false, k: null };
+const MX_PRE = [
+  ['Trái tim', '...##..##... ..########.. ..########.. ..########.. ...######... ....####.... .....##..... ............'],
+  ['Mặt cười', '...######... ..#......#.. .#..#..#..#. .#........#. .#.#....#.#. .#..####..#. ..#......#.. ...######...'],
+  ['Ngôi nhà', '.....##..... ....####.... ...######... ..########.. ...#....#... ...#.##.#... ...#.##.#... ...######...'],
+  ['Bóng đèn', '....####.... ...#....#... ...#....#... ...#....#... ....#..#.... ....####.... ....####.... .....##.....'],
+  ['Dấu tích', '............ ..........#. .........##. .#......##.. .##....##... ..##..##.... ...####..... ....##......'],
+  ['Mũi tên', '......#..... ......##.... .########... .#########.. .########... ......##.... ......#..... ............']
+];
+const MX_HELP = { st: 'Hiện biểu tượng WiFi và số thiết bị đang bật. Mất WiFi thì hiện dấu x.', clk: 'Giờ Việt Nam chạy ngang bảng LED, mạch tự lấy giờ từ Internet.', txt: 'Chữ chạy liên tục từ phải sang trái.', draw: 'Chạm hoặc kéo để vẽ, hoặc chọn hình có sẵn.', off: 'Tắt hết đèn trên bảng LED.' };
+const mxAscii = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 49);
+const mxHex = px => { let h = ''; for (let i = 0; i < 96; i += 4) h += (px[i] * 8 + px[i + 1] * 4 + px[i + 2] * 2 + px[i + 3]).toString(16); return h; };
+const mxBits = h => [...String(h || '').padEnd(24, '0').slice(0, 24)].flatMap(c => { const v = parseInt(c, 16) || 0; return [v >> 3 & 1, v >> 2 & 1, v >> 1 & 1, v & 1]; });
+$('#mxPre').innerHTML = MX_PRE.map(([n], i) => `<button class="chip" data-p="${i}">${n}</button>`).join('');
+$('#mxG').innerHTML = '<i></i>'.repeat(96);
+const mxPaint = () => { [...$('#mxG').children].forEach((e, i) => e.classList.toggle('on', !!MX.px[i])); };
+function mxNote() { const t = $('#mxT').value, a = mxAscii(t); $('#mxTn').textContent = t.trim() && a !== t.trim() ? 'Bảng LED nhỏ nên hiện chữ không dấu: ' + (a || '(không có chữ hiện được)') : ''; }
+function mxPane() {
+  const m = MX.m || 'st';
+  $$('#mxMode .chip').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#mxHelp').textContent = MX_HELP[m];
+  $('#mxTxt').classList.toggle('hidden', m !== 'txt'); $('#mxDraw').classList.toggle('hidden', m !== 'draw'); $('#mxSpd').classList.toggle('hidden', m !== 'txt' && m !== 'clk');
+  $('#mxGo').textContent = m === 'off' ? 'Tắt bảng LED' : 'Hiện lên bảng LED';
+}
+function renderMx() {
+  const st = S.status, x = st && st.mx;
+  if (!S.config || S.config.board !== 'uno-r4-wifi') return;
+  $('#mxOld').classList.toggle('hidden', !!x || !st); $('#mxCtl').classList.toggle('hidden', !x);
+  if (!x) return;
+  if (MX.k !== BR.active) { MX.k = BR.active; MX.dirty = false; }
+  if (MX.dirty) return;                             // đang chỉnh dở: không ghi đè
+  MX.m = x.m; MX.px = mxBits(x.f); $('#mxT').value = x.t || ''; $('#mxS').value = $('#mxSv').textContent = x.s;
+  mxPaint(); mxNote(); mxPane();
+}
+$('#mxMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; MX.m = b.dataset.m; MX.dirty = true; mxPane(); };
+$('#mxT').oninput = () => { MX.dirty = true; mxNote(); };
+$('#mxS').oninput = () => { MX.dirty = true; $('#mxSv').textContent = $('#mxS').value; };
+$('#mxPre').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; MX.px = [...MX_PRE[+b.dataset.p][1].replace(/ /g, '')].map(c => c === '#' ? 1 : 0); MX.dirty = true; mxPaint(); };
+$('#mxClr').onclick = () => { MX.px.fill(0); MX.dirty = true; mxPaint(); };
+$('#mxInv').onclick = () => { MX.px = MX.px.map(v => v ? 0 : 1); MX.dirty = true; mxPaint(); };
+{
+  const g = $('#mxG'); let pen = -1;
+  const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.parentNode === g ? [...g.children].indexOf(el) : -1; };
+  g.onpointerdown = e => { const i = at(e); if (i < 0) return; e.preventDefault(); pen = MX.px[i] ? 0 : 1; MX.px[i] = pen; MX.dirty = true; mxPaint(); };
+  g.onpointermove = e => { if (pen < 0) return; const i = at(e); if (i >= 0 && MX.px[i] !== pen) { MX.px[i] = pen; mxPaint(); } };
+  window.addEventListener('pointerup', () => { pen = -1; }); window.addEventListener('pointercancel', () => { pen = -1; });
+}
+$('#mxGo').onclick = async () => {
+  const m = MX.m || 'st', p = { a: 'mtx', m }, b = $('#mxGo');
+  if (m === 'txt') { p.t = mxAscii($('#mxT').value); if (!p.t) return toast('Hãy nhập chữ để chạy trên bảng LED', 'err'); }
+  if (m === 'txt' || m === 'clk') p.s = $('#mxS').value;
+  if (m === 'draw') p.f = mxHex(MX.px);
+  b.disabled = true;
+  try { const r = await call(p); if (r && r.ok) { MX.dirty = false; renderMx(); toast(m === 'off' ? 'Đã tắt bảng LED' : 'Đã hiện lên bảng LED', 'ok'); } } catch (e) {}
+  b.disabled = false;
+};
 
 /* ====================== CÀI ĐẶT ====================== */
 const bars = r => { const n = r > -55 ? 4 : r > -67 ? 3 : r > -78 ? 2 : 1; return `<span class="bars">${[4, 7, 10, 13].map((h, i) => `<i class="${i < n ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span>`; };
@@ -3228,6 +3324,9 @@ function renderGen() {
   $('#gWires').innerHTML = genAc() ? `<table class="wires">${genWires(genBoard()).map(w => `<tr><td>${w[0]}</td><td><b>${w[1]}</b></td></tr>`).join('')}</table>
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">${genUno() ? 'Chân UNO ra 5V nên trở vào chân B của transistor phải từ <b>1 kΩ</b> (có trở 470 Ω thì nối tiếp hai con). Code có sẵn phần máy lạnh, dùng cho máy mã Whirlpool như Nagakawa; hãng khác thì chọn ESP8266 hoặc ESP32.' : 'Đổi được chân khác trong app sau khi nạp.' + (genBoard().core === 'esp8266' ? ' Nhớ cài bộ board esp8266 <b>bản 3.1.1</b>.' : '')}</p>`
     : genBoard().id === 'esp8266-esp01' && GEN.ac ? '<p class="muted" style="font-size:12.5px;margin:8px 0 0">ESP-01 chỉ có 2 chân nên không gắn được máy lạnh, hãy chọn NodeMCU.</p>' : '';
+  const esp8 = genBoard().core === 'esp8266';
+  $('#gTestBox').classList.toggle('hidden', esp8);
+  $('#gTestMsg').innerHTML = esp8 ? 'Chưa có bản test WiFi cho ESP8266, chỉ có cho ESP32 và UNO R4.' : 'Code riêng để đo độ mạnh sóng, thời gian kết nối và tốc độ tải tại chỗ định lắp mạch. Xem kết quả ở <b>Serial Monitor 115200</b>. Đo xong thì nạp lại code chính ở mục 4. WiFi bạn nhập chỉ ghi vào file tải về, không gửi đi đâu.';
   $('#gSteps').innerHTML = genSteps(genBoard(), GEN.tool).map(t => `<li>${t}</li>`).join('');
   $('#gConfig').textContent = genConfig();
   const pw = $('#gPass').value, sc = paintMeter($('#gMeter'), pw);
@@ -3266,7 +3365,7 @@ async function genDownload() {
     const get = f => fetch('firmware/' + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Thiếu file firmware/' + f + ' trên trang app'); return r.text(); });
     const zip = new JSZip(), root = name.replace(/\.zip$/, '') + '/';
     if (genUno()) {
-      const fs = ['trong_phuc_uno_r4.ino', 'ac_nagakawa.h', 'htp_crypto.h'], g = await Promise.all(fs.map(f => get('trong_phuc_uno_r4/' + f)));
+      const fs = ['trong_phuc_uno_r4.ino', 'ac_nagakawa.h', 'htp_crypto.h', 'led_matrix.h'], g = await Promise.all(fs.map(f => get('trong_phuc_uno_r4/' + f)));
       fs.forEach((f, i) => zip.file(root + 'trong_phuc_uno_r4/' + f, g[i]));
       zip.file(root + 'trong_phuc_uno_r4/config.h', genConfig());
       if (GEN.tool === 'pio') zip.file(root + 'platformio.ini', '[platformio]\nsrc_dir = trong_phuc_uno_r4\n\n[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi\nframework = arduino\nmonitor_speed = 115200\nlib_deps = knolleary/PubSubClient@^2.8\n');
@@ -3286,6 +3385,25 @@ async function genDownload() {
   } catch (e) { toast(e.message || 'Không tạo được file', 'err'); }
   btn.disabled = false; btn.textContent = 'Tải code (.zip)';
 }
+// Code test WiFi: lấy bản gốc trên GitHub, điền sẵn tên và mật khẩu WiFi
+async function testDownload() {
+  const btn = $('#gTestDl'), f = genUno() ? 'test_wifi_uno_r4' : 'test_wifi_esp32c3', ss = $('#tSsid').value.trim(), pw = $('#tPass').value;
+  if (MODE === 'demo') return toast('Bản xem thử không tải file được', 'err');
+  if (!ss && !await ask('Chưa nhập WiFi. Bạn sẽ phải tự sửa TEN_WIFI và MAT_KHAU ở đầu file trước khi nạp. Vẫn tải?', 'Vẫn tải')) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch(`firmware/${f}/${f}.ino`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('Thiếu file ' + f + '.ino trên trang app');
+    let s = await r.text();
+    if (ss) s = s.replace('"TEN_WIFI"', () => cstr(ss)).replace('"MAT_KHAU"', () => cstr(pw));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/plain' })); a.download = f + '.ino';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+    toast('Đã tải ' + f + '.ino. Mở bằng Arduino IDE, bấm OK khi được hỏi tạo thư mục', 'ok');
+  } catch (e) { toast(e.message || 'Không tải được file', 'err'); }
+  btn.disabled = false;
+}
+$('#gTestDl').onclick = testDownload;
 $('#genBoards').onclick = e => { const c = e.target.closest('[data-gb]'); if (!c) return; GEN.board = c.dataset.gb; GEN.touched = true; renderGen(); };
 $('#gTool').onclick = e => { const b = e.target.closest('button'); if (!b) return; GEN.tool = b.dataset.v; LS.set('genTool', GEN.tool); renderGen(); };
 ['gPass', 'gApp', 'gHost', 'gPort', 'gUser', 'gBpass', 'gWs', 'gSsid', 'gWpass'].forEach(id => $('#' + id).addEventListener('input', renderGen));
