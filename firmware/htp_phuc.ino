@@ -105,12 +105,13 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.7.0"
+#define FW_VERSION        "2.7.5"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
 #define STA_TIMEOUT_MS    20000UL                 // thời gian chờ thử mật khẩu WiFi mới
 #define STA_WAIT_SAVED_MS 180000UL                // có WiFi đã lưu: chờ modem 3 phút rồi mới phát WiFi cài đặt
+#define STA_KICK_MS       20000UL                 // chưa vào được WiFi: 20 giây bấm nối lại từ đầu một lần
 #define STA_RETRY_MS      30000UL                 // đang phát WiFi cài đặt: thử lại WiFi nhà mỗi 30 giây
 #define AP_KEEP_MS        90000UL                 // giữ WiFi cài đặt thêm 90s sau khi kết nối OK
 #define PORTAL_MANUAL_MS  (10UL * 60UL * 1000UL)  // mở cài WiFi bằng tay: tự đóng sau 10 phút
@@ -641,6 +642,18 @@ uint32_t acTick() { uint32_t t = millis(); return t ? t : 1; }
   #define AC_DEF_TX 4
   #define AC_DEF_RX 5
 #endif
+// Ghi sẵn trong config.h thì theo config.h
+#ifdef AC_TX_PIN
+  #undef AC_DEF_TX
+  #define AC_DEF_TX AC_TX_PIN
+#endif
+#ifdef AC_RX_PIN
+  #undef AC_DEF_RX
+  #define AC_DEF_RX AC_RX_PIN
+#endif
+#ifndef AC_AUTO
+  #define AC_AUTO false
+#endif
 
 // Học nút đảo gió: mỗi hãng đặt lệnh đảo gió một kiểu, thư viện có khi không khớp → chép đúng mã remote gốc gửi.
 // acSwing[1] = mã lúc bấm cho cánh gió ĐẢO, acSwing[0] = mã lúc bấm cho ĐỨNG YÊN. Dạng "loại máy;mã hex".
@@ -665,6 +678,21 @@ void acSaveNow() {
              String((int)acSt.degrees) + ";" + String((int)acSt.fanspeed) + ";" + String((int)acSt.swingv) + ";" + String(acSt.light ? 1 : 0);
   store.putStr("acs", s);
   acSaveAt = 0;
+}
+
+// config.h ghi chân hồng ngoại / AC_AUTO khác lần nạp trước → làm theo config.h. Sau đó đổi trong app vẫn được giữ
+void acFromConfig() {
+#if defined(AC_TX_PIN) || defined(AC_RX_PIN)
+  const String sig = String(AC_DEF_TX) + ";" + String(AC_DEF_RX) + ";" + (AC_AUTO ? "1" : "0");
+  if (store.getStr("acdef", "") == sig) return;
+  store.putStr("acdef", sig);
+  store.putStr("actx", String(AC_DEF_TX));
+  store.putStr("acrx", String(AC_DEF_RX));
+  if (AC_AUTO) {                       // thêm sẵn máy lạnh mã Whirlpool (Nagakawa), làm lạnh 25 độ
+    store.putStr("acen", "1");
+    if (!store.getStr("acs", "").length()) store.putStr("acs", String((int)decode_type_t::WHIRLPOOL_AC) + ";2;1;25;0;-1;1");
+  }
+#endif
 }
 
 void acLoad() {
@@ -740,7 +768,7 @@ void acStart() {
 #if DECODE_HASH
     acRx->setUnknownThreshold(12);
 #endif
-    acRx->enableIRIn();
+    acRx->enableIRIn(true);          // kéo lên trong chip: chân thu hở dây không bắt nhiễu
   }
   Serial.printf("[MAY LANH] IR phat GPIO%d, thu GPIO%d | loai may: %s\n", acTxPin, acRx ? acRxPin : -1,
                 acSt.protocol == decode_type_t::UNKNOWN ? "chua biet (bam remote goc 1 lan)" : typeToString(acSt.protocol).c_str());
@@ -1300,7 +1328,18 @@ void ledTask() {
 
 // ======================= WIFI =======================
 // Nguồn yếu (sụt áp khi phát WiFi) -> giảm công suất phát
+// ESP32-C3 SuperMini: ăng-ten nhỏ, phát hết công suất thì sóng méo và hay rớt WiFi → bắt đầu ở 8,5 dBm,
+// mỗi lần không vào được thì thử mức kế tiếp
+#if defined(ESP32)
+volatile uint8_t wifiWhy = 0;     // lý do rớt WiFi gần nhất (mã của ESP-IDF)
+uint8_t txStep = 0;
+const wifi_power_t TX_STEPS[] = {WIFI_POWER_8_5dBm, WIFI_POWER_5dBm, WIFI_POWER_11dBm, WIFI_POWER_15dBm};
+#endif
+uint32_t lastKick = 0;
 void applyTxPower() {
+#if defined(ESP32)
+  if (!strcmp(board->id, "c3-supermini")) { WiFi.setTxPower(TX_STEPS[txStep & 3]); return; }
+#endif
   if (!lowTx) return;
 #if defined(ESP8266)
   WiFi.setOutputPower(11.0f);
@@ -1325,6 +1364,20 @@ void beginSta() {
   wifiFast();
   staPaused = false;
   WiFi.begin(wSsid.c_str(), wPass.c_str());
+  applyTxPower();
+  lastKick = millis();
+}
+// Chưa vào được WiFi: in lý do, đổi mức phát rồi nối lại từ đầu (tự nối lại của thư viện bỏ cuộc với vài loại lỗi)
+void kickSta() {
+#if defined(ESP32)
+  const uint8_t w = wifiWhy;
+  Serial.printf("[WIFI] Chua vao duoc \"%s\", ma ly do %u%s -> thu lai\n", wSsid.c_str(), (unsigned)w,
+                w == 201 ? " (khong thay ten WiFi nay)" : w == 15 || w == 202 || w == 204 ? " (thuong la sai mat khau WiFi)" : "");
+  txStep++;
+#endif
+  WiFi.disconnect(false);
+  delay(100);
+  beginSta();
 }
 
 // Mật khẩu WiFi (WPA2) chỉ nhận 8–63 ký tự ASCII in được
@@ -1363,6 +1416,7 @@ void stopAP() {
   dns.stop();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
+  applyTxPower();
   apOn = false;
   apStopAt = 0;
   apClients = 0;
@@ -1381,13 +1435,23 @@ void startNtp() {
 #endif
 }
 
+void printLink() {
+  Serial.println("\n==================================================");
+  Serial.println("MO LINK NAY TREN DIEN THOAI DE THEM MACH VAO APP:");
+  Serial.printf("%s#k=%s%s%s\n", appUrl.c_str(), devKey.c_str(), wssUrl == "wss://broker.emqx.io:8084/mqtt" ? "" : "&w=", wssUrl == "wss://broker.emqx.io:8084/mqtt" ? "" : wssUrl.c_str());
+  Serial.printf("Ma thiet bi (app): %s\n", devKey.c_str());
+  Serial.println("==================================================\n");
+}
+
 void onStaUp() {
   wifiFast();
   startNtp();
   Serial.printf("[WIFI] Da ket noi %s, IP: %s  ->  http://%s.local\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), hostName.c_str());
+  Serial.printf("[WIFI] Song: %d dBm (tren -70 la tot, duoi -80 la yeu)\n", (int)WiFi.RSSI());
   if (mdnsOn) MDNS.end();
   mdnsOn = MDNS.begin(hostName.c_str());
   if (mdnsOn) MDNS.addService("http", "tcp", 80);
+  printLink();
   lastMqttTry = 0;
   mqttBack = 5000;
   lastAliveAt = millis();
@@ -1405,6 +1469,7 @@ void startTry(const String& ssid, const String& pass) {
   delay(50);
   staPaused = false;
   WiFi.begin(trySsid.c_str(), tryPass.c_str());
+  applyTxPower();
   Serial.printf("[WIFI] Thu ket noi: %s\n", trySsid.c_str());
   markState();
 }
@@ -1440,10 +1505,16 @@ void netTask() {
   } else if (!up && staWasUp) {
     staWasUp = false;
     lastStaRetry = now;
+#if defined(ESP32)
+    Serial.printf("[WIFI] Mat ket noi, ma ly do %u\n", (unsigned)wifiWhy);
+#else
     Serial.println("[WIFI] Mat ket noi");
+#endif
     ledWake();
     markState();
   }
+
+  if (!up && !apOn && wSsid.length() && tryState != TRY_RUN && !staPaused && (int32_t)(millis() - lastKick) > (int32_t)STA_KICK_MS) kickSta();
 
   // Khởi động có WiFi đã lưu: chờ modem (mất điện cả nhà thì modem lên chậm) rồi mới phát WiFi cài đặt
   if (bootConnecting && !up && now - connectStart > STA_WAIT_SAVED_MS) {
@@ -1472,14 +1543,13 @@ void netTask() {
       if (!staPaused) { WiFi.disconnect(false); staPaused = true; }
     } else if (wSsid.length() && now - lastStaRetry > STA_RETRY_MS) {
       lastStaRetry = now;
-      WiFi.disconnect(false);
-      beginSta();
+      kickSta();
     }
   }
 
   // Báo "đã nối WiFi" mà 20 phút không liên lạc được với ai (modem treo, khởi động lại…): nối lại WiFi từ đầu
-  if (up && mqEn && !apOn && tryState != TRY_RUN && now - lastAliveAt > 1200000UL) {
-    lastAliveAt = now;
+  if (up && mqEn && !apOn && tryState != TRY_RUN && (int32_t)(millis() - lastAliveAt) > 1200000L) {   // millis() mới: onStaUp vừa đặt lastAliveAt SAU now, trừ ra số âm là ngắt nhầm
+    lastAliveAt = millis();
     Serial.println("[WIFI] 20 phut khong lien lac duoc -> noi lai WiFi");
     WiFi.disconnect(false);
     delay(50);
@@ -2266,6 +2336,8 @@ void mqttTask() {
 #if defined(ESP8266)
     netPlain.setTimeout(3000);
     netTls.setTimeout(6000);
+#else
+    netPlain.setConnectionTimeout(6000);   // mặc định 3 giây: sóng chập chờn mất một gói là hỏng cả lần nối
 #endif
     if (mqTls) netTls.setInsecure();
     mqtt.setClient(mqTls ? (Client&)netTls : (Client&)netPlain);
@@ -2290,6 +2362,13 @@ void mqttTask() {
     } else {
       mqttBack = mqttBack >= 40000 ? 60000 : mqttBack * 2;
       Serial.printf("[MQTT] Ket noi loi (%d), thu lai sau %lus\n", mqtt.state(), (unsigned long)(mqttBack / 1000));
+      if (mqtt.state() == MQTT_CONNECT_FAILED) {   // -2: vào được WiFi mà không ra tới máy chủ → nói rõ kẹt ở đâu
+        IPAddress ip;
+        const bool dns = WiFi.hostByName(mqHost.c_str(), ip) == 1;
+        Serial.printf("[MQTT] Song %d dBm | %s\n", (int)WiFi.RSSI(),
+                      dns ? (String("tim ra may chu ") + ip.toString() + " nhung khong noi toi duoc").c_str()
+                          : "khong tim ra may chu (WiFi khong co Internet hoac song qua yeu)");
+      }
     }
     return;
   }
@@ -2345,6 +2424,16 @@ void loadSettings() {
   wssUrl = store.getStr("wsurl", MQTT_WSS);
   wSsid = store.getStr("ssid", "");
   wPass = store.getStr("pass", "");
+#ifdef WIFI_SSID
+  if (strlen(WIFI_SSID) && strcmp(WIFI_SSID, "TEN_WIFI")) {             // WiFi ghi trong config.h: dùng khi mới nạp hoặc khi config.h đổi WiFi
+    String wb = sha16(WIFI_SSID "\n" WIFI_PASS);
+    if (store.getStr("wfbase", "") != wb) {
+      store.putStr("wfbase", wb);
+      wSsid = WIFI_SSID; wPass = WIFI_PASS;
+      store.putStr("ssid", wSsid); store.putStr("pass", wPass);
+    }
+  }
+#endif
   mqEn = getNum("mq_en", 1) == 1;
   mqHost = store.getStr("mq_host", MQTT_HOST);
   mqPort = (uint16_t)getNum("mq_port", MQTT_PORT);
@@ -2369,12 +2458,17 @@ void setup() {
   loadSettings();
   odOut = store.getStr("odr", "1") == "1";
   chooseBoard();
+#if HTP_AC
+  acFromConfig();
+#endif
   initPins();
   loadUsage();
   loadSched();
 #if HTP_AC
   acLoad();
-  acStart();
+  #if defined(ESP8266)
+  acStart();                          // ESP32: vào WiFi trước rồi mới bật hồng ngoại (xem loop)
+  #endif
 #endif
   if (board->bootPin >= 0) pinMode(board->bootPin, INPUT_PULLUP);
 #if defined(ESP8266)
@@ -2398,6 +2492,9 @@ void setup() {
   WiFi.hostname(hostName.c_str());
 #else
   WiFi.setHostname(hostName.c_str());
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);      // nhà có nhiều cục phát trùng tên: chọn cục sóng mạnh nhất
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) { wifiWhy = info.wifi_sta_disconnected.reason; }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.mode(WIFI_STA);
 #endif
   WiFi.setAutoReconnect(true);
@@ -2423,6 +2520,7 @@ void setup() {
 }
 
 void loop() {
+  if (Serial.available()) { while (Serial.available()) Serial.read(); printLink(); }   // gõ phím bất kỳ rồi Enter: in lại link
   if (apOn) dns.processNextRequest();
   server.handleClient();
 #if defined(ESP8266)
@@ -2434,6 +2532,9 @@ void loop() {
   schedTask();
   usageTask();
 #if HTP_AC
+  #if defined(ESP32)
+  if (!acRunning && acOn() && (staUp() || apOn || millis() > STA_KICK_MS)) { static bool once = false; if (!once) { once = true; acStart(); } }
+  #endif
   acTask();
 #endif
   ledTask();

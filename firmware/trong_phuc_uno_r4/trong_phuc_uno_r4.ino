@@ -22,14 +22,27 @@
   #error "File này chỉ dùng cho Arduino UNO R4 WiFi: vào Tools > Board chọn Arduino UNO R4 WiFi. ESP32/ESP8266 dùng thư mục htp_phuc."
 #endif
 #include <WiFiS3.h>
+#include <WiFiUdp.h>
 #include <PubSubClient.h>
 #include <EEPROM.h>
+#include <FspTimer.h>
 #include <time.h>
 #include "config.h"
 #include "htp_crypto.h"
 #include "ac_nagakawa.h"
 
-#define FW_VERSION   "2.7.0"
+// Chân hồng ngoại và tự thêm máy lạnh: ghi trong config.h, không ghi thì dùng mặc định
+#ifndef AC_TX_PIN
+  #define AC_TX_PIN 3
+#endif
+#ifndef AC_RX_PIN
+  #define AC_RX_PIN 2
+#endif
+#ifndef AC_AUTO
+  #define AC_AUTO false
+#endif
+#define FW_VERSION   "2.7.2"
+#define NET_CHUNK    256         // mỗi lần đưa cho chip WiFi tối đa bấy nhiêu byte: gửi khúc lớn (1000) chip đời cũ có thể kẹt
 #define BOARD_ID     "uno-r4-wifi"
 #define BOARD_NAME   "Arduino UNO R4 WiFi"
 #define CHIP_NAME    "UNO R4"
@@ -59,6 +72,7 @@ struct Cfg {                                                     // cài đặt:
   PinCfg p[N_PIN];
   int8_t tx, rx;
   uint8_t acKnown, model, gap, swHas[2], swCode[2][nk::LEN];
+  int8_t defTx, defRx;                                           // chân ghi trong config.h lần nạp trước
 } cfg;
 struct Run {                                                     // đang bật/tắt, giờ đã dùng: ghi xoay vòng nhiều ô để bộ nhớ bền lâu
   uint32_t seq, day, on;
@@ -154,6 +168,9 @@ void put(char* dst, size_t cap, String s) {
 void randKey(char* o, uint8_t n) { static const char* cs = "abcdefghijkmnpqrstuvwxyz23456789"; for (uint8_t i = 0; i < n; i++) o[i] = cs[random(32)]; o[n] = 0; }
 String errJson(const char* e, const char* m) { String s = "{\"ok\":false,\"err\":\""; s += e; s += "\",\"msg\":\""; s += m; s += "\"}"; return s; }
 void markState() { statePending = true; }
+// Địa chỉ, sóng, MAC đọc sẵn từ trước: lúc đang trả lời app thì không hỏi chip WiFi nữa
+char ipTxt[16] = "", macTxt[18] = "";
+int rssiNow = 0;
 uint8_t gpioOf(uint8_t i) { return i == AC_IDX ? AC_GPIO : PIN_LIST[i]; }
 int idxOf(long g) { for (uint8_t i = 0; i < N_PIN; i++) if (gpioOf(i) == g) return i; return -1; }
 bool acOn() { return cfg.p[AC_IDX].used; }
@@ -203,12 +220,19 @@ void loadCfg() {
     cfg.restore = 1;
     for (uint8_t i = 0; i < N_REAL; i++) resetPin(i);
     resetPin(AC_IDX);
-    cfg.tx = 3; cfg.rx = 2; cfg.model = 2; cfg.gap = 8;
+    cfg.defTx = -1; cfg.model = 2; cfg.gap = 8;
+    if (AC_AUTO) cfg.p[AC_IDX].used = cfg.acKnown = 1;
     saveCfg();
   }
   cfg.key[11] = cfg.name[41] = cfg.wake[81] = cfg.pw[65] = cfg.pwbase[17] = cfg.kwh[13] = 0;
   if (cfg.nSch > MAX_SCHED) cfg.nSch = 0;
   for (uint8_t i = 0; i < N_PIN; i++) cfg.p[i].name[49] = cfg.p[i].voice[97] = 0;
+  if (cfg.defTx != AC_TX_PIN || cfg.defRx != AC_RX_PIN) {        // config.h đổi chân hồng ngoại → theo config.h
+    cfg.tx = cfg.defTx = AC_TX_PIN; cfg.rx = cfg.defRx = AC_RX_PIN;
+    for (uint8_t i = 0; i < N_REAL; i++) if (PIN_LIST[i] == cfg.tx || PIN_LIST[i] == cfg.rx) cfg.p[i].used = 0;
+    if (AC_AUTO) cfg.p[AC_IDX].used = cfg.acKnown = 1;
+    saveCfg();
+  }
   uint8_t m[32]; char hx[65];                       // nạp code với mật khẩu khác → dùng mật khẩu mới trong code
   hc::sha256((const uint8_t*)DEVICE_PASSWORD, strlen(DEVICE_PASSWORD), m);
   hc::toHex(m, 32, hx); hx[16] = 0;
@@ -311,14 +335,31 @@ void irIsr() {
   if (d > 20000UL) irN = 0;                         // im lặng lâu: bắt đầu một khung mới
   else if (irN < IR_MAX) irBuf[irN++] = d;
 }
-bool rxPinOk(int g) { return g == 2 || g == 3 || g == 8 || g == 12; }   // chân có ngắt
+bool irqPin(int g) { return g == 2 || g == 3 || g == 8 || g == 12; }    // chân có ngắt phần cứng
+bool rxPinOk(int g) { return idxOf(g) >= 0 && g != AC_GPIO; }
+// Chân không có ngắt (A0…): bộ định thời đọc chân mỗi 50 micro giây
+FspTimer irTimer;
+volatile bool irLvl = true;
+bool irTimerOn = false;
+void irPoll(timer_callback_args_t*) { const bool v = digitalRead(cfg.rx); if (v != irLvl) { irLvl = v; irIsr(); } }
+bool irTimerBegin() {
+  uint8_t type;
+  int8_t ch = FspTimer::get_available_timer(type);
+  if (ch < 0) { FspTimer::force_use_of_pwm_reserved_timer(); ch = FspTimer::get_available_timer(type, true); }
+  if (ch < 0) return false;
+  irLvl = true;
+  return irTimer.begin(TIMER_MODE_PERIODIC, type, ch, 20000.0f, 0.0f, irPoll) && irTimer.setup_overflow_irq() && irTimer.open() && irTimer.start();
+}
 void irBegin() {
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk; DWT->CYCCNT = 0; DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
   if (!acOn()) return;
   digitalWrite(cfg.tx, LOW); pinMode(cfg.tx, OUTPUT); digitalWrite(cfg.tx, LOW);
-  if (rxPinOk(cfg.rx)) { pinMode(cfg.rx, INPUT_PULLUP); irN = 0; attachInterrupt(digitalPinToInterrupt(cfg.rx), irIsr, CHANGE); irOn = true; }
+  if (!rxPinOk(cfg.rx)) return;
+  pinMode(cfg.rx, INPUT_PULLUP); irN = 0;
+  if (irqPin(cfg.rx)) { attachInterrupt(digitalPinToInterrupt(cfg.rx), irIsr, CHANGE); irOn = true; }
+  else { irTimerOn = irOn = irTimerBegin(); if (!irOn) Serial.println("[LOI] Khong con bo dinh thoi cho mat thu"); }
 }
-void irEnd() { if (irOn) detachInterrupt(digitalPinToInterrupt(cfg.rx)); irOn = false; pinMode(cfg.tx, INPUT); }
+void irEnd() { if (irTimerOn) { irTimer.stop(); irTimer.end(); } else if (irOn) detachInterrupt(digitalPinToInterrupt(cfg.rx)); irOn = irTimerOn = false; pinMode(cfg.tx, INPUT); }
 uint32_t msNow() { return millis(); }
 void msRest(uint32_t ms) { delay(ms); }
 
@@ -401,8 +442,8 @@ String statusJson() {
   KV("up", (unsigned long)(millis() / 1000));
   s += ",\"heap\":0,\"chip\":\"" CHIP_NAME "\",\"board\":\"" BOARD_ID "\",\"wifi\":{\"sta\":"; s += wifiUp ? 1 : 0;
   s += ",\"ssid\":\""; esc(s, WIFI_SSID);
-  s += "\",\"ip\":\""; if (wifiUp) s += WiFi.localIP().toString();
-  s += "\""; KV("rssi", wifiUp ? (long)WiFi.RSSI() : 0L);
+  s += "\",\"ip\":\""; if (wifiUp) s += ipTxt;
+  s += "\""; KV("rssi", wifiUp ? rssiNow : 0);
   s += ",\"saved\":1,\"ap\":0,\"apSsid\":\"\",\"apIp\":\"\",\"apClients\":0,\"apPw\":0,\"try\":\"idle\",\"trySsid\":\"\",\"tryMsg\":\"\",\"host\":\"\"}";
   s += ",\"mqtt\":{\"en\":1,\"conn\":"; s += mqtt.connected() ? 1 : 0;
   s += "},\"rgb\":{\"mode\":\"status\",\"st\":\"off\",\"pat\":\"on\",\"kind\":\"none\",\"pin\":-1,\"r\":0,\"g\":0,\"b\":0,\"tr\":0,\"tg\":0,\"tb\":0,\"tbr\":0,\"standby\":-1,\"testLeft\":-1,\"lv\":10}";
@@ -433,10 +474,6 @@ String statusJson() {
 String configJson() {
   String s;
   { unsigned n = 1250; for (uint8_t i = 0; i < N_PIN; i++) n += 72 + strlen(cfg.p[i].name) + strlen(cfg.p[i].voice); s.reserve(n); }
-  uint8_t mac[6] = {0};
-  WiFi.macAddress(mac);
-  char m[20];
-  snprintf(m, sizeof(m), "%02X:%02X:%02X:%02X:%02X:%02X", mac[5], mac[4], mac[3], mac[2], mac[1], mac[0]);
   s += "{\"ok\":true,\"name\":\""; esc(s, cfg.name);
   s += "\",\"fw\":\"" FW_VERSION "\",\"key\":\""; s += cfg.key; s += "\"";
   KV("restore", (int)cfg.restore);
@@ -445,7 +482,7 @@ String configJson() {
   KV("defpw", strcmp(cfg.pw, "htp12345") ? 0 : 1);
   s += ",\"lowtx\":0,\"odr\":0,\"kwh\":"; s += cfg.kwh[0] ? cfg.kwh : "0";
   s += ",\"apikey\":\"\",\"boardName\":\"" BOARD_NAME "\",\"host\":\"\",\"chip\":\"" CHIP_NAME "\",\"board\":\"" BOARD_ID "\"";
-  s += ",\"chipInfo\":{\"chip\":\"" CHIP_NAME "\",\"model\":\"Renesas RA4M1\",\"rev\":0,\"flash\":262144,\"psram\":0,\"mhz\":48,\"mac\":\""; s += m;
+  s += ",\"chipInfo\":{\"chip\":\"" CHIP_NAME "\",\"model\":\"Renesas RA4M1\",\"rev\":0,\"flash\":262144,\"psram\":0,\"mhz\":48,\"mac\":\""; s += macTxt;
   s += "\"},\"boards\":[{\"id\":\"" BOARD_ID "\",\"name\":\"" BOARD_NAME "\",\"n\":"; s += (int)N_REAL;
   s += ",\"note\":\"Chân ra 5V. WiFi ghi trong config.h.\"}],\"mqtt\":{\"en\":1,\"host\":\"" MQTT_HOST "\",\"port\":"; s += (int)MQTT_PORT;
   s += ",\"user\":\"\",\"hasPass\":0,\"tls\":"; s += MQTT_TLS ? 1 : 0;
@@ -465,7 +502,8 @@ String configJson() {
   }
   s += "],\"ac\":{\"tx\":"; s += (int)cfg.tx;
   KV("rx", (int)cfg.rx);
-  s += ",\"dtx\":3,\"drx\":2,\"prs\":[\"WHIRLPOOL_AC\"],\"pr\":\""; if (cfg.acKnown) s += "WHIRLPOOL_AC"; s += "\"";
+  KV("dtx", AC_TX_PIN); KV("drx", AC_RX_PIN);
+  s += ",\"prs\":[\"WHIRLPOOL_AC\"],\"pr\":\""; if (cfg.acKnown) s += "WHIRLPOOL_AC"; s += "\"";
   KV("model", (int)cfg.model); KV("run", acOn() ? 1 : 0); KV("gap", (int)ac.gap);
   s += "}}";
   return s;
@@ -584,7 +622,7 @@ String acSetup(const Args& a) {
   if (a.has("tx") || a.has("rx")) {
     int tx = a.num("tx", cfg.tx), rx = a.num("rx", cfg.rx);
     if (idxOf(tx) < 0 || tx == AC_GPIO) return errJson("bad", "Chân phát IR không hợp lệ");
-    if (rx >= 0 && !rxPinOk(rx)) return errJson("bad", "Mắt thu chỉ gắn được ở D2, D3, D8 hoặc D12");
+    if (rx >= 0 && !rxPinOk(rx)) return errJson("bad", "Chân mắt thu không hợp lệ");
     if (tx == rx) return errJson("bad", "Chân phát và chân thu phải khác nhau");
     for (uint8_t i = 0; i < N_REAL; i++) if (cfg.p[i].used && (PIN_LIST[i] == tx || PIN_LIST[i] == rx)) return errJson("bad", "Chân này đang dùng cho thiết bị khác");
     irEnd(); cfg.tx = tx; cfg.rx = rx; irBegin();
@@ -729,12 +767,12 @@ void sign(const String& pre, const String& body, char* hx) {
   o.update(m, 32); o.final(m);
   hc::toHex(m, 32, hx);
 }
-// Gom dữ liệu thành từng khúc 1000 byte rồi mới gửi: ít gói tin nên trả lời nhanh, không cần bộ đệm lớn
+// Gom dữ liệu thành từng khúc NET_CHUNK byte rồi gửi lần lượt, không cần bộ đệm lớn
 struct Out {
   Client& c;
   bool ok = true;
   unsigned n = 0;
-  static uint8_t b[1000];
+  static uint8_t b[NET_CHUNK];
   Out(Client& x) : c(x) {}
   void add(const void* d, unsigned len) {
     const uint8_t* p = (const uint8_t*)d;
@@ -748,7 +786,7 @@ struct Out {
   void add(uint8_t x) { add(&x, 1); }
   void flush() { if (n && ok) ok = c.write(b, n) == n; n = 0; }
 };
-uint8_t Out::b[1000];
+uint8_t Out::b[NET_CHUNK];
 // Gửi tin MQTT "chữ ký|nội dung"
 bool send(const char* leaf, const String& pre, const String& body, bool keep) {
   char hx[66];
@@ -771,13 +809,16 @@ void onMqtt(char*, byte* data, unsigned len) {
   String raw;
   raw.reserve(len + 1);
   for (unsigned i = 0; i < len; i++) raw += (char)data[i];
+  const uint32_t t0 = millis();
   Args a;
   String r = auth(raw, a);
   raw = String();
   if (!r.length()) r = handleCmd(a);
   String id = a.get("id"), pre;
   if (id.length()) { pre = "{\"id\":\""; esc(pre, id.c_str()); pre += "\","; r.remove(0, 1); }
-  send("/resp", pre, r, false);
+  const bool ok = send("/resp", pre, r, false);
+  Serial.print("[APP] Lenh "); Serial.print(a.get("a", "?")); Serial.print(", tra loi "); Serial.print(r.length()); Serial.print(" byte, ");
+  Serial.print(millis() - t0); Serial.println(ok ? " ms, da gui" : " ms, GUI LOI");
 }
 void mqttTask() {
   if (!wifiUp) return;
@@ -804,7 +845,9 @@ void mqttTask() {
 
 // ======================= WEB TRONG NHÀ (app Trọng Phúc Talk gọi thẳng) =======================
 void webTask() {
-  if (!serverOn) return;
+  static uint32_t ask = 0;
+  if (!serverOn || millis() - ask < 40) return;
+  ask = millis();
   WiFiClient c = server.available();
   if (!c) return;
   String req;
@@ -813,7 +856,7 @@ void webTask() {
   const uint32_t t0 = millis();
   while (millis() - t0 < 2000) {
     int n = c.available();
-    if (n <= 0) { if (!c.connected()) break; delay(2); continue; }
+    if (n <= 0) { if (!c.connected() || (!req.length() && millis() - t0 > 400)) break; delay(2); continue; }
     uint8_t b[128];
     n = c.read(b, min(n, (int)sizeof(b)));
     for (int i = 0; i < n && req.length() < CMD_MAX + 600; i++) req += (char)b[i];
@@ -843,17 +886,31 @@ void webTask() {
 }
 
 // ======================= WIFI, GIỜ, HẸN GIỜ =======================
+void inLink() {
+  Serial.println("\n==================================================");
+  Serial.println("MO LINK NAY TREN DIEN THOAI DE THEM MACH VAO APP:");
+  Serial.print(APP_URL "#k="); Serial.print(cfg.key);
+  if (strcmp(MQTT_WSS, "wss://broker.emqx.io:8084/mqtt")) Serial.print("&w=" MQTT_WSS);
+  Serial.println();
+  Serial.print("Ma thiet bi (app): "); Serial.println(cfg.key);
+  Serial.println("==================================================\n");
+}
 void wifiTask() {
   static uint32_t look = 0;
   const uint32_t now = millis();
   if (now - look < 1000 && look) return;
   look = now | 1;
-  const bool up = WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0);
+  static uint32_t rssiAt = 0;
+  const bool st = WiFi.status() == WL_CONNECTED;
+  bool up = st && wifiUp;
+  if (st && !wifiUp) { const IPAddress ip = WiFi.localIP(); up = ip != IPAddress(0, 0, 0, 0); snprintf(ipTxt, sizeof(ipTxt), "%d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]); rssiAt = 0; }
+  if (up && (!rssiAt || now - rssiAt > 30000UL)) { rssiAt = now | 1; rssiNow = WiFi.RSSI(); }
   if (up != wifiUp) {
     wifiUp = up;
     digitalWrite(LED_BUILTIN, up);
     if (up) {
-      Serial.print("[WIFI] Da vao WiFi, dia chi "); Serial.println(WiFi.localIP());
+      Serial.print("[WIFI] Da vao WiFi, dia chi "); Serial.print(ipTxt); Serial.print(", song "); Serial.print(rssiNow); Serial.println(" dBm");
+      inLink();
       if (!serverOn) { server.begin(); serverOn = true; }
       ntpTry = 0; lastTry = 0; tryBack = 5000;
       markState();
@@ -864,11 +921,39 @@ void wifiTask() {
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     wifiTry = millis() | 1;
   }
-  if (up && (!ntpTry || now - ntpTry > (epBase ? 3600000UL : 5000UL))) {
+}
+// Giờ Internet: tự hỏi máy chủ giờ bằng UDP. KHÔNG dùng WiFi.getTime(): chip WiFi bản 0.4.1 trở xuống
+// chưa có lệnh đó, mỗi lần gọi mạch đứng im 10 giây nên app báo "không phản hồi"
+WiFiUDP udp;
+void ntpTask() {
+  static uint32_t sent = 0, look = 0;
+  static uint8_t miss = 0;
+  static bool open_ = false;
+  if (!wifiUp) { sent = 0; return; }
+  const uint32_t now = millis();
+  uint8_t b[48] = {0};
+  if (!sent) {
+    if (!mqtt.connected() && !epBase && now < 30000UL) return;      // vào app trước, lấy giờ sau
+    if (ntpTry && now - ntpTry < (epBase ? 3600000UL : miss > 5 ? 300000UL : 15000UL)) return;
     ntpTry = now | 1;
-    const unsigned long e = WiFi.getTime();
-    if (e > 1700000000UL) { if (!epBase) { Serial.println("[GIO] Da co gio Internet"); markState(); } epBase = e; epAt = millis(); }
+    if (!open_) open_ = udp.begin(2390);
+    if (!open_) { miss++; return; }
+    b[0] = 0x23;                                    // hỏi giờ, NTP bản 4
+    if (udp.beginPacket(miss & 1 ? "time.google.com" : "pool.ntp.org", 123) && udp.write(b, 48) == 48 && udp.endPacket()) { sent = millis() | 1; look = millis(); }
+    else miss++;
+    return;
   }
+  if (now - look < 100) return;
+  look = now;
+  if (udp.parsePacket() >= 48 && udp.read(b, 48) == 48) {
+    const uint32_t e = ((uint32_t)b[40] << 24 | (uint32_t)b[41] << 16 | (uint32_t)b[42] << 8 | b[43]) - 2208988800UL;
+    if ((b[0] & 7) == 4 && b[1] && e > 1700000000UL) {
+      if (!epBase) { Serial.println("[GIO] Da co gio Internet"); markState(); }
+      epBase = e; epAt = millis(); sent = 0; miss = 0;
+      return;
+    }
+  }
+  if (now - sent > 3000UL) { sent = 0; if (miss < 200) miss++; }
 }
 void clockTask() {
   static uint32_t last = 0;
@@ -904,7 +989,7 @@ void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   randomSeed(analogRead(A5) * 7919UL + micros());
   loadRun();
-  { uint8_t m[6] = {0}; WiFi.macAddress(m); uint32_t s = micros(); for (uint8_t i = 0; i < 6; i++) s = s * 131 + m[i]; for (uint8_t i = 0; i < 32; i++) s = s * 33 + analogRead(A5) + micros(); randomSeed(s); }
+  { uint8_t m[6] = {0}; WiFi.macAddress(m); snprintf(macTxt, sizeof(macTxt), "%02X:%02X:%02X:%02X:%02X:%02X", m[5], m[4], m[3], m[2], m[1], m[0]); uint32_t s = micros(); for (uint8_t i = 0; i < 6; i++) s = s * 131 + m[i]; for (uint8_t i = 0; i < 32; i++) s = s * 33 + analogRead(A5) + micros(); randomSeed(s); }
   loadCfg();
   applyPassword(cfg.pw);
   for (uint8_t i = 0; i < N_PIN; i++) { on_[i] = cfg.p[i].used && (run.on >> i & 1) && (cfg.restore || i == AC_IDX); if (cfg.p[i].used) applyPin(i); }
@@ -925,6 +1010,8 @@ void loop() {
   wifiTask();
   webTask();
   mqttTask();
+  ntpTask();
   clockTask();
   acTask();
+  if (Serial.available()) { while (Serial.available()) Serial.read(); inLink(); }   // gõ phím bất kỳ rồi Enter: in lại link
 }

@@ -667,7 +667,7 @@ a.btn{color:inherit}
     </ol>
     <div class="note" id="installNote"></div>
   </div>
-  <div class="foot"><b>Trọng Phúc Smart</b> · bản 3.1<br>Ý tưởng và phát triển: Trọng Phúc (htp.phuc)</div>
+  <div class="foot"><b>Trọng Phúc Smart</b> · bản 3.2<br>Ý tưởng và phát triển: Trọng Phúc (htp.phuc)</div>
 </section>
 </main>
 
@@ -899,7 +899,7 @@ const HC = (() => {
 
 /* ====================== CHẾ ĐỘ CHẠY ====================== */
 const DEMO = !!window.HTP_DEMO || /[?&]demo\b/.test(location.search);
-const MODE = DEMO ? 'demo' : (location.protocol === 'https:' || /[?&]cloud\b/.test(location.search) ? 'cloud' : 'local');
+const MODE = DEMO ? 'demo' : (location.protocol === 'https:' || location.protocol === 'file:' || /[?&]cloud\b/.test(location.search) ? 'cloud' : 'local');
 const S = { online: false, loggedIn: false, polling: false, sig: '', onlineWhy: '' };
 const rand8 = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('') + Math.random().toString(36).slice(2, 4);
 const SS = {
@@ -3218,6 +3218,9 @@ Công cụ : ${GEN.tool === 'pio' ? 'PlatformIO' : 'Arduino IDE'}
 
 CÁC BƯỚC NẠP
 ${genSteps(b, GEN.tool).map((t, i) => `${i + 1}. ${plain(t)}`).join('\n')}
+
+VÀO APP: mạch vào được WiFi thì Serial Monitor (115200) in sẵn đường link, mở link đó trên điện thoại.
+Không thấy link thì gõ một phím rồi Enter trong Serial Monitor.
 
 ${genUno() ? `WiFi và mật khẩu thiết bị nằm trong trong_phuc_uno_r4/config.h.
 Đổi WiFi hoặc quên mật khẩu: sửa config.h rồi nạp lại. Thiết bị và lịch đã cài vẫn giữ nguyên.` : `Mật khẩu thiết bị nằm trong htp_phuc/config.h (DEVICE_PASSWORD).
