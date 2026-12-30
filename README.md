@@ -14,4 +14,4 @@ Công tắc thông minh bật tắt đèn, thiết bị và máy lạnh bằng �
 2. Sửa `index.html` thì chạy `node kiem_thu/tao_web_mach.js` để tạo lại `firmware/web_index.h` (web nằm trong mạch ESP).
 3. Đổi số ở `APP_VER` (index.html), `CACHE` (sw.js) và dòng cuối file này. Không đổi `CACHE` thì điện thoại vẫn chạy bản cũ.
 
-App 3.6 · Firmware 2.8.3 (ESP32, ESP8266), 2.8.1 (Arduino UNO R4 WiFi) · Trọng Phúc Talk 2.2
+App 3.7 · Firmware 2.8.4 (ESP32, ESP8266), 2.8.1 (Arduino UNO R4 WiFi) · Trọng Phúc Talk 2.3

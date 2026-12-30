@@ -138,7 +138,7 @@ a.btn.primary{color:var(--ink)}
 .pin-tmr{display:flex;align-items:center;gap:6px;width:100%;padding:8px 14px;border-top:1px solid #ffffff1a;font-size:13px;color:var(--muted)}
 .pin-tmr.act{color:#ffe3b0;font-weight:700}
 .pin.on .pin-tmr.act{color:var(--ink)!important}
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
 .pin-foot{display:flex;border-top:1px solid #ffffff1f;min-height:46px}
 .pin.on .pin-foot{border-color:#3a230026}
 .pin-foot .pin-tmr{border-top:0;flex:1;min-width:0;padding:8px 2px 8px 12px;white-space:nowrap;overflow:hidden}
@@ -146,7 +146,6 @@ a.btn.primary{color:var(--ink)}
 .pin-edit{display:grid;place-items:center;width:38px;flex:none;color:var(--muted);font-size:17px}
 .pin-edit:active{background:#ffffff1f}
 /* máy lạnh */
-.pin.ac{grid-column:span 2}
 .pin.ac.on{background:linear-gradient(135deg,#7fd6ff,#3fa9f5);color:var(--navy)}
 .pin.ac.on .bulb{color:var(--navy)}
 .pin.ac.on .sw{background:var(--navy)}.pin.ac.on .sw i{background:#7fd6ff}
@@ -160,9 +159,8 @@ a.btn.primary{color:var(--ink)}
 .ac-t{min-width:84px;text-align:center;font-variant-numeric:tabular-nums}
 .ac-t b{font-size:42px;font-weight:800;letter-spacing:-1px}
 .ac-t small{font-size:15px;color:var(--muted);margin-left:2px}
-.pin-rem,.pin-out{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:var(--muted);font-size:13px}
-.pin-out{width:44px;flex:none;padding:0;font-size:17px}
-.pin-rem:active,.pin-out:active{background:#ffffff1f}
+.pin-rem{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:var(--muted);font-size:13px}
+.pin-rem:active{background:#ffffff1f}
 .ac-fix{display:flex;align-items:center;gap:8px;padding:0 14px 12px;font-size:13px}
 .ac-fix span{flex:1;min-width:0;line-height:1.3}
 .ac-fix button{flex:none;min-height:40px;padding:6px 13px;border-radius:12px;background:#ffffff26;font-weight:700;font-size:13px}
@@ -235,17 +233,26 @@ a.btn{text-decoration:none}
 .lvpick button:disabled{opacity:.45}
 .quick .btn{min-height:50px}
 /* nhiều mạch */
-.bsec{margin-bottom:16px}
-.bhead{display:flex;align-items:center;gap:9px;margin:4px 2px 9px;min-height:30px}
-.bhead b{font-size:15px}
-.bhead small{color:var(--muted);font-size:12px}
-.bhead .grow{flex:1;min-width:0}
-.bhead .btn{min-height:32px}
-.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:#ffffff80}
-.dot.ok{background:var(--green);box-shadow:0 0 7px var(--green)}
-.dot.off{background:var(--red);box-shadow:0 0 7px var(--red)}
-.dot.need{background:var(--yellow);box-shadow:0 0 7px var(--yellow)}
-.bsec.stale .pins,.pins.stale{opacity:.62;transition:opacity .3s}
+/* sắp xếp thẻ: kéo để đổi chỗ, nút ở góc để đổi cỡ */
+.pin{display:flex;flex-direction:column}.pin .pin-main{flex:1 0 auto}
+.pin.wide{grid-column:span 2}
+.pin.off{opacity:.6}
+.grab{display:none}
+.sorting .pin{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:2px dashed #ffffff73;outline-offset:-5px}
+.sorting .pin>*:not(.grab){pointer-events:none}
+.sorting .pin-foot,.sorting .pin-use{opacity:.35}
+.sorting .grab{display:grid;place-items:center;position:absolute;right:8px;bottom:8px;z-index:2;width:46px;height:46px;border-radius:50%;background:#101840;color:#fff;font-size:20px;box-shadow:0 2px 10px #0006}
+.pin.drag{z-index:5;cursor:grabbing;box-shadow:0 16px 36px #000a;opacity:.96;transition:none}
+.sorting #tipBar,.sorting #outBar,.sorting #quickAll,.sorting #billBtn,.sorting #addBtn{display:none!important}
+#sortBtn.done{width:auto;border-radius:99px;padding:0 20px;font-size:15px;font-weight:700;background:var(--acc);color:var(--ink)}
+.bnote{display:flex;align-items:center;gap:9px;padding:10px 12px;margin-bottom:10px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.bnote .grow{flex:1;min-width:0}
+/* thẻ máy lạnh thu nhỏ còn một cột */
+.pin.ac:not(.wide) .ac-temp{gap:4px;padding:0 8px 10px}.pin.ac:not(.wide) .ac-btn{width:42px;height:42px;font-size:23px;flex:none}
+.pin.ac:not(.wide) .ac-t{min-width:56px}.pin.ac:not(.wide) .ac-t b{font-size:30px}
+.pin.ac:not(.wide) .pin-rem{font-size:0;gap:0;width:40px;padding:0}.pin.ac:not(.wide) .pin-rem svg{font-size:18px}
+.pin.ac:not(.wide) .ac-fix{flex-wrap:wrap}
+.pin.stale{opacity:.62;transition:opacity .3s}
 .bsel{display:flex;gap:8px;align-items:center;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
 .bsel::-webkit-scrollbar{display:none}
 .bsel .chip{display:flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
@@ -471,34 +478,31 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
 <div class="banner" id="banner"></div>
 
 <main>
-<div class="bsel hidden" id="bsel"></div>
 <!-- ================= ĐIỀU KHIỂN ================= -->
 <section id="tab-ctl" class="tab">
-  <div class="ctl-head"><div class="grow"><h1 id="onCount">Thiết bị</h1><span class="muted" id="onSub">Chạm vào thẻ để bật hoặc tắt</span></div><button class="add-btn soft" id="helpBtn" aria-label="Hướng dẫn nhanh" title="Hướng dẫn nhanh"><span data-i="help"></span></button><button class="add-btn hidden" id="addBtn" aria-label="Thêm thiết bị, máy lạnh hoặc mạch" title="Thêm"><span data-i="plus"></span></button></div>
+  <div class="ctl-head"><div class="grow"><h1 id="onCount">Thiết bị</h1><span class="muted" id="onSub">Chạm vào thẻ để bật hoặc tắt</span></div><button class="add-btn soft hidden" id="sortBtn" aria-label="Sắp xếp thẻ" title="Sắp xếp thẻ"><span data-i="move"></span></button><button class="add-btn hidden" id="addBtn" aria-label="Thêm thiết bị, máy lạnh hoặc mạch" title="Thêm"><span data-i="plus"></span></button></div>
   <div class="outbar hidden" id="tipBar"><span class="say-i" data-i="help"></span><button class="grow" id="tipGo"><b>Mới dùng lần đầu?</b><small>Xem cách dùng trong 1 phút</small></button><button class="icon-btn" id="tipX" aria-label="Bỏ qua">✕</button></div>
-  <button class="outbar hidden" id="outBar"><span class="say-i" data-i="home"></span><span class="grow"><b>Đưa nút ra màn hình chính</b><small>Chạm là bật/tắt, không cần mở app</small></span>›</button>
   <div id="pins"><div class="empty">Đang tải…</div></div>
   <div class="quick" id="quickAll">
     <button class="btn" id="allOff"><span data-i="power"></span>Tắt hết</button>
     <button class="btn" id="allOn"><span data-i="bulb"></span>Bật hết</button>
   </div>
   <button class="bill hidden" id="billBtn"></button>
+  <button class="outbar hidden" id="outBar"><span class="say-i" data-i="home"></span><span class="grow"><b>Đưa nút ra màn hình chính</b><small>Chạm là bật/tắt, không cần mở app</small></span>›</button>
 </section>
 
 <!-- ================= HẸN GIỜ ================= -->
 <section id="tab-sch" class="tab hidden">
-  <button class="say" id="schSay"><span class="say-i" data-i="mic"></span><span class="grow"><b>Hẹn giờ bằng giọng nói</b><small>“hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt”</small></span>›</button>
-  <div class="card">
-    <h2><span data-i="clock"></span>Đếm ngược đang chạy</h2>
-    <p class="muted">Đặt nhanh bằng nút “Hẹn giờ” dưới mỗi thiết bị.</p>
-    <div class="list" id="tmrList"></div>
+  <div class="card hidden" id="tmrCard">
+    <h2><span data-i="clock"></span>Đang đếm ngược</h2>
+    <div class="list" id="tmrList" style="margin-top:10px"></div>
   </div>
   <div class="card">
-    <h2><span data-i="cal"></span>Lịch hằng ngày</h2>
-    <p class="muted" id="clockInfo"></p>
-    <div class="list" id="schList"></div>
+    <h2><span data-i="cal"></span><span style="flex:1">Lịch hằng ngày</span><button class="btn sm primary" id="schAdd">Thêm lịch</button></h2>
+    <div class="list" id="schList" style="margin-top:10px"></div>
+    <p class="muted" id="clockInfo" style="margin:12px 0 0;font-size:13px"></p>
   </div>
-  <div class="card" id="schForm">
+  <div class="card hidden" id="schForm">
     <h2><span data-i="plus"></span><span id="schFormTitle">Thêm lịch</span></h2>
     <label class="lbl">Thiết bị</label>
     <select id="scDev"></select>
@@ -508,8 +512,9 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
     </div>
     <label class="lbl">Lặp lại</label>
     <div class="chips" id="scDays"></div>
-    <div class="row"><button class="btn primary grow" id="scSave">Thêm lịch</button><button class="btn hidden" id="scCancel">Huỷ sửa</button></div>
+    <div class="row"><button class="btn primary grow" id="scSave">Thêm lịch</button><button class="btn" id="scCancel">Đóng</button></div>
   </div>
+  <button class="say" id="schSay"><span class="say-i" data-i="mic"></span><span class="grow"><b>Hẹn giờ bằng giọng nói</b><small>“hẹn giờ đèn phòng ngủ 5h bật và 17h tắt”</small></span>›</button>
 </section>
 
 <!-- ================= GIỌNG NÓI ================= -->
@@ -528,6 +533,31 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
     </details>
     <div class="row" style="margin-top:10px"><input type="text" class="grow" id="vText" placeholder="Gõ thử: bật đèn phòng khách, máy lạnh 25 độ"><button class="btn" id="vSend">Gửi</button></div>
   </div>
+  <h3 class="grp">Nói được những gì</h3>
+  <div class="card" data-fold="v-cau" data-hint="Mỗi thiết bị gọi bằng tên gì">
+    <h2><span data-i="mic"></span>Câu lệnh của từng thiết bị</h2>
+    <p class="muted">Câu nói = <b>bật/tắt</b> + <b>tên thiết bị</b> (hoặc câu lệnh riêng), không cần “hey”. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói <b>“tắt tất cả các đèn”</b> thì chỉ tắt thiết bị có chữ “đèn”, máy lạnh và quạt để yên. Nói “tắt tất cả / tắt hết” mới tắt mọi thứ.</p>
+    <div id="voiceList"></div>
+    <label class="lbl">Từ đánh thức (không bắt buộc, chỉ dùng khi bật “Bắt buộc từ đánh thức”)</label>
+    <div class="row"><input type="text" class="grow" id="wakeIn"><button class="btn" id="wakeSave">Lưu</button></div>
+  </div>
+  <div class="card" data-fold="v-lanh" data-hint="Nhiệt độ, chế độ, quạt, đảo gió">
+    <h2><span data-i="snow"></span>Máy lạnh bằng giọng nói</h2>
+    <p class="muted">Nhiệt độ, chế độ, quạt và đảo gió đều nói được. Đảo gió và nhiệt độ không cần nói tên máy.</p>
+    <div class="exs" id="acEx"><button type="button">bật máy lạnh 25 độ</button><button type="button">tăng nhiệt độ</button><button type="button">bật đảo gió</button><button type="button">tắt đảo gió</button><button type="button">máy lạnh 26 độ, quạt nhẹ, đảo gió</button><button type="button">máy lạnh chế độ khô</button><button type="button">tắt máy lạnh sau 30 phút</button></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Chạm vào một câu để đưa lên ô gõ thử.</p>
+  </div>
+  <div class="card" data-fold="v-hen" data-hint="“hẹn giờ tắt quạt sau 30 phút”">
+    <h2><span data-i="clock"></span>Hẹn giờ bằng giọng nói</h2>
+    <p class="muted">Bắt đầu bằng <b>“hẹn giờ”</b>, nói tên thiết bị rồi giờ bật, giờ tắt. Lịch lưu trong mạch nên tắt app vẫn chạy.</p>
+    <div class="exs" id="henEx"><button type="button">hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt</button><button type="button">hẹn giờ đèn phòng khách từ 6 giờ tối đến 10 giờ tối</button><button type="button">hẹn giờ đèn bếp thứ 2 đến thứ 6 5h30 bật</button><button type="button">hẹn giờ tắt quạt sau 30 phút</button><button type="button">bật quạt trong 2 tiếng</button><button type="button">huỷ hẹn giờ đèn phòng ngủ</button></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Không nói ngày thì lịch chạy <b>hằng ngày</b>. Chạm vào một câu để đưa lên ô gõ thử.</p>
+  </div>
+  <div class="card" data-fold="v-nhieu" data-hint="“tắt đèn phòng, bật đèn ngủ”">
+    <h2><span data-i="list"></span>Nhiều việc trong một câu</h2>
+    <p class="muted" style="margin:0">Nói liền nhau, app làm lần lượt: <b>“tắt đèn phòng, bật đèn ngủ”</b>, <b>“tắt đèn phòng và quạt”</b>, <b>“tắt hết, bật đèn cổng”</b>.</p>
+  </div>
+  <h3 class="grp">Ra lệnh khi không mở app</h3>
   <div class="card" id="bgCard">
     <h2><span data-i="talk"></span>Trọng Phúc Talk (Android)</h2>
     <p class="muted">App phụ chạy trên điện thoại. Cài một lần, dùng được ba việc:</p>
@@ -540,30 +570,7 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
     <div class="grid2 hidden" id="bgBtns"><a class="btn" id="talkGet" href="trong-phuc-talk.apk" download="trong-phuc-talk.apk">1. Tải và cài app</a><button class="btn primary" id="bgSend">2. Chuyển mạch sang</button></div>
     <div class="note" id="bgNote"></div>
   </div>
-  <div class="card" data-fold="v-nhieu">
-    <h2><span data-i="list"></span>Nhiều việc trong một câu</h2>
-    <p class="muted" style="margin:0">Nói liền nhau, app làm lần lượt: <b>“tắt đèn phòng, bật đèn ngủ”</b>, <b>“tắt đèn phòng và quạt”</b>, <b>“tắt hết, bật đèn cổng”</b>.</p>
-  </div>
-  <div class="card" data-fold="v-lanh">
-    <h2><span data-i="snow"></span>Máy lạnh bằng giọng nói</h2>
-    <p class="muted">Nhiệt độ, chế độ, quạt và đảo gió đều nói được. Đảo gió và nhiệt độ không cần nói tên máy.</p>
-    <div class="exs" id="acEx"><button type="button">bật máy lạnh 25 độ</button><button type="button">tăng nhiệt độ</button><button type="button">bật đảo gió</button><button type="button">tắt đảo gió</button><button type="button">máy lạnh 26 độ, quạt nhẹ, đảo gió</button><button type="button">máy lạnh chế độ khô</button><button type="button">tắt máy lạnh sau 30 phút</button></div>
-    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Chạm vào một câu để đưa lên ô gõ thử.</p>
-  </div>
-  <div class="card" data-fold="v-hen">
-    <h2><span data-i="clock"></span>Hẹn giờ bằng giọng nói</h2>
-    <p class="muted">Bắt đầu bằng <b>“hẹn giờ”</b>, nói tên thiết bị rồi giờ bật, giờ tắt. Lịch lưu trong mạch nên tắt app vẫn chạy.</p>
-    <div class="exs" id="henEx"><button type="button">hẹn giờ cho đèn phòng ngủ 5h bật và 17h tắt</button><button type="button">hẹn giờ đèn phòng khách từ 6 giờ tối đến 10 giờ tối</button><button type="button">hẹn giờ đèn bếp thứ 2 đến thứ 6 5h30 bật</button><button type="button">hẹn giờ tắt quạt sau 30 phút</button><button type="button">bật quạt trong 2 tiếng</button><button type="button">huỷ hẹn giờ đèn phòng ngủ</button></div>
-    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Không nói ngày thì lịch chạy <b>hằng ngày</b>. Chạm vào một câu để đưa lên ô gõ thử.</p>
-  </div>
-  <div class="card" data-fold="v-cau">
-    <h2><span data-i="mic"></span>Câu lệnh của từng thiết bị</h2>
-    <p class="muted"><span id="vMultiNote"></span>Câu nói = <b>bật/tắt</b> + <b>tên thiết bị</b> (hoặc câu lệnh riêng), không cần “hey”. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói <b>“tắt tất cả các đèn”</b> thì chỉ tắt thiết bị có chữ “đèn”, máy lạnh và quạt để yên. Nói “tắt tất cả / tắt hết” mới tắt mọi thứ.</p>
-    <div id="voiceList"></div>
-    <label class="lbl">Từ đánh thức (không bắt buộc, chỉ dùng khi bật “Bắt buộc từ đánh thức”)</label>
-    <div class="row"><input type="text" class="grow" id="wakeIn"><button class="btn" id="wakeSave">Lưu</button></div>
-  </div>
-  <div class="card" data-fold="v-siri">
+  <div class="card" id="siriCard" data-fold="v-siri" data-hint="Nói “Hey Siri, nhà ơi” rồi ra lệnh">
     <h2><span data-i="phone"></span>iPhone: dùng Siri Phím tắt</h2>
     <p class="muted">iPhone không cho app nghe ngầm, nên dùng Siri:</p>
     <ol class="steps">
@@ -581,6 +588,7 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
 <!-- ================= RGB ================= -->
 <section id="tab-rgb" class="tab hidden">
   <button class="btn sm" id="rgbBack" style="margin-bottom:12px">‹ Cài đặt</button>
+  <div class="bsel hidden"></div>
   <div class="card led-card">
     <div class="led-wrap"><div class="led-dot" id="ledDot"></div></div>
     <div style="min-width:0">
@@ -619,7 +627,14 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
 <!-- ================= CÀI ĐẶT ================= -->
 <section id="tab-set" class="tab hidden">
   <button class="card navrow" id="helpGo"><span data-i="help"></span><span class="grow">Cách dùng nhanh<small>Dành cho người mới dùng app</small></span>›</button>
-  <h3 class="grp">Dùng hằng ngày</h3>
+  <h3 class="grp">Mạch của bạn</h3>
+  <div class="card" id="cloudCard" data-fold="cloud" data-hint="Thêm mạch, xoá mạch, đăng nhập lại">
+    <h2><span data-i="cloud"></span>Danh sách mạch</h2>
+    <p class="muted" id="cloudIntro"></p>
+    <div id="cloudBody"></div>
+  </div>
+  <h3 class="grp" id="grpOne">Cài đặt của mạch</h3>
+  <div class="bsel hidden"></div>
   <div class="card" data-fold="chan" data-hint="Tên, chân nối dây, cách kích của từng thiết bị">
     <h2><span data-i="plug"></span>Thiết bị và chân mạch</h2>
     <p class="muted">Thêm, đổi tên, đổi chân hoặc xoá thiết bị ở tab <b>Điều khiển</b> (nút ＋ và ✎). Mỗi thiết bị chọn được mức kích <b>LOW = BẬT</b> hoặc <b>HIGH = BẬT</b>.</p>
@@ -627,26 +642,6 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
     <div class="sp"></div>
     <button class="btn primary" id="pinCfgSave" style="width:100%"><span data-i="plus"></span>Thêm thiết bị</button>
   </div>
-  <div class="card" id="cloudCard" data-fold="cloud" data-hint="Thêm mạch, xoá mạch, dùng khi ra khỏi nhà">
-    <h2><span data-i="cloud"></span>Các mạch và điều khiển từ xa</h2>
-    <p class="muted" id="cloudIntro"></p>
-    <div id="cloudBody"></div>
-  </div>
-  <div class="card" data-fold="nen" data-hint="Bình minh, ban ngày, hoàng hôn, ban đêm">
-    <h2><span data-i="palette"></span>Màu nền</h2>
-    <p class="muted">Nền là bầu trời. Để tự động thì sáng, trưa, chiều, tối mỗi lúc một màu.</p>
-    <div class="chips" id="skyPick"><button class="chip" data-sk="auto">Tự động</button><button class="chip" data-sk="dawn">Bình minh</button><button class="chip" data-sk="day">Ban ngày</button><button class="chip" data-sk="dusk">Hoàng hôn</button><button class="chip" data-sk="night">Ban đêm</button></div>
-  </div>
-  <div class="card" data-fold="cai" data-hint="Đưa app ra màn hình như app thường">
-    <h2><span data-i="phone"></span>Cài app lên điện thoại</h2>
-    <button class="btn primary hidden" id="installBtn" style="width:100%;margin:8px 0">Cài app Trọng Phúc Smart</button>
-    <ol class="steps">
-      <li><b>Android (Chrome):</b> mở link app → menu ⋮ → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li>
-      <li><b>iPhone (Safari):</b> mở link app → nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>.</li>
-    </ol>
-    <div class="note" id="installNote"></div>
-  </div>
-  <h3 class="grp">Mạch và WiFi</h3>
   <div class="card" id="wifiCard" data-fold="wifi" data-hint="Mạng đang dùng, đổi WiFi">
     <h2><span data-i="wifi"></span>WiFi</h2>
     <div class="sp"></div>
@@ -699,7 +694,6 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
     <div class="sp"></div>
     <button class="btn danger sm" id="logoutBtn">Đăng xuất mạch này khỏi máy này</button>
   </div>
-  <h3 class="grp">Nâng cao</h3>
   <button class="card navrow" id="rgbGo"><span data-i="sun"></span><span class="grow">Đèn báo trên mạch<small>Ý nghĩa màu đèn, thử đèn, độ sáng</small></span>›</button>
   <div class="card" id="boardCard" data-fold="mach" data-hint="Phiên bản bo, tạo code cho mạch mới">
     <h2><span data-i="chip"></span>Loại mạch</h2>
@@ -711,6 +705,21 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
     <button class="btn primary" id="boardSave" style="width:100%">Lưu &amp; khởi động lại</button>
     <div class="sp"></div>
     <button class="btn" id="genOpen2" style="width:100%"><span data-i="plus"></span>Tạo code nạp cho mạch mới</button>
+  </div>
+  <h3 class="grp">App trên điện thoại này</h3>
+  <div class="card" data-fold="nen" data-hint="Bình minh, ban ngày, hoàng hôn, ban đêm">
+    <h2><span data-i="palette"></span>Màu nền</h2>
+    <p class="muted">Nền là bầu trời. Để tự động thì sáng, trưa, chiều, tối mỗi lúc một màu.</p>
+    <div class="chips" id="skyPick"><button class="chip" data-sk="auto">Tự động</button><button class="chip" data-sk="dawn">Bình minh</button><button class="chip" data-sk="day">Ban ngày</button><button class="chip" data-sk="dusk">Hoàng hôn</button><button class="chip" data-sk="night">Ban đêm</button></div>
+  </div>
+  <div class="card" data-fold="cai" data-hint="Đưa app ra màn hình như app thường">
+    <h2><span data-i="phone"></span>Cài app lên điện thoại</h2>
+    <button class="btn primary hidden" id="installBtn" style="width:100%;margin:8px 0">Cài app Trọng Phúc Smart</button>
+    <ol class="steps">
+      <li><b>Android (Chrome):</b> mở link app → menu ⋮ → <b>Cài đặt ứng dụng</b> / <b>Thêm vào màn hình chính</b>.</li>
+      <li><b>iPhone (Safari):</b> mở link app → nút <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>.</li>
+    </ol>
+    <div class="note" id="installNote"></div>
   </div>
   <div class="foot"><b>Trọng Phúc Smart</b> · bản <span id="appVer"></span><br>Ý tưởng và phát triển: Trọng Phúc (htp.phuc)</div>
 </section>
@@ -731,7 +740,7 @@ try{var u=new URL((JSON.parse(localStorage.getItem("htp_cloud")||"{}").ws)||"wss
       <div id="lgCloud" class="hidden">
         <label class="lbl">Mã thiết bị</label>
         <input type="text" id="lgKey" autocapitalize="off" autocorrect="off" autocomplete="username" spellcheck="false" placeholder="VD: k8sm2p7qxa">
-        <details class="adv"><summary>Tìm mã thiết bị ở đâu?</summary><ul class="steps"><li>Trang hiện ra lúc cài WiFi cho mạch có ghi mã.</li><li>Ở nhà: mở trang web của mạch → <b>Cài đặt</b> → <b>Các mạch và điều khiển từ xa</b>.</li><li>Cắm mạch vào máy tính, mở Serial Monitor, xem dòng “Ma thiet bi (app)”.</li></ul></details>
+        <details class="adv"><summary>Tìm mã thiết bị ở đâu?</summary><ul class="steps"><li>Trang hiện ra lúc cài WiFi cho mạch có ghi mã.</li><li>Ở nhà: mở trang web của mạch → <b>Cài đặt</b> → <b>Danh sách mạch</b>.</li><li>Cắm mạch vào máy tính, mở Serial Monitor, xem dòng “Ma thiet bi (app)”.</li></ul></details>
       </div>
       <label class="lbl">Mật khẩu thiết bị</label>
       <div class="pw"><input type="password" id="lgPass" autocomplete="current-password" placeholder="Mật khẩu đặt lúc tạo code"><button type="button" id="lgEye" aria-label="Hiện mật khẩu"><span data-i="eye"></span></button></div>
@@ -864,6 +873,8 @@ const ICON = {
   plug: `<svg viewBox="0 0 24 24" ${P}><path d="M9,2v6"/><path d="M15,2v6"/><path d="M6,8h12v3a6,6 0,0 1,-12 0z"/><path d="M12,17v5"/></svg>`,
   talk: `<svg viewBox="0 0 24 24" ${P}><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M9 9.5v3M12 8v6M15 9.5v3"/></svg>`,
   palette: `<svg viewBox="0 0 24 24" ${P}><path d="M12 3a9 9 0 0 1 0 18z"/><circle cx="12" cy="12" r="9"/></svg>`,
+  move: `<svg viewBox="0 0 24 24" ${P}><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>`,
+  size: `<svg viewBox="0 0 24 24" ${P}><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"/></svg>`,
   help: `<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 3.9 2.6c-.9.5-1.3 1-1.3 2M12 17v.01"/></svg>`,
   home: `<svg viewBox="0 0 24 24" ${P}><rect x="5" y="2" width="14" height="20" rx="3"/><rect x="8.5" y="6" width="3" height="3" rx=".6"/><rect x="12.5" y="6" width="3" height="3" rx=".6"/><rect x="8.5" y="10.5" width="3" height="3" rx=".6"/><path d="M11 18h2"/></svg>`,
 };
@@ -955,7 +966,7 @@ const HC = (() => {
 /* ====================== CHẾ ĐỘ CHẠY ====================== */
 const DEMO = !!window.HTP_DEMO || /[?&]demo\b/.test(location.search);
 const MODE = DEMO ? 'demo' : (location.protocol === 'https:' || location.protocol === 'file:' || /[?&]cloud\b/.test(location.search) ? 'cloud' : 'local');
-const APP_VER = '3.6';   // số bản hiện ở cuối tab Cài đặt. Đổi số này thì đổi cả README.md và CACHE trong sw.js
+const APP_VER = '3.7';   // số bản hiện ở cuối tab Cài đặt. Đổi số này thì đổi cả README.md và CACHE trong sw.js
 const S = { online: false, loggedIn: false, polling: false, sig: '', onlineWhy: '' };
 const rand8 = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('') + Math.random().toString(36).slice(2, 4);
 const SS = {
@@ -2025,7 +2036,7 @@ function setActive(k, quiet) {
   const changed = BR.active !== k;
   BR.active = k; if (MODE === 'cloud') LS.set('active', k);
   if (quiet) return;
-  if (changed) { scEdit = -1; boardSel = null; renderAll(); }
+  if (changed) { boardSel = null; renderAll(); }
   if (!BR.cur().sched || BR.cur().stale) loadBoard(k, true).then(() => { if (BR.active === k) renderAll(); }).catch(() => {});
 }
 function openAddBoard(preKey) {
@@ -2136,7 +2147,8 @@ function onStatusK(k, st) {
   if (wasStale || wasOff) { renderConn(); renderBanner(); renderBsel(); S.sig = ''; if (MODE === 'cloud') renderCloud(); }
   renderPins();
   if (acOpen && acOpen.k === k) acRefresh();
-  if (k === BR.active) { renderBanner(); renderLed(); renderWifiNow(); renderTimers(); renderClockInfo(); renderSys(); }
+  renderTimers(); renderClockInfo();
+  if (k === BR.active) { renderBanner(); renderLed(); renderWifiNow(); renderSys(); }
 }
 function onStatus(st) { onStatusK(BR.active, st); }
 const pinCfgK = (k, g) => { const c = BR.s(k).config; return c && c.pins.find(p => p.g == g); };
@@ -2171,7 +2183,7 @@ const fmtUse = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Mat
 function useLine(k, p) {
   if (!useOk(k) || !BR.s(k).usage) return '';
   const u = useSec(k, p.g), c = kwhOf(u.m, p.w) * priceK(k);
-  return `Tháng này ${fmtUse(u.m)}${p.w && priceK(k) ? '\n' + vnd(c) : ''}`;
+  return 'Tháng này ' + (p.w && priceK(k) ? vnd(c) : fmtUse(u.m));   // chi tiết giờ dùng: bảng Tiền điện
 }
 function billRows(per) {
   return ctlBoards().filter(useOk).flatMap(k => visK(k).map(p => { const s = useSec(k, p.g)[per], e = kwhOf(s, p.w); return { k, p, s, e, c: e * priceK(k) }; }));
@@ -2206,16 +2218,32 @@ function openBill(per) {
 setInterval(() => { if (S.loggedIn && !document.hidden) BR.ready().forEach(b => { if (!BR.s(b.k).stale && BR.s(b.k).devOnline !== false) loadUsage(b.k); }); }, 60000);
 
 /* ====================== ĐIỀU KHIỂN ====================== */
+/* Thẻ thiết bị: TẤT CẢ mạch nằm chung một lưới, theo thứ tự và cỡ người dùng tự xếp (nhớ trên máy này).
+   order = ['mạch|chân', …]; wide = {'mạch|chân': 1 | 0}. Thiết bị mới chưa có trong order thì xếp cuối. */
+const CARDS = {
+  get grab() { return SORT.on ? ` tabindex="0"><button class="grab" aria-label="Đổi cỡ thẻ">${ICON.size}</button>` : '>'; },   // chỉ có khi đang sắp xếp
+  id: x => x.k + '|' + x.p.g,
+  all() {
+    const o = LS.get('order', []), at = x => { const i = o.indexOf(this.id(x)); return i < 0 ? 1e6 : i; };
+    return ctlBoards().filter(k => BR.s(k).config && BR.s(k).status && (BR.s(k).key || !MULTI)).flatMap(k => visK(k).map(p => ({ k, p }))).map((x, i) => [at(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  },
+  isWide(k, p) { const w = LS.get('wide', {})[k + '|' + p.g]; return w == null ? !!p.ac : !!w; },   // remote máy lạnh mặc định rộng hai cột
+  lost: k => MODE === 'cloud' && BR.s(k).devOnline === false,
+  cls(k, p) { return (this.isWide(k, p) ? 'wide' : '') + (this.lost(k) ? ' off' : BR.s(k).stale ? ' stale' : ''); },
+  // Nhiều mạch: ghi thêm tên mạch, trừ khi trùng tên thiết bị
+  where: (k, p) => { const n = bName(k).split(' · ')[0]; return ctlBoards().length > 1 && vnorm(n) !== vnorm(p.n) ? ' · ' + esc(n) : ''; },
+  sig() { return JSON.stringify([LS.get('order', []), LS.get('wide', {}), SORT.on]); }
+};
 function pinCard(k, p) {
   if (p.ac) return acCard(k, p);
   const st = pinStK(k, p.g), left = tmLeftK(k, st), id = esc(k) + '|' + p.g;
-  return `<div class="pin ${st.on ? 'on' : ''}">
+  return `<div class="pin ${st.on ? 'on' : ''} ${CARDS.cls(k, p)}" data-id="${id}"${CARDS.grab}
       <button class="pin-main" data-k="${esc(k)}" data-g="${p.g}" aria-pressed="${st.on ? 'true' : 'false'}">
         <span class="pin-top"><span class="bulb">${devIcon(p)}</span><span class="sw"><i></i></span></span>
-        <span class="pin-txt"><b>${esc(p.n)}</b><small>${st.on ? 'Đang bật' : 'Đang tắt'}${NHAC.tag(k, p.g)}</small></span>
+        <span class="pin-txt"><b>${esc(p.n)}</b><small>${CARDS.lost(k) ? 'Mất kết nối' : st.on ? 'Đang bật' : 'Đang tắt'}${CARDS.where(k, p)}${NHAC.tag(k, p.g)}</small></span>
       </button>
       <div class="pin-use" data-use="${id}">${useLine(k, p)}</div>
-      <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${esc(k)}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-out" data-k="${esc(k)}" data-og="${p.g}" aria-label="Đưa nút ra màn hình chính" title="Đưa nút ra màn hình chính">${ICON.home}</button><button class="pin-edit" data-k="${esc(k)}" data-eg="${p.g}" aria-label="Sửa thiết bị">✎</button></div>
+      <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${esc(k)}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-edit" data-k="${esc(k)}" data-eg="${p.g}" aria-label="Sửa thiết bị">✎</button></div>
     </div>`;
 }
 function renderPins(force) {
@@ -2223,42 +2251,90 @@ function renderPins(force) {
   $('#addBtn').classList.toggle('hidden', !S.loggedIn);
   if (!ks.length) return;
   if (!many && !(BR.s(ks[0]).config && BR.s(ks[0]).status)) return;
-  const sig = JSON.stringify(ks.map(k => { const b = BR.s(k); return [k, visK(k), b.status && b.status.pins.map(p => [p.g, p.on, p.tm > 0, p.ta]), bDot(k), b.stale, bName(k), NHAC.sigK(k), acSig(k)]; }));
+  if (SORT.d) return;   // đang kéo thẻ: vẽ lại sau khi thả tay
+  const sig = CARDS.sig() + JSON.stringify(ks.map(k => { const b = BR.s(k); return [k, visK(k), b.status && b.status.pins.map(p => [p.g, p.on, p.tm > 0, p.ta]), bDot(k), b.stale, bName(k), NHAC.sigK(k), acSig(k)]; }));
   let onN = 0, tot = 0;
   ks.forEach(k => { const v = visK(k); tot += v.length; onN += v.filter(p => pinStK(k, p.g).on).length; });
   $('#onCount').textContent = !tot ? 'Chưa có thiết bị' : onN ? `${onN} thiết bị đang bật` : 'Tất cả đang tắt';
   $('#onSub').textContent = tot ? 'Chạm vào thẻ để bật hoặc tắt' : 'Bấm dấu + để thêm thiết bị';
   $('#quickAll').classList.toggle('hidden', tot < 2);
+  $('#sortBtn').classList.toggle('hidden', tot < 2 && !SORT.on);
+  if (SORT.on) { $('#onCount').textContent = 'Sắp xếp'; $('#onSub').innerHTML = 'Giữ thẻ rồi kéo tới chỗ mới. Nút tròn trên thẻ để đổi cỡ. <button class="linkbtn" id="sortReset" style="padding:4px 0">Về như ban đầu</button>'; }
   tipShow();
   const ob = $('#outBar'); ob.classList.toggle('hidden', MODE === 'local' || !tot);
-  if (LS.get('outDone', 0) && ob.nextElementSibling === $('#pins')) $('#quickAll').after(ob);   // đã dùng rồi thì dời xuống dưới cho gọn
   renderBillBtn();
   if (!force && sig === S.sig) { tickTimers(); return; }
   S.sig = sig;
-  $('#pins').innerHTML = ks.map(k => {
-    const b = BR.s(k), vis = visK(k), cfg = b.config;
-    let body;
-    if (!b.key) body = '';
-    else if (!cfg || !b.status) body = '<div class="empty-dev">Đang tải…</div>';
-    else body = vis.map(p => pinCard(k, p)).join('') + (vis.length ? '' : `<div class="empty-dev">Chưa có thiết bị nào.<br><button class="btn sm primary" data-k="${esc(k)}" data-add="1" style="margin-top:12px">${ICON.plus}Thêm thiết bị</button></div>`);
-    if (!many) return `<div class="pins ${b.stale ? 'stale' : ''}">${body}</div>`;
-    const v = vis.filter(p => pinStK(k, p.g).on).length, dot = bDot(k);
-    const chip = cfg && cfg.chip && !bName(k).includes(cfg.chip) ? cfg.chip : '';
-    const sub = !b.key ? 'cần đăng nhập lại' : b.devOnline === false ? 'offline' : b.stale ? 'đang cập nhật…' : [chip, vis.length ? `${v}/${vis.length} bật` : ''].filter(Boolean).join(' · ');
-    return `<div class="bsec ${b.stale ? 'stale' : ''}"><div class="bhead"><i class="dot ${dot}"></i><div class="grow"><b>${esc(bName(k))}</b> <small>${esc(sub)}</small></div>${!b.key ? `<button class="btn sm" data-relog="${esc(k)}">Đăng nhập lại</button>` : ''}</div>${body ? `<div class="pins">${body}</div>` : ''}</div>`;
+  // Mạch cần làm gì đó thì có một dòng riêng ở trên, còn lại là thẻ thiết bị
+  const note = ks.map(k => {
+    const b = BR.s(k), n = `<b>${esc(bName(k))}</b>`, row = (txt, btn) => `<div class="bnote"><i class="dot ${bDot(k)}"></i><span class="grow">${txt}</span>${btn || ''}</div>`;
+    if (MULTI && !b.key) return row(n + ' cần đăng nhập lại', `<button class="btn sm primary" data-relog="${esc(k)}">Đăng nhập</button>`);
+    if (!b.config || !b.status) return row(n + (CARDS.lost(k) ? ' đang mất kết nối' : ' đang tải…'));
+    return visK(k).length ? '' : row(n + ' chưa có thiết bị', `<button class="btn sm primary" data-k="${esc(k)}" data-add="1">Thêm</button>`);
   }).join('');
+  $('#pins').innerHTML = note + `<div class="pins">${CARDS.all().map(x => pinCard(x.k, x.p)).join('')}</div>`;
 }
 function tickTimers() {
   $$('[data-left]').forEach(el => { const [k, g] = el.dataset.left.split('|'), st = pinStK(k, g), l = tmLeftK(k, st); el.textContent = l ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(l)}` : 'Hẹn giờ'; el.parentElement.classList.toggle('act', !!l); });
   $$('[data-acw]').forEach(el => { const t = String(acWait(el.dataset.acw) || 1); if (el.textContent !== t) el.textContent = t; });
   $$('[data-use]').forEach(el => { const [k, g] = el.dataset.use.split('|'), p = pinCfgK(k, g), t = p ? useLine(k, p) : ''; if (el.textContent !== t) el.textContent = t; });
   renderBillBtn();
-  $$('[data-tleft]').forEach(el => { el.textContent = fmtLeft(tmLeft(pinSt(el.dataset.tleft))); });
+  $$('[data-tleft]').forEach(el => { const [k, g] = splitId(el.dataset.tleft); el.textContent = fmtLeft(tmLeftK(k, pinStK(k, g))); });
 }
+/* ---------- Sắp xếp: kéo thẻ tới chỗ mới, đổi cỡ thẻ ---------- */
+const SORT = {
+  on: false, d: null,
+  set(v) {
+    this.on = v; this.d = null; document.body.classList.toggle('sorting', v);
+    const b = $('#sortBtn'); b.classList.toggle('done', v); b.classList.toggle('soft', !v); b.innerHTML = v ? 'Xong' : `<span>${ICON.move}</span>`; b.setAttribute('aria-label', v ? 'Xong' : 'Sắp xếp thẻ');
+    S.sig = ''; renderPins(); NAV.sync();
+  },
+  cards: () => $$('#pins .pin'),
+  save() { const now = this.cards().map(c => c.dataset.id); LS.set('order', now.concat(LS.get('order', []).filter(x => !now.includes(x)))); },
+  // Đổi chỗ trong trang, các thẻ khác trượt êm tới chỗ mới
+  move(card, ref, after) {
+    const L = this.cards().filter(c => c !== card), was = L.map(c => c.getBoundingClientRect());
+    after ? ref.after(card) : ref.before(card);
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) L.forEach((c, i) => { const n = c.getBoundingClientRect(), x = was[i].left - n.left, y = was[i].top - n.top; if (x || y) c.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' }); });
+  },
+  resize(card) {
+    const [k, g] = card.dataset.id.split('|'), p = pinCfgK(k, g); if (!p) return;
+    LS.set('wide', { ...LS.get('wide', {}), [card.dataset.id]: CARDS.isWide(k, p) ? 0 : 1 }); S.sig = ''; renderPins();
+  },
+  put() { const d = this.d, c = d.card; c.style.transform = 'none'; const b = c.getBoundingClientRect(); c.style.transform = `translate(${d.x - d.dx - b.left}px,${d.y - d.dy - b.top}px)`; },
+  step() {   // chạy mỗi khung hình trong lúc kéo: cuộn khi tới mép, tìm chỗ thả
+    const d = this.d; if (!d || !d.live) return;
+    const top = 90, bot = innerHeight - 110; if (d.y < top) scrollBy(0, (d.y - top) / 6); else if (d.y > bot) scrollBy(0, (d.y - bot) / 6);
+    d.card.style.pointerEvents = 'none'; const el = document.elementFromPoint(d.x, d.y); d.card.style.pointerEvents = '';
+    const t = el && el.closest('#pins .pin');
+    if (t !== d.over) { d.over = t; if (t && t !== d.card) { const L = this.cards(); this.move(d.card, t, L.indexOf(t) > L.indexOf(d.card)); } }
+    this.put(); requestAnimationFrame(() => this.step());
+  },
+  lift() { const d = this.d; if (!d || d.live) return; d.live = true; d.over = d.card; d.card.classList.add('drag'); if (navigator.vibrate) navigator.vibrate(20); this.step(); },
+  end(ok) { const d = this.d; if (!d) return; clearTimeout(d.t); this.d = null; if (d.live) { d.card.classList.remove('drag'); d.card.style.transform = ''; if (ok) this.save(); S.sig = ''; renderPins(); } }
+};
+$('#sortBtn').onclick = () => SORT.set(!SORT.on);
+$('#onSub').onclick = e => { if (e.target.id === 'sortReset') { LS.set('order', []); LS.set('wide', {}); S.sig = ''; renderPins(); } };
+$('#pins').addEventListener('pointerdown', e => {
+  const c = SORT.on && !SORT.d && !e.target.closest('.grab') && e.target.closest('.pin'); if (!c) return;
+  const b = c.getBoundingClientRect(); SORT.d = { card: c, id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - b.left, dy: e.clientY - b.top, sx: e.clientX, sy: e.clientY };
+  if (e.pointerType === 'mouse') SORT.lift(); else SORT.d.t = setTimeout(() => SORT.lift(), 140);
+});
+addEventListener('pointermove', e => {
+  const d = SORT.d; if (!d || e.pointerId !== d.id) return;
+  if (!d.live && (d.scroll || Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 9)) { d.scroll = true; clearTimeout(d.t); scrollBy(0, d.y - e.clientY); }   // vuốt nhanh trên thẻ = cuộn trang
+  d.x = e.clientX; d.y = e.clientY;
+});
+addEventListener('pointerup', e => { if (SORT.d && e.pointerId === SORT.d.id) SORT.end(true); });
+addEventListener('pointercancel', e => { if (SORT.d && e.pointerId === SORT.d.id) SORT.end(false); });
+$('#pins').addEventListener('keydown', e => {   // bàn phím: mũi tên để đổi chỗ
+  const c = SORT.on && e.target.classList.contains('pin') && e.target, d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!c || !d) return;
+  e.preventDefault(); const L = SORT.cards(), t = L[L.indexOf(c) + d]; if (t) { SORT.move(c, t, d > 0); SORT.save(); S.sig = ''; renderPins(); SORT.cards().find(x => x.dataset.id === c.dataset.id).focus(); }
+});
 /* ---------- Nhấn giữ thẻ thiết bị → menu "Đưa ra màn hình chính" ---------- */
 let holdT = 0, holdDone = false, holdXY = null;
 $('#pins').addEventListener('pointerdown', e => {
-  const m = e.target.closest('.pin-main'); if (!m) return;
+  const m = e.target.closest('.pin-main'); if (!m || SORT.on) return;
   holdDone = false; holdXY = [e.clientX, e.clientY]; clearTimeout(holdT);
   const card = m.closest('.pin');
   holdT = setTimeout(() => { holdDone = true; card.classList.add('hold'); if (navigator.vibrate) navigator.vibrate(25); setTimeout(() => card.classList.remove('hold'), 200); openHoldMenu(m.dataset.k, +m.dataset.g); }, 550);
@@ -2272,17 +2348,19 @@ function openHoldMenu(k, g) {
   openSheet(`<h3>${esc(p.n)}</h3>
     <p class="muted" style="font-size:13.5px;margin:0 0 12px">${BR.list.length > 1 ? esc(bName(k)) + ', ' : ''}chân ${esc(String(p.l || 'GPIO ' + g).split(' · ')[0])}</p>
     ${MODE === 'local' ? '' : `<button class="btn primary" id="hmOut" style="width:100%">${ICON.home}Đưa nút ra màn hình chính</button><div class="sp"></div>`}
-    <div class="row"><button class="btn grow" id="hmTmr">Hẹn giờ</button><button class="btn grow" id="hmEdit">Sửa thiết bị</button></div>`);
+    <div class="row"><button class="btn grow" id="hmTmr">Hẹn giờ</button><button class="btn grow" id="hmEdit">Sửa thiết bị</button></div>
+    <div class="sp"></div><button class="btn" id="hmSort" style="width:100%">Đổi chỗ, đổi cỡ thẻ</button>`);
+  $('#hmSort').onclick = () => { closeSheet(); SORT.set(true); };
   if ($('#hmOut')) $('#hmOut').onclick = () => openOut(k, g);
   $('#hmTmr').onclick = () => { setActive(k); openTimer(g); };
   $('#hmEdit').onclick = () => { setActive(k); openDevice(g); };
 }
 $('#pins').addEventListener('click', e => {
+  if (SORT.on) { const gb = e.target.closest('.grab'); if (gb) SORT.resize(gb.closest('.pin')); return; }
   if (holdDone && e.target.closest('.pin-main')) { holdDone = false; e.preventDefault(); return; }   // vừa nhấn giữ: không bật/tắt
   const m = e.target.closest('.pin-main'), t = e.target.closest('.pin-tmr'), ed = e.target.closest('.pin-edit'), ad = e.target.closest('[data-add]'), rl = e.target.closest('[data-relog]');
-  const ou = e.target.closest('.pin-out'), rm = e.target.closest('.pin-rem'), ad2 = e.target.closest('[data-acd]');
+  const rm = e.target.closest('.pin-rem'), ad2 = e.target.closest('[data-acd]');
   if (rl) return openAddBoard(rl.dataset.relog);
-  if (ou) return openOut(ou.dataset.k, +ou.dataset.og);
   const rs = e.target.closest('[data-acre]'); if (rs) return acResend(rs.dataset.acre);
   if (rm) return openAcRemote(rm.dataset.k, +rm.dataset.rg);
   if (ad2) return acTemp(ad2.dataset.k, +ad2.dataset.acg, +ad2.dataset.acd);
@@ -2317,8 +2395,9 @@ function openHelp() {
     ['clock', 'Hẹn giờ', 'Bấm “Hẹn giờ” dưới thẻ để đếm ngược. Lịch hằng ngày đặt ở tab Hẹn giờ.', () => showTab('sch')],
     ['mic', 'Nói để điều khiển', 'Bấm mic rồi nói “bật đèn phòng khách”, “máy lạnh 25 độ”, “bật đảo gió”.', () => showTab('voice')],
     ['plus', 'Thêm thiết bị, thêm mạch', 'Nút dấu + ở tab Điều khiển. Bấm ✎ trên thẻ để đổi tên hoặc xoá.', () => { showTab('ctl'); openAdd(); }],
+    ['move', 'Đổi chỗ, đổi cỡ thẻ', 'Bấm nút bốn mũi tên cạnh dấu +, rồi kéo thẻ tới chỗ bạn thích.', () => { showTab('ctl'); SORT.set(true); }],
     ...(MODE === 'local' ? [] : [['home', 'Nút ngoài màn hình chính', 'Chạm là bật hoặc tắt, không cần mở app.', () => { showTab('ctl'); $('#outBar').click(); }]]),
-    ['gear', 'WiFi, mật khẩu, màu nền', 'Có trong tab Cài đặt.', () => showTab('set')]
+    ['gear', 'WiFi, mật khẩu, màu nền', 'Có trong tab Cài đặt. Muốn xem lại bảng này cũng vào đó.', () => showTab('set')]
   ];
   openSheet(`<h3>Cách dùng nhanh</h3><p class="muted" style="margin:0;font-size:13.5px">Chạm vào một dòng để mở đúng chỗ đó.</p>
     <div class="addlist">${L.map((x, i) => `<button data-hp="${i}"><span class="bulb">${ICON[x[0]]}</span><span class="grow"><b>${x[1]}</b><small>${x[2]}</small></span></button>`).join('')}</div>
@@ -2328,7 +2407,7 @@ function openHelp() {
 // Dòng "Mới dùng lần đầu?" chỉ hiện trên máy vừa thêm mạch đầu tiên. Xem hoặc bỏ qua rồi thì không bao giờ hiện lại.
 const tipShow = () => $('#tipBar').classList.toggle('hidden', LS.get('tip', '') !== 'new');
 function tipDone() { LS.set('tip', 'done'); tipShow(); }
-$('#helpBtn').onclick = $('#tipGo').onclick = openHelp;
+$('#tipGo').onclick = openHelp;
 $('#tipX').onclick = tipDone;
 $('#helpGo').onclick = openHelp;
 /* ====================== MÁY LẠNH (hồng ngoại, firmware 2.6.0+) ======================
@@ -2368,15 +2447,15 @@ function acLine(k, p, on) {
 }
 function acCard(k, p) {
   const st = pinStK(k, p.g), a = acSt(k) || {}, on = !!st.on, left = tmLeftK(k, st), id = esc(k) + '|' + p.g, kk = esc(k);
-  return `<div class="pin ac ${on ? 'on' : ''}">
+  return `<div class="pin ac ${on ? 'on' : ''} ${CARDS.cls(k, p)}" data-id="${id}"${CARDS.grab}
       <button class="pin-main" data-k="${kk}" data-g="${p.g}" aria-pressed="${on ? 'true' : 'false'}">
         <span class="pin-top"><span class="bulb">${ICON.snow}</span><span class="sw"><i></i></span></span>
-        <span class="pin-txt"><b>${esc(p.n)}</b><small>${acLine(k, p, on)}${NHAC.tag(k, p.g)}</small></span>
+        <span class="pin-txt"><b>${esc(p.n)}</b><small>${CARDS.lost(k) ? 'Mất kết nối' : acLine(k, p, on)}${CARDS.where(k, p)}${NHAC.tag(k, p.g)}</small></span>
       </button>
       <div class="ac-temp"><button class="ac-btn" data-k="${kk}" data-acg="${p.g}" data-acd="-1" aria-label="Giảm nhiệt độ">−</button><span class="ac-t"><b>${a.t || '--'}</b><small>°C</small></span><button class="ac-btn" data-k="${kk}" data-acg="${p.g}" data-acd="1" aria-label="Tăng nhiệt độ">+</button></div>
       ${acFixHtml(k, on)}
       <div class="pin-use" data-use="${id}">${useLine(k, p)}</div>
-      <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${kk}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-rem" data-k="${kk}" data-rg="${p.g}">${ICON.remote}Remote</button><button class="pin-out" data-k="${kk}" data-og="${p.g}" aria-label="Đưa nút ra màn hình chính" title="Đưa nút ra màn hình chính">${ICON.home}</button><button class="pin-edit" data-k="${kk}" data-eg="${p.g}" aria-label="Sửa máy lạnh">✎</button></div>
+      <div class="pin-foot"><button class="pin-tmr ${left ? 'act' : ''}" data-k="${kk}" data-tg="${p.g}">${ICON.clock}<span data-left="${id}">${left ? `${st.ta ? 'Bật' : 'Tắt'} sau ${fmtLeft(left)}` : 'Hẹn giờ'}</span></button><button class="pin-rem" data-k="${kk}" data-rg="${p.g}">${ICON.remote}Remote</button><button class="pin-edit" data-k="${kk}" data-eg="${p.g}" aria-label="Sửa máy lạnh">✎</button></div>
     </div>`;
 }
 // Gửi lệnh máy lạnh, cập nhật màn hình ngay (không chờ mạch trả lời)
@@ -2685,8 +2764,11 @@ function openDevice(g, wantAc, more) {
 async function allBoards(v) {
   const ks = ctlBoards().filter(k => BR.s(k).key && visK(k).length);
   if (!ks.length) return toast('Chưa có thiết bị nào', 'err');
-  const r = await Promise.allSettled(ks.map(k => callOn(k, { a: 'all', v }, ks.length > 1)));
+  const ran = ks.map(k => callOn(k, { a: 'all', v }, ks.length > 1));
+  ks.forEach(k => BR.s(k).status.pins.forEach(p => { const c = pinCfgK(k, p.g); if (c && !c.h && !(v && c.ac)) p.on = v; })); S.sig = ''; renderPins();   // hiện ngay, mạch trả lời thì vẽ lại theo mạch
+  const r = await Promise.allSettled(ran);
   const bad = ks.filter((k, i) => r[i].status === 'rejected');
+  bad.forEach(k => { BR.s(k).stale = true; callOn(k, { a: 'status' }, true).catch(() => {}); });
   if (!bad.length) toast((v ? 'Đã bật tất cả' : 'Đã tắt tất cả') + (ks.length > 1 ? ` (${ks.length} mạch)` : ''), 'ok');
   else if (ks.length > 1) toast(`${bad.map(bName).join(', ')} không phản hồi`, 'err');
 }
@@ -2711,7 +2793,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOn())
    Khi có gì để "quay lại" thì app giữ đúng MỘT mục trong lịch sử trình duyệt; hết thì tự gỡ mục đó. */
 const NAV = {
   on: !!(history.state && history.state.tp), skip: false,
-  need() { return sheetOn() || !$('#gen').classList.contains('hidden') || (S.loggedIn ? LS.get('tab', 'ctl') !== 'ctl' : MODE === 'cloud' && lgForm); },
+  need() { return SORT.on || sheetOn() || !$('#gen').classList.contains('hidden') || (S.loggedIn ? LS.get('tab', 'ctl') !== 'ctl' : MODE === 'cloud' && lgForm); },
   sync() {
     if (this.skip) return;
     const w = this.need();
@@ -2722,7 +2804,7 @@ const NAV = {
     if (this.skip) this.skip = false;
     else if (this.on) {
       this.on = false;
-      if (sheetOn()) dismissSheet(); else if (!$('#gen').classList.contains('hidden')) closeGen(); else if (S.loggedIn) showTab('ctl'); else lgStep(false);
+      if (sheetOn()) dismissSheet(); else if (!$('#gen').classList.contains('hidden')) closeGen(); else if (SORT.on) SORT.set(false); else if (S.loggedIn) showTab('ctl'); else lgStep(false);
     }
     this.sync();
   }
@@ -2739,7 +2821,7 @@ function openTimer(g) {
   const K = BR.active, p = pinCfg(g), st = pinSt(g), left = tmLeft(st);
   let act = st.on ? 0 : 1, mins = 30;
   openSheet(`<h3>Hẹn giờ · ${esc(p ? p.n : 'GPIO ' + g)}</h3>
-    <p class="muted" style="margin:0 0 12px;font-size:13px">Hiện đang <b>${st.on ? 'bật' : 'tắt'}</b>${left ? ` · đã hẹn <b>${st.ta ? 'bật' : 'tắt'}</b> sau <b data-tleft="${g}">${fmtLeft(left)}</b>` : ''}</p>
+    <p class="muted" style="margin:0 0 12px;font-size:13px">Hiện đang <b>${st.on ? 'bật' : 'tắt'}</b>${left ? ` · đã hẹn <b>${st.ta ? 'bật' : 'tắt'}</b> sau <b data-tleft="${esc(K)}|${g}">${fmtLeft(left)}</b>` : ''}</p>
     <div class="seg" id="tAct"><button data-v="0" class="${act ? '' : 'on'}">Tắt sau</button><button data-v="1" class="${act ? 'on' : ''}">Bật sau</button></div>
     <div class="chips" id="tMin">${[1, 5, 15, 30, 60, 120, 240].map(m => `<button class="chip ${m === mins ? 'on' : ''}" data-m="${m}">${m < 60 ? m + ' phút' : m / 60 + ' giờ'}</button>`).join('')}</div>
     <label class="lbl">Hoặc nhập số phút</label><input type="number" id="tCustom" min="1" max="10080" inputmode="numeric" placeholder="VD: 45">
@@ -2758,7 +2840,7 @@ function openTimer(g) {
 
 /* ====================== HẸN GIỜ / LỊCH ====================== */
 const DAYS = [[1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], [0, 'CN']];
-let scDays = 127, scAct = 1, scEdit = -1;
+let scDays = 127, scAct = 1, scEdit = null;   // scEdit = {k: mạch, id: số lịch} khi đang sửa
 function fmtDays(d) {
   if (d === 127) return 'Hằng ngày';
   if (d === 62) return 'Thứ 2 – Thứ 6';
@@ -2775,70 +2857,74 @@ $('#scDays').onclick = e => {
   renderDaysChips();
 };
 $('#scAct').onclick = e => { const b = e.target.closest('button'); if (!b) return; scAct = +b.dataset.v; $$('#scAct button').forEach(x => x.classList.toggle('on', x === b)); };
+/* Tab này gộp lịch và đếm ngược của MỌI mạch. Thiết bị ghi dạng "mạch|chân" (xem CARDS.id). */
+const splitId = v => { const i = v.lastIndexOf('|'); return [v.slice(0, i), v.slice(i + 1)]; };
 function renderSchedForm() {
-  const sel = $('#scDev'), cur = sel.value;
-  sel.innerHTML = (S.config ? S.config.pins.filter(p => !p.h) : []).map(p => `<option value="${p.g}">${esc(p.n)} (${esc(p.l || 'GPIO ' + p.g)})</option>`).join('') || '<option value="">Chưa có thiết bị – thêm ở tab Điều khiển</option>';
-  if (cur) sel.value = cur;
+  const sel = $('#scDev'), cur = sel.value, L = CARDS.all();
+  sel.innerHTML = L.map(x => `<option value="${esc(CARDS.id(x))}">${esc(x.p.n)}${CARDS.where(x.k, x.p)}</option>`).join('') || '<option value="">Chưa có thiết bị</option>';
+  if (L.some(x => CARDS.id(x) === cur)) sel.value = cur;
   renderDaysChips();
 }
+async function loadScheds() {
+  await Promise.allSettled(BR.ready().map(async ({ k }) => { const j = await callOn(k, { a: 'sched_list' }, true); if (j && j.ok) { BR.s(k).sched = j; CACHE.save(k); } }));
+  renderSched();
+}
 function renderSched() {
-  const L = S.sched ? S.sched.list : [];
-  const sorted = [...L].sort((a, b) => a.hh * 60 + a.mm - (b.hh * 60 + b.mm));
-  $('#schList').innerHTML = sorted.map(x => {
-    const p = pinCfg(x.g);
+  const L = BR.ready().flatMap(({ k }) => ((BR.s(k).sched || {}).list || []).map(x => ({ ...x, k }))).sort((a, b) => a.hh * 60 + a.mm - (b.hh * 60 + b.mm));
+  $('#schList').innerHTML = L.map(x => {
+    const p = pinCfgK(x.k, x.g), at = `data-sk="${esc(x.k)}"`;
     return `<div class="item" style="${x.en ? '' : 'opacity:.55'}">
       <div class="time-big">${pad(x.hh)}:${pad(x.mm)}</div>
-      <div class="grow" data-edit="${x.id}" style="cursor:pointer"><b>${esc(p ? p.n : 'GPIO ' + x.g)}</b><small><span class="badge ${x.v ? 'on' : 'off'}">${x.v ? 'BẬT' : 'TẮT'}</span> · ${fmtDays(x.d)}</small></div>
-      <label class="tg"><input type="checkbox" data-en="${x.id}" ${x.en ? 'checked' : ''}><span></span></label>
-      <button class="icon-btn" data-del="${x.id}" aria-label="Xoá">${ICON.trash}</button></div>`;
-  }).join('') || '<div class="empty">Chưa có lịch nào. Thêm lịch ở bên dưới.</div>';
+      <div class="grow" data-edit="${x.id}" ${at} style="cursor:pointer"><b>${esc(p ? p.n : 'GPIO ' + x.g)}</b><small><span class="badge ${x.v ? 'on' : 'off'}">${x.v ? 'BẬT' : 'TẮT'}</span> · ${fmtDays(x.d)}</small></div>
+      <label class="tg"><input type="checkbox" data-en="${x.id}" ${at} ${x.en ? 'checked' : ''}><span></span></label>
+      <button class="icon-btn" data-del="${x.id}" ${at} aria-label="Xoá">${ICON.trash}</button></div>`;
+  }).join('') || '<div class="empty">Chưa có lịch nào. Bấm “Thêm lịch” để đặt giờ bật, tắt.</div>';
 }
+function schForm(x) {   // mở ô thêm (không có x) hoặc sửa lịch x
+  scEdit = x ? { k: x.k, id: x.id } : null;
+  if (x) { scDays = x.d; scAct = x.v; $('#scDev').value = x.k + '|' + x.g; $('#scTime').value = `${pad(x.hh)}:${pad(x.mm)}`; $$('#scAct button').forEach(b => b.classList.toggle('on', +b.dataset.v === scAct)); }
+  renderDaysChips(); $('#schFormTitle').textContent = x ? 'Sửa lịch' : 'Thêm lịch'; $('#scSave').textContent = x ? 'Lưu thay đổi' : 'Lưu lịch';
+  $('#schForm').classList.remove('hidden'); $('#schForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function resetSchedForm() { scEdit = null; $('#schForm').classList.add('hidden'); }
+$('#schAdd').onclick = () => { if (!CARDS.all().length) return toast('Chưa có thiết bị nào. Bấm dấu + ở tab Điều khiển để thêm', 'err'); schForm(); };
+$('#scCancel').onclick = resetSchedForm;
 $('#schList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]'), ed = e.target.closest('[data-edit]');
-  if (del) { const k = BR.active; if (await ask('Xoá lịch này?', 'Xoá', true) && await cmdTo('sched', { a: 'sched_del', id: del.dataset.del }, k)) { renderSched(); resetSchedForm(); } }
-  else if (ed) {
-    const x = S.sched.list.find(i => i.id == ed.dataset.edit); if (!x) return;
-    scEdit = x.id; scDays = x.d; scAct = x.v;
-    $('#scDev').value = x.g; $('#scTime').value = `${pad(x.hh)}:${pad(x.mm)}`;
-    $$('#scAct button').forEach(b => b.classList.toggle('on', +b.dataset.v === scAct));
-    renderDaysChips();
-    $('#schFormTitle').textContent = 'Sửa lịch'; $('#scSave').textContent = 'Lưu thay đổi'; $('#scCancel').classList.remove('hidden');
-    $('#schForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+  if (del) { const k = del.dataset.sk; if (await ask('Xoá lịch này?', 'Xoá', true) && await cmdTo('sched', { a: 'sched_del', id: del.dataset.del }, k)) { renderSched(); resetSchedForm(); } }
+  else if (ed) { const k = ed.dataset.sk, x = BR.s(k).sched.list.find(i => i.id == ed.dataset.edit); if (x) schForm({ ...x, k }); }
 });
 $('#schList').addEventListener('change', async e => {
   const en = e.target.closest('[data-en]'); if (!en) return;
-  await cmdTo('sched', { a: 'sched_en', id: en.dataset.en, en: en.checked ? 1 : 0 }); renderSched();   // hỏng thì vẽ lại cho công tắc về đúng trạng thái cũ
+  await cmdTo('sched', { a: 'sched_en', id: en.dataset.en, en: en.checked ? 1 : 0 }, en.dataset.sk); renderSched();   // hỏng thì vẽ lại cho công tắc về đúng trạng thái cũ
 });
-function resetSchedForm() {
-  scEdit = -1; $('#schFormTitle').textContent = 'Thêm lịch'; $('#scSave').textContent = 'Thêm lịch'; $('#scCancel').classList.add('hidden');
-}
-$('#scCancel').onclick = resetSchedForm;
 $('#scSave').onclick = async () => {
-  const [hh, mm] = ($('#scTime').value || '').split(':').map(Number);
+  const [hh, mm] = ($('#scTime').value || '').split(':').map(Number), dev = $('#scDev').value, old = scEdit;
   if (isNaN(hh) || isNaN(mm)) return toast('Chọn giờ hợp lệ', 'err');
   if (!scDays) return toast('Chọn ít nhất một ngày', 'err');
-  if (!$('#scDev').value) return toast('Chưa có thiết bị nào. Bấm dấu + ở tab Điều khiển để thêm', 'err');
-  const p = { a: 'sched_add', gpio: $('#scDev').value, v: scAct, hh, mm, d: scDays };
-  if (scEdit >= 0) p.id = scEdit;
+  if (!dev) return toast('Chưa có thiết bị nào. Bấm dấu + ở tab Điều khiển để thêm', 'err');
+  const [k, g] = splitId(dev), p = { a: 'sched_add', gpio: g, v: scAct, hh, mm, d: scDays }, same = old && old.k === k;
+  if (same) p.id = old.id;
   const btn = $('#scSave'); btn.disabled = true;   // bấm nhanh hai lần không tạo hai lịch
-  const r = await cmdTo('sched', p); btn.disabled = false;
-  if (r) { renderSched(); toast(scEdit >= 0 ? 'Đã lưu lịch' : 'Đã thêm lịch', 'ok'); resetSchedForm(); }
+  let r = await cmdTo('sched', p, k);
+  if (r && old && !same) r = await cmdTo('sched', { a: 'sched_del', id: old.id }, old.k);   // đổi sang thiết bị của mạch khác: thêm bên kia rồi mới xoá bên này
+  btn.disabled = false; renderSched();
+  if (r) { toast(old ? 'Đã lưu lịch' : 'Đã thêm lịch', 'ok'); resetSchedForm(); }
 };
 function renderTimers() {
-  if (!S.config || !S.status) return;
-  const act = S.status.pins.filter(p => p.tm > 0);
-  const html = act.map(st => {
-    const p = pinCfg(st.g);
-    return `<div class="item"><div class="time-big" data-tleft="${st.g}">${fmtLeft(tmLeft(st))}</div><div class="grow"><b>${esc(p ? p.n : 'GPIO ' + st.g)}</b><small>Sẽ <b>${st.ta ? 'bật' : 'tắt'}</b> khi hết giờ</small></div><button class="btn sm" data-tcancel="${st.g}">Huỷ</button></div>`;
-  }).join('') || '<div class="empty">Không có hẹn giờ nào đang chạy.</div>';
-  const box = $('#tmrList'), sig = JSON.stringify(act.map(a => [a.g, a.ta]));
-  if (box.dataset.sig !== sig) { box.innerHTML = html; box.dataset.sig = sig; }
+  const act = ctlBoards().filter(k => BR.s(k).status).flatMap(k => BR.s(k).status.pins.filter(p => p.tm > 0).map(st => ({ k, st })));
+  $('#tmrCard').classList.toggle('hidden', !act.length);
+  const box = $('#tmrList'), sig = JSON.stringify(act.map(a => [a.k, a.st.g, a.st.ta, (pinCfgK(a.k, a.st.g) || {}).n])); if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  box.innerHTML = act.map(({ k, st }) => {
+    const p = pinCfgK(k, st.g), id = esc(k) + '|' + st.g;
+    return `<div class="item"><div class="time-big" data-tleft="${id}">${fmtLeft(tmLeftK(k, st))}</div><div class="grow"><b>${esc(p ? p.n : 'GPIO ' + st.g)}</b><small>Sẽ <b>${st.ta ? 'bật' : 'tắt'}</b> khi hết giờ</small></div><button class="btn sm" data-tcancel="${id}">Huỷ</button></div>`;
+  }).join('');
 }
-$('#tmrList').addEventListener('click', e => { const b = e.target.closest('[data-tcancel]'); if (b) cmd({ a: 'timer', gpio: b.dataset.tcancel, sec: 0 }).then(j => { if (j) toast('Đã huỷ hẹn giờ'); }); });
+$('#tmrList').addEventListener('click', e => { const b = e.target.closest('[data-tcancel]'); if (b) { const [k, g] = splitId(b.dataset.tcancel); cmd({ a: 'timer', gpio: g, sec: 0 }, k).then(j => { if (j) toast('Đã huỷ hẹn giờ'); }); } });
 function renderClockInfo() {
-  const st = S.status; if (!st) return;
-  $('#clockInfo').innerHTML = st.tok ? `Giờ trên mạch: <b>${st.t}</b> (đồng bộ Internet, giờ Việt Nam). Lịch vẫn chạy khi đóng app.` : `<span style="color:var(--yellow)">Mạch chưa có giờ Internet</span> — lịch hẹn sẽ chạy khi mạch kết nối WiFi có Internet.`;
+  const L = ctlBoards().filter(k => BR.s(k).status), bad = L.filter(k => !BR.s(k).status.tok); if (!L.length) return;
+  $('#clockInfo').innerHTML = bad.length ? `<span style="color:var(--yellow)">${bad.map(k => esc(bName(k))).join(', ')} chưa lấy được giờ Internet</span>, lịch sẽ chạy khi mạch có Internet.` : 'Lịch nằm trong mạch nên đóng app vẫn chạy. Chạm vào một lịch để sửa.';
 }
 
 /* ====================== GIỌNG NÓI ====================== */
@@ -3070,7 +3156,8 @@ $('#schSay').onclick = () => { showTab('voice'); if (SR && !DEMO && !(MODE === '
 /* ---------- App Android "Trọng Phúc Talk": chuyển mạch sang, đưa nút ra màn hình chính ---------- */
 const b64u = t => btoa(String.fromCharCode(...HC.utf8(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const isAndroid = /Android/i.test(navigator.userAgent), isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-const TALK_APK = 'trong-phuc-talk.apk?v=2.2';   // chỗ DUY NHẤT ghi số bản Talk trong app
+if (isIos) $('#bgCard').classList.add('hidden'); if (isAndroid) $('#siriCard').classList.add('hidden');   // Talk chỉ có trên Android, Siri chỉ có trên iPhone
+const TALK_APK = 'trong-phuc-talk.apk?v=2.3';   // chỗ DUY NHẤT ghi số bản Talk trong app
 $('#talkGet').href = TALK_APK;
 function talkData() {
   const c = Cloud.cfg(), b = BR.ready().map(x => ({ k: x.k, n: bName(x.k), h: HC.hex(BR.s(x.k).key) }));
@@ -3103,7 +3190,7 @@ function openOut(k, g) {
     if (DEMO) return toast('Đây là bản xem thử, chưa có mạch thật');
     if (isIos) { setActive(kk, true); return openQuickMaker(kk, gg, w === 'ac' ? 3 : 2); }
     if (!isAndroid) return toast('Hãy mở app này trên điện thoại Android', 'err');
-    LS.set('outDone', 1); location.href = pinLink(w, kk, gg);
+    location.href = pinLink(w, kk, gg);
   });
 }
 $('#outBar').onclick = () => openOut();
@@ -3120,9 +3207,9 @@ $('#vSend').onclick = () => { const t = $('#vText').value.trim(); if (!t) return
 $('#vText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#vSend').click(); });
 function renderVoice() {
   renderBg();
-  $('#vMultiNote').innerHTML = MULTI && BR.list.length > 1 ? `Nói lệnh sẽ tìm thiết bị trên <b>tất cả ${BR.list.length} mạch</b>; danh sách dưới đây là của mạch đang chọn ở trên. ` : '';
   if (!S.config) return;
-  $('#voiceList').innerHTML = (S.config.pins.filter(p => !p.h).map(p => `<div class="vrow"><div><div class="nm">${esc(p.n)} <small>· ${esc(p.l || 'GPIO ' + p.g)}</small></div><input type="text" data-vg="${p.g}" value="${esc(p.v)}" placeholder="VD: đèn phòng khách, phòng khách"></div><button class="icon-btn" data-vsave="${p.g}" aria-label="Lưu">${ICON.save}</button></div>`).join('') || '<div class="empty">Chưa có thiết bị nào. Thêm thiết bị ở tab Điều khiển.</div>');
+  const L = CARDS.all(), box = $('#voiceList');
+  if (!box.contains(document.activeElement)) box.innerHTML = L.map(({ k, p }) => `<div class="vrow"><div><div class="nm">${esc(p.n)}<small>${CARDS.where(k, p)}</small></div><input type="text" data-vg="${esc(k)}|${p.g}" value="${esc(p.v)}" placeholder="VD: đèn phòng khách, phòng khách"></div><button class="icon-btn" data-vsave="${esc(k)}|${p.g}" aria-label="Lưu">${ICON.save}</button></div>`).join('') || '<div class="empty">Chưa có thiết bị nào.</div>';
   if (document.activeElement !== $('#wakeIn')) $('#wakeIn').value = S.config.wake || '';
   const host = MODE === 'local' ? location.host : (S.status && (S.status.wifi.ip || S.status.wifi.host)) || 'htpphuc.local';
   const first = visiblePins()[0] || { g: 1 };
@@ -3132,11 +3219,11 @@ function renderVoice() {
 }
 $('#voiceList').addEventListener('click', async e => {
   const b = e.target.closest('[data-vsave]'); if (!b) return;
-  const g = b.dataset.vsave, v = $(`[data-vg="${g}"]`).value.trim();
-  if (await cmdTo('config', { a: 'pincfg', gpio: g, voice: v })) toast('Đã lưu câu lệnh', 'ok');
+  const [k, g] = splitId(b.dataset.vsave), v = b.parentElement.querySelector('input').value.trim();
+  if (await cmdTo('config', { a: 'pincfg', gpio: g, voice: v }, k)) toast('Đã lưu câu lệnh', 'ok');
 });
-$('#voiceList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.vg) $(`[data-vsave="${e.target.dataset.vg}"]`).click(); });
-$('#wakeSave').onclick = async () => { if (await cmdTo('config', { a: 'settings', wake: $('#wakeIn').value.trim() })) toast('Đã lưu từ đánh thức', 'ok'); };
+$('#voiceList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.vg) e.target.closest('.vrow').querySelector('button').click(); });
+$('#wakeSave').onclick = async () => { const w = $('#wakeIn').value.trim(), r = await Promise.all(BR.ready().map(b => cmdTo('config', { a: 'settings', wake: w }, b.k))); if (r.every(Boolean)) toast('Đã lưu từ đánh thức', 'ok'); };
 
 /* ====================== ĐÈN RGB ====================== */
 const PRESETS = [['#ff0000', 'Đỏ'], ['#00ff00', 'Xanh lá'], ['#0000ff', 'Xanh dương'], ['#ffb000', 'Vàng'], ['#a020f0', 'Tím'], ['#00e5ff', 'Lơ'], ['#ffffff', 'Trắng']];
@@ -3346,6 +3433,7 @@ let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('#installBtn').classList.remove('hidden'); });
 $('#installBtn').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall = null; $('#installBtn').classList.add('hidden'); };
 function renderInstall() {
+  $('[data-fold="cai"]').classList.toggle('hidden', !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches));   // đang chạy như app: đã cài rồi
   const c = S.config;
   $('#installNote').innerHTML = MODE === 'local'
     ? 'Web trên mạch (http) chỉ dùng trong WiFi nhà và không cài thành app được. Hãy mở <b>link app (https)</b> ở mục trên để cài — app chạy được cả khi ra ngoài.' + (c && c.appurl ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-copy="${esc(appLink())}">${ICON.copy}Sao chép link app</button></div>` : '')
@@ -3679,17 +3767,19 @@ $('#lgEye').onclick = () => { const i = $('#lgPass'); i.type = i.type === 'passw
 if (location.hash === '#gen' && MODE !== 'local') setTimeout(openGen, 60);
 
 /* ====================== TAB & VẼ ====================== */
-function renderBsel() {
-  const el = $('#bsel'), show = MULTI && S.loggedIn && BR.list.length > 1 && LS.get('tab', 'ctl') !== 'ctl';
-  el.classList.toggle('hidden', !show); if (!show) return;
-  el.innerHTML = '<span class="muted">Mạch:</span>' + BR.list.map(b => `<button class="chip ${b.k === BR.active ? 'on' : ''}" ${BR.s(b.k).key ? `data-bk="${esc(b.k)}"` : `data-relog="${esc(b.k)}"`}><i class="dot ${bDot(b.k)}"></i>${esc(bName(b.k))}</button>`).join('');
+function renderBsel() {   // chọn mạch: chỉ cần ở các mục riêng của từng mạch (Cài đặt, Đèn báo)
+  const show = MULTI && S.loggedIn && BR.list.length > 1, html = show ? BR.list.map(b => `<button class="chip ${b.k === BR.active ? 'on' : ''}" ${BR.s(b.k).key ? `data-bk="${esc(b.k)}"` : `data-relog="${esc(b.k)}"`}><i class="dot ${bDot(b.k)}"></i>${esc(bName(b.k))}</button>`).join('') : '';
+  $$('.bsel').forEach(el => { el.classList.toggle('hidden', !show); if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } });
+  $('#grpOne').textContent = show ? 'Cài đặt riêng của từng mạch' : 'Cài đặt của mạch';
 }
-$('#bsel').onclick = e => { const b = e.target.closest('[data-bk]'), r = e.target.closest('[data-relog]'); if (r) openAddBoard(r.dataset.relog); else if (b) setActive(b.dataset.bk); };
+$$('.bsel').forEach(el => el.onclick = e => { const b = e.target.closest('[data-bk]'), r = e.target.closest('[data-relog]'); if (r) openAddBoard(r.dataset.relog); else if (b) setActive(b.dataset.bk); });
 function showTab(t) {
+  if (SORT.on) SORT.set(false);
   $$('.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + t));
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (t === 'rgb' ? 'set' : t)));
   LS.set('tab', t); window.scrollTo(0, 0); renderBsel(); NAV.sync();
   if (t === 'voice') voiceSupportNote();
+  if (t === 'sch' && S.loggedIn) loadScheds();
 }
 // Thẻ gập: nhớ thẻ nào đang mở
 const FOLD = {
