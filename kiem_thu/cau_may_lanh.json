@@ -1,0 +1,17 @@
+[
+["bật đảo gió","sw1"],["tắt đảo gió","sw0"],["đảo gió","sw1"],["bật đảo gió máy lạnh","sw1"],["tắt đảo gió máy lạnh","sw0"],
+["máy lạnh bật đảo gió","sw1"],["máy lạnh tắt đảo gió","sw0"],["máy lạnh đảo gió","sw1"],["điều hòa đảo gió đi","sw1"],
+["bật chế độ đảo gió","sw1"],["tắt chế độ đảo gió của máy lạnh","sw0"],["tắt giúp tôi chế độ đảo gió","sw0"],["mở đảo gió lên","sw1"],
+["ngừng đảo gió","sw0"],["dừng đảo gió","sw0"],["đừng đảo gió nữa","sw0"],["không đảo gió","sw0"],["đảo gió tắt đi","sw0"],
+["quay gió","sw1"],["cho gió quay đều","sw1"],["đảo cánh gió","sw1"],["cánh gió đứng yên","sw0"],["cố định gió","sw0"],["cho gió đứng yên","sw0"],["bật swing","sw1"],
+["bat dao gio","sw1"],["phúc ơi bật đảo gió","sw1"],
+["bật máy lạnh đảo gió","p1 sw1"],["bật máy lạnh và đảo gió","p1 sw1"],["tắt máy lạnh đảo gió","sw0"],["bật máy lạnh 25 độ và đảo gió","p1 t25 sw1"],
+["máy lạnh 24 độ quạt mạnh đảo gió","t24 fhigh sw1"],["máy lạnh 26 độ tắt đảo gió","t26 sw0"],
+["tắt đèn phòng ngủ bật đảo gió","sw1 + 0[1]"],["bật đảo gió tắt quạt trần","sw1 + 0[3]"],
+["máy lạnh 25 độ","t25"],["bật máy lạnh 25 độ","p1 t25"],["máy lạnh hai mươi lăm độ","t25"],["tăng nhiệt độ","d1"],["giảm 2 độ","d-2"],["máy lạnh lạnh hơn","d-1"],
+["máy lạnh chế độ quạt","mfan"],["bật máy lạnh chế độ lạnh","p1 mcool"],["quạt máy lạnh mạnh","fhigh"],["bật quạt máy lạnh mạnh","p1 fhigh"],["máy lạnh quạt tự động","fauto"],["bật máy lạnh quạt mạnh","p1 fhigh"],
+["máy lạnh bật 25 độ","p1 t25"],["bật máy lạnh lên 25 độ","p1 t25"],["bật máy lạnh 25 độ phòng ngủ","p1 t25"],
+["tắt đèn phòng ngủ máy lạnh 25 độ","t25 + 0[1]"],["tắt đèn phòng khách, bật máy lạnh 25 độ","p1 t25 + 0[0]"],["bật máy lạnh 25 độ tắt quạt","p1 t25 + 0[3]"],["bật máy lạnh 25 độ và quạt trần","p1 t25 + 1[3]"],["tắt tất cả các đèn, máy lạnh 26 độ","t26 + 0[0,1,2]"],
+["sau 30 phút tắt đảo gió","later"],["30 phút nữa máy lạnh 25 độ","later"],["hẹn giờ tắt đảo gió lúc 22 giờ","later"],["22 giờ tắt đảo gió","later"],["10h tắt đảo gió","later"],
+["tắt máy lạnh","-"],["bật máy lạnh","-"],["tắt máy lạnh sau 30 phút","-"],["hẹn giờ tắt máy lạnh lúc 22 giờ","-"],["bật quạt","-"],["bật đèn đúng giờ","-"],["tắt đèn phòng khách","-"],["tắt máy lạnh và quạt","-"],["bật đèn đến 5 giờ","-"]
+]
