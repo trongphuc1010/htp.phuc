@@ -8,4 +8,4 @@ Công tắc thông minh bật tắt đèn, thiết bị và máy lạnh bằng �
 - **Code mạch:** tải trong app, trang *Tạo code nạp* (điền sẵn mật khẩu và loại mạch). Bản gốc nằm ở `firmware/`: ESP32, ESP8266 và `firmware/trong_phuc_uno_r4/` cho Arduino UNO R4 WiFi
 - **Code test WiFi:** `firmware/test_wifi_esp32c3/` và `firmware/test_wifi_uno_r4/`, tải trong app ở cuối trang *Tạo code nạp*
 
-App 3.1 · Firmware 2.7.0 · Trọng Phúc Talk 2.0
+App 3.4 · Firmware 2.8.1 (ESP32, ESP8266, Arduino UNO R4 WiFi) · Trọng Phúc Talk 2.0

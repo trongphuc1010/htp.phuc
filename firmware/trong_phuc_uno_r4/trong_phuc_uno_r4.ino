@@ -41,7 +41,7 @@
 #ifndef AC_AUTO
   #define AC_AUTO false
 #endif
-#define FW_VERSION   "2.7.2"
+#define FW_VERSION   "2.8.1"
 #define NET_CHUNK    256         // mỗi lần đưa cho chip WiFi tối đa bấy nhiêu byte: gửi khúc lớn (1000) chip đời cũ có thể kẹt
 #define BOARD_ID     "uno-r4-wifi"
 #define BOARD_NAME   "Arduino UNO R4 WiFi"
@@ -309,6 +309,7 @@ void irMark(uint32_t us) {
   irT = end;
   while ((int32_t)(CYC - irT) < 0) { }
 }
+void irEcho();
 void irFire(const uint8_t* r) {
   static const uint8_t part[3] = {6, 8, 7};
   irT = CYC + 480;
@@ -320,8 +321,7 @@ void irFire(const uint8_t* r) {
     irMark(597); irSpace(7920);
   }
   acSent++;
-  acQuiet = millis() + 800;                         // tín hiệu dội lại của chính LED phát: không phải remote
-  acEchoWait = irOn;
+  irEcho();
 }
 // Mắt thu: ghi lại độ dài từng xung
 #define IR_MAX 360
@@ -334,6 +334,21 @@ void irIsr() {
   if (irHold) return;
   if (d > 20000UL) irN = 0;                         // im lặng lâu: bắt đầu một khung mới
   else if (irN < IR_MAX) irBuf[irN++] = d;
+}
+// Mắt thu nghe lại chính mã vừa phát (tiếng dội). Lấy ra bỏ NGAY sau khi phát: để lại thì khi mạch bận Internet lâu,
+// tiếng dội bị tưởng là remote gốc và trạng thái bật/tắt bị đảo ngược.
+void irEcho() {
+  acEchoWait = false;
+  acQuiet = millis() + 100;
+  if (!irOn) return;
+  irHold = true;
+  uint8_t r[nk::LEN];
+  const bool any = irN > 60, good = any && nk::decode((const uint16_t*)irBuf, irN, r);
+  irN = 0;
+  irHold = false;
+  acEcho = any ? 1 : 0;                             // còn dùng để biết LED có phát thật không
+  if (any) acEchoEver = true;
+  Serial.print("[MAY LANH] Da phat lenh, mat thu "); Serial.println(good ? "nghe lai ro" : any ? "nghe lai bi meo" : "KHONG nghe lai");
 }
 bool irqPin(int g) { return g == 2 || g == 3 || g == 8 || g == 12; }    // chân có ngắt phần cứng
 bool rxPinOk(int g) { return idxOf(g) >= 0 && g != AC_GPIO; }

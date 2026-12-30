@@ -4,10 +4,11 @@
  *  Phần này chỉ tính toán (khung mã, thời điểm gửi), không đụng tới chân mạch.
  *
  *  Khung mã 21 byte, 3 đoạn 6 + 8 + 7 byte, bit thấp gửi trước:
- *   [2] bit0-1 quạt, bit2 = lệnh NGUỒN (đảo bật/tắt), bit7 đảo gió
+ *   [2] bit0-1 quạt, bit2 = lệnh NGUỒN, bit7 đảo gió
  *   [3] bit0-2 chế độ, bit4-7 nhiệt độ - thấp nhất
  *   [6] [7] giờ, phút    [8] bit6 đảo gió    [13] [20] tổng kiểm tra
  *   [15] lệnh: 1 nguồn, 2 nhiệt độ, 6 chế độ, 7 đảo gió, 0x11 quạt
+ *   [18] DG11J1-91 ghi rõ máy BẬT (0x38) hay TẮT (0x28)
  *********************************************************************/
 #pragma once
 #include <stdint.h>
@@ -28,6 +29,10 @@ inline void sum(uint8_t* r) { r[13] = x(r + 2, 11); r[20] = x(r + 14, 6); }
 inline uint8_t modeCode(uint8_t m) { static const uint8_t t[5] = {1, 2, 0, 3, 4}; return t[m < 5 ? m : 1]; }
 inline uint8_t fanCode(uint8_t f) { return f == 1 || f == 2 ? 3 : f == 3 ? 2 : f == 4 || f == 5 ? 1 : 0; }
 
+// Remote thật DG11J1-91: byte 18 = 0x38 khi máy BẬT, 0x28 khi TẮT. Bản trước luôn gửi 0x28 nên bấm Bật mà máy hiểu là Tắt (kêu 1 tít)
+inline void mark(uint8_t* r, bool on) { r[17] |= 0x40; r[18] = (uint8_t)((r[18] & ~0x10) | 0x28 | (on ? 0x10 : 0)); }
+inline bool hasPower(const uint8_t* r) { return (r[18] & 0x28) == 0x28; }     // khung mã có ghi rõ bật/tắt
+
 // Tạo khung mã cho ĐÚNG MỘT lệnh, như remote thật. model 2 = DG11J1-91 (16–30 độ), 1 = DG11J1-3A (18–32 độ). minute < 0: chưa biết giờ
 inline void build(uint8_t* r, const State& s, uint8_t cmd, uint8_t model, int minute) {
   memset(r, 0, LEN);
@@ -40,10 +45,10 @@ inline void build(uint8_t* r, const State& s, uint8_t cmd, uint8_t model, int mi
   if (minute >= 0) { r[6] |= minute / 60; r[7] = minute % 60; }
   if (s.sw) r[8] |= 0x40;
   r[15] = cmd;
-  if (model != 1) r[18] = 0x28;
+  if (model != 1) mark(r, s.power);
   sum(r);
 }
-// Đọc khung mã của remote gốc. now = trạng thái máy đang có (mã nguồn chỉ là "đảo bật/tắt")
+// Đọc khung mã của remote gốc. now = trạng thái máy đang có (chỉ cần khi mã không ghi rõ bật/tắt)
 inline State read(const uint8_t* r, const State& now) {
   State s = now;
   static const uint8_t m[8] = {2, 0, 1, 3, 4, 1, 1, 1}, f[4] = {0, 5, 3, 1};
@@ -52,13 +57,13 @@ inline State read(const uint8_t* r, const State& now) {
   s.temp = (r[3] >> 4) + ((r[18] & 0x08) ? 16 : 18);
   if (s.temp > 30) s.temp = 30;
   s.sw = (r[2] & 0x80) && (r[8] & 0x40);
-  if (r[2] & 0x04) s.power = !now.power;
+  if (hasPower(r)) s.power = r[18] & 0x10;
+  else if (r[2] & 0x04) s.power = !now.power;
   return s;
 }
 
 /* Khi nào gửi lệnh gì.
- * Máy lạnh cần vài giây sau khi bật/tắt mới nhận lệnh nguồn tiếp theo, mà mã nguồn chỉ là "đảo bật/tắt":
- * lỡ một lệnh là app và máy ngược nhau. Vì vậy hai lệnh nguồn luôn cách nhau ít nhất `gap` giây.
+ * Máy lạnh cần vài giây sau khi bật/tắt mới nhận lệnh nguồn tiếp theo. Vì vậy hai lệnh nguồn luôn cách nhau ít nhất `gap` giây.
  *   want = trạng thái muốn có · has = trạng thái máy lạnh đã nhận */
 struct Engine {
   State want, has;
@@ -109,6 +114,7 @@ struct Engine {
         build(b, want, C_SWING, model, -1);
         r[2] = (r[2] & ~0x07) | (b[2] & 0x03);
         r[3] = (r[3] & 0x08) | (b[3] & 0xF7);
+        if (model != 1) mark(r, true);
         sum(r);
         if (n++) rest(350);
         fire(r);

@@ -723,9 +723,9 @@ a.btn{color:inherit}
       <div class="kinds" id="gKind" style="grid-template-columns:1fr 1fr;margin-top:10px"><button data-v="0"><span data-i="bulb"></span>Đèn, quạt, ổ cắm</button><button data-v="1" class="cool"><span data-i="snow"></span>Có thêm máy lạnh</button></div>
       <div id="gWires"></div>
     </div>
-    <div class="card hidden" id="gWifi">
+    <div class="card" id="gWifi">
       <h2>WiFi nhà bạn</h2>
-      <p class="muted">UNO R4 không có trang cài WiFi như ESP, nên tên và mật khẩu WiFi được ghi sẵn vào code. App chỉ ghi vào file bạn tải, không gửi đi đâu. Chỉ dùng được WiFi 2,4 GHz.</p>
+      <p class="muted" id="gWifiMsg"></p>
       <div class="grid2"><div><label class="lbl">Tên WiFi</label><input type="text" id="gSsid" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32"></div><div><label class="lbl">Mật khẩu WiFi</label><input type="text" id="gWpass" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="63"></div></div>
     </div>
     <div class="card">
@@ -2103,7 +2103,7 @@ const acBrand = pr => AC_BRAND[pr] ? `${AC_BRAND[pr]} · ${pr}` : pr;
 const acSt = k => { const s = BR.s(k).status; return (s && s.ac) || null; };
 const acName = (L, v) => (L.find(x => x[0] === v) || [v, v || '?'])[1];
 const acSig = k => { const a = acSt(k); return a ? [a.p, a.m, a.t, a.f, a.sw, a.ok, a.pr, acWait(k) > 0, acAsk(k)].join() : ''; };
-// Mã nguồn của remote máy lạnh chỉ là "đảo trạng thái". Bật lại quá sớm thì máy bỏ lỡ lệnh, app và máy ngược nhau.
+// Bật lại quá sớm thì máy bỏ lỡ lệnh, app và máy ngược nhau.
 // Mạch 2.7.0 tự chờ đủ vài giây rồi mới phát; status.ac.w = còn mấy giây nữa.
 const acWait = k => { const a = acSt(k); return a && a.w > 0 ? Math.max(1, Math.ceil(a.w - (Date.now() - BR.s(k).statusAt) / 1000)) : 0; };
 const acAsk = k => { const b = BR.s(k), a = acSt(k); return !!(a && a.gap != null && a.ok && !(a.w > 0) && b.acTap && Date.now() - b.acTap < 45000); };   // vừa bấm nguồn: hỏi máy có làm theo không
@@ -3200,14 +3200,16 @@ $('#boardSave').onclick = async () => {
 };
 
 /* ====================== TẠO CODE NẠP (Arduino IDE / PlatformIO) ====================== */
-const GEN = { board: 's3-oct-v10', tool: LS.get('genTool', 'arduino'), ac: LS.get('genAc', null) };
+const GEN = { board: 's3-oct-v10', tool: LS.get('genTool', 'arduino'), ac: LS.get('genAc', null), rx: LS.get('genC3Rx', 5) };
 const chipSvg = col => `<svg class="chipic" viewBox="0 0 42 42"><rect x="9" y="9" width="24" height="24" rx="4" fill="${col}"/><rect x="15" y="15" width="12" height="12" rx="2" fill="#0a0f1c" opacity=".35"/>${[11, 17, 23, 29].map(v => `<path d="M${v + 1} 9V4M${v + 1} 38v-5M9 ${v + 1}H4M38 ${v + 1}h-5" stroke="${col}" stroke-width="2" stroke-linecap="round"/>`).join('')}</svg>`;
 const cstr = v => '"' + String(v).replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 const genBoard = () => BOARD_CAT.find(x => x.id === GEN.board) || BOARD_CAT[0];
 const genUno = () => genBoard().core === 'renesas';
 const genAc = () => genUno() || (GEN.ac && genBoard().id !== 'esp8266-esp01');   // UNO R4 luôn có sẵn phần máy lạnh; ESP-01 chỉ có 2 chân nên không gắn được
 // Chân hồng ngoại mặc định của từng loại mạch (khớp với code)
-const genIr = b => b.core === 'renesas' ? { tx: 'D3', rx: 'D2', v: '5V', p: '5V' } : b.core === 'esp8266' ? { tx: 'D2 (GPIO4)', rx: 'D5 (GPIO14)', v: '3V3', p: 'VU hoặc VIN (5V), không có thì 3V3' } : { tx: 'GPIO4', rx: 'GPIO5', v: '3V3', p: '5V' };
+const genIr = b => b.core === 'renesas' ? { tx: 'D3', rx: 'D2', v: '5V', p: '5V' } : b.core === 'esp8266' ? { tx: 'D2 (GPIO4)', rx: 'D5 (GPIO14)', v: '3V3', p: 'VU hoặc VIN (5V), không có thì 3V3' } : { tx: 'GPIO4', rx: b.chip === 'ESP32-C3' ? 'GPIO' + GEN.rx : 'GPIO5', v: '3V3', p: '5V' };
+const genC3Ac = () => genAc() && genBoard().chip === 'ESP32-C3';
+const genHasWifi = () => !!$('#gSsid').value.trim();
 const genWires = b => { const r = genIr(b); return [['Dây phát hồng ngoại', r.tx], ['Dây mắt thu (chân OUT)', r.rx], ['Dây 5V nuôi LED phát', r.p], ['Dây nguồn mắt thu (VCC)', r.v], ['Dây GND', 'GND']]; };
 function genConfig() {
   const b = genBoard(), pw = $('#gPass').value || 'htp12345';
@@ -3246,7 +3248,15 @@ function genConfig() {
 // Máy lạnh hồng ngoại: 1 = có (cần thư viện IRremoteESP8266 2.9.0+${b.core === 'esp8266' ? ', bộ board esp8266 bản 3.1.1' : ''}), 0 = không
 #define HTP_AC ${genAc() ? 1 : 0}
 
-// Loại mạch – đổi được trên web của mạch: Cài đặt → Loại mạch
+${genC3Ac() ? `// Chân hồng ngoại: phát, mắt thu (mạch 5 dây: 5, bo lỗ hàn chung ESP32-C3: 1)
+#define AC_TX_PIN 4
+#define AC_RX_PIN ${GEN.rx}
+
+` : ''}${genHasWifi() ? `// WiFi nhà. Để TEN_WIFI thì cài WiFi bằng điện thoại
+#define WIFI_SSID ${cstr($('#gSsid').value.trim())}
+#define WIFI_PASS ${cstr($('#gWpass').value)}
+
+` : ''}// Loại mạch – đổi được trên web của mạch: Cài đặt → Loại mạch
 #define HTP_DEFAULT_BOARD ${cstr(b.id)}
 
 // Điều khiển từ xa (app điện thoại)
@@ -3269,7 +3279,7 @@ function genSteps(b, tool) {
   const core = b.core === 'esp8266'
     ? 'Vào <b>File → Preferences</b>, ô “Additional boards manager URLs” dán <code>http://arduino.esp8266.com/stable/package_esp8266com_index.json</code>, rồi vào <b>Boards Manager</b> cài <b>esp8266 by ESP8266 Community</b>' + (ac ? ' – chọn <b>bản 3.1.1</b> (bản 3.1.2 bị lỗi biên dịch khi code lớn)' : '') + '.'
     : 'Vào <b>Boards Manager</b> cài <b>esp32 by Espressif Systems</b> (bản 3.x).';
-  const last = 'Mạch phát WiFi <b>htp.phuc-XXXX</b>' + ($('#gApPw').checked ? ' (mật khẩu WiFi = mật khẩu thiết bị)' : '') + ' → điện thoại vào WiFi đó → mở <b>http://192.168.4.1</b> → đăng nhập → chọn WiFi nhà.';
+  const last = genHasWifi() ? 'Mạch tự vào WiFi đã điền. Chép <b>Ma thiet bi (app)</b> trong Serial Monitor, rồi trong app này bấm <b>Thêm mạch</b>, nhập mã đó và mật khẩu thiết bị.' : 'Mạch phát WiFi <b>htp.phuc-XXXX</b>' + ($('#gApPw').checked ? ' (mật khẩu WiFi = mật khẩu thiết bị)' : '') + ' → điện thoại vào WiFi đó → mở <b>http://192.168.4.1</b> → đăng nhập → chọn WiFi nhà.';
   if (tool === 'arduino') return [
     'Cài <b>Arduino IDE 2</b> (arduino.cc).', core,
     'Vào <b>Library Manager</b> cài <b>PubSubClient</b> (Nick O’Leary)' + (ac ? ' và <b>IRremoteESP8266</b> (crankyoldgit, bản 2.9.0 trở lên)' : '') + '.',
@@ -3286,12 +3296,14 @@ function genSteps(b, tool) {
     last
   ];
 }
-function genReadme(b) {
+const genVer = src => (/#define\s+FW_VERSION\s+"([^"]+)"/.exec(src) || [])[1] || '';
+function genReadme(b, ver) {
   const plain = t => t.replace(/<br>/g, '\n   ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
   return `Trọng Phúc Smart – Công tắc thông minh
 Ý tưởng & phát triển: Trọng Phúc (htp.phuc)
 
 Mạch    : ${b.name} (${b.chip})
+Bản code: ${ver}
 ${genAc() ? 'Máy lạnh: có\n' + genWires(b).map(w => `   - ${w[0]}: ${w[1]}`).join('\n') + '\n' : ''}Chân    : ${b.pins.map(x => typeof x === 'number' ? 'GPIO' + x : x).join(', ')}  (mặc định LOW = BẬT; đổi sang HIGH = BẬT trong app: ✎ trên thiết bị → Mức tín hiệu kích relay)
 Đèn báo : ${b.led}
 Công cụ : ${GEN.tool === 'pio' ? 'PlatformIO' : 'Arduino IDE'}
@@ -3316,8 +3328,10 @@ function renderGen() {
   $('#genBoards').innerHTML = BOARD_CAT.map(b => `<button class="bcard ${b.id === GEN.board ? 'sel' : ''}" data-gb="${b.id}">${chipSvg(CHIP_COLOR[b.chip])}<span><span class="cbadge" style="background:${CHIP_COLOR[b.chip]}">${b.chip}</span><b>${esc(b.name)}</b><small>${b.pins.length} chân · ${esc(b.led)}</small><small>${esc(b.note)}</small></span></button>`).join('');
   $$('#gTool button').forEach(x => x.classList.toggle('on', x.dataset.v === GEN.tool));
   $$('#gKind button').forEach(x => x.classList.toggle('on', (x.dataset.v === '1') === genAc()));
-  $('#gWifi').classList.toggle('hidden', !genUno()); $('#gApRow').classList.toggle('hidden', genUno());
-  $('#gWires').innerHTML = genAc() ? `<table class="wires">${genWires(genBoard()).map(w => `<tr><td>${w[0]}</td><td><b>${w[1]}</b></td></tr>`).join('')}</table>
+  $('#gWifiMsg').textContent = (genUno() ? 'UNO R4 không có trang cài WiFi như ESP, nên phải ghi sẵn WiFi vào code.' : 'Không bắt buộc. Điền vào đây thì nạp xong mạch tự vào WiFi; bỏ trống thì cài bằng điện thoại sau khi nạp.') + ' App chỉ ghi vào file bạn tải, không gửi đi đâu. Chỉ dùng được WiFi 2,4 GHz, nhập đúng chữ hoa, chữ thường.';
+  $('#gApRow').classList.toggle('hidden', genUno());
+  $('#gWires').innerHTML = genAc() ? `<table class="wires">${genWires(genBoard()).map(w => `<tr><td>${w[0]}</td><td><b>${w[1]}</b></td></tr>`).join('')}</table>${genC3Ac() ? `
+    <label class="lbl">Mắt thu nối vào chân nào?</label><div class="seg" id="gRx">${[[5, 'GPIO5 · mạch 5 dây'], [1, 'GPIO1 · bo hàn chung C3']].map(x => `<button data-v="${x[0]}" class="${GEN.rx === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>` : ''}
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">${genUno() ? 'Chân UNO ra 5V nên trở vào chân B của transistor phải từ <b>1 kΩ</b> (có trở 470 Ω thì nối tiếp hai con). Code có sẵn phần máy lạnh, dùng cho máy mã Whirlpool như Nagakawa; hãng khác thì chọn ESP8266 hoặc ESP32.' : 'Đổi được chân khác trong app sau khi nạp.' + (genBoard().core === 'esp8266' ? ' Nhớ cài bộ board esp8266 <b>bản 3.1.1</b>.' : '')}</p>`
     : genBoard().id === 'esp8266-esp01' && GEN.ac ? '<p class="muted" style="font-size:12.5px;margin:8px 0 0">ESP-01 chỉ có 2 chân nên không gắn được máy lạnh, hãy chọn NodeMCU.</p>' : '';
   const esp8 = genBoard().core === 'esp8266';
@@ -3360,24 +3374,27 @@ async function genDownload() {
     await loadScript('jszip.min.js', 'JSZip');
     const get = f => fetch('firmware/' + f, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Thiếu file firmware/' + f + ' trên trang app'); return r.text(); });
     const zip = new JSZip(), root = name.replace(/\.zip$/, '') + '/';
+    let ver = '';
     if (genUno()) {
       const fs = ['trong_phuc_uno_r4.ino', 'ac_nagakawa.h', 'htp_crypto.h'], g = await Promise.all(fs.map(f => get('trong_phuc_uno_r4/' + f)));
+      ver = genVer(g[0]);
       fs.forEach((f, i) => zip.file(root + 'trong_phuc_uno_r4/' + f, g[i]));
       zip.file(root + 'trong_phuc_uno_r4/config.h', genConfig());
       if (GEN.tool === 'pio') zip.file(root + 'platformio.ini', '[platformio]\nsrc_dir = trong_phuc_uno_r4\n\n[env:uno_r4_wifi]\nplatform = renesas-ra\nboard = uno_r4_wifi\nframework = arduino\nmonitor_speed = 115200\nlib_deps = knolleary/PubSubClient@^2.8\n');
     } else {
     const files = ['htp_phuc.ino', 'boards.h', 'htp_crypto.h', 'voice_match.h', 'web_index.h', 'platformio.ini'];
     const got = await Promise.all(files.map(get));
+    ver = genVer(got[0]);
     files.slice(0, 5).forEach((f, i) => zip.file(root + 'htp_phuc/' + f, got[i]));
     zip.file(root + 'htp_phuc/config.h', genConfig());
     if (GEN.tool === 'pio') zip.file(root + 'platformio.ini', got[5].replace(/^src_dir\s*=.*$/m, 'src_dir = htp_phuc').replace(/^default_envs\s*=.*$/m, 'default_envs = ' + b.env));
     }
-    zip.file(root + 'HUONG_DAN_NAP.txt', genReadme(b));
+    zip.file(root + 'HUONG_DAN_NAP.txt', genReadme(b, ver));
     const blob = await zip.generateAsync({ type: 'blob' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
-    toast('Đã tạo ' + name + ' – xem thư mục Tải về', 'ok');
+    toast('Đã tạo ' + name + ' (bản ' + ver + ') – xem thư mục Tải về', 'ok');
   } catch (e) { toast(e.message || 'Không tạo được file', 'err'); }
   btn.disabled = false; btn.textContent = 'Tải code (.zip)';
 }
@@ -3404,6 +3421,7 @@ $('#genBoards').onclick = e => { const c = e.target.closest('[data-gb]'); if (!c
 $('#gTool').onclick = e => { const b = e.target.closest('button'); if (!b) return; GEN.tool = b.dataset.v; LS.set('genTool', GEN.tool); renderGen(); };
 ['gPass', 'gApp', 'gHost', 'gPort', 'gUser', 'gBpass', 'gWs', 'gSsid', 'gWpass'].forEach(id => $('#' + id).addEventListener('input', renderGen));
 $('#gApPw').onchange = renderGen;
+$('#gWires').onclick = e => { const b = e.target.closest('#gRx button'); if (!b) return; GEN.rx = +b.dataset.v; LS.set('genC3Rx', GEN.rx); renderGen(); };
 $('#gKind').onclick = e => { const b = e.target.closest('button'); if (!b || genUno()) return; GEN.ac = b.dataset.v === '1'; LS.set('genAc', GEN.ac); renderGen(); };
 $('#gTls').onchange = () => { const p = $('#gPort'); if ($('#gTls').checked && p.value == '1883') p.value = 8883; if (!$('#gTls').checked && p.value == '8883') p.value = 1883; renderGen(); };
 $('#gEye').onclick = () => { const i = $('#gPass'); i.type = i.type === 'password' ? 'text' : 'password'; };

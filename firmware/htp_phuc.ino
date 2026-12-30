@@ -42,6 +42,7 @@
   #include <ESPmDNS.h>
   #include <Preferences.h>
   #include "driver/gpio.h"
+  #include "esp_wifi.h"
   typedef WebServer WebServerT;
   #if CONFIG_IDF_TARGET_ESP32S3
     #define HTP_CHIP "ESP32-S3"
@@ -105,7 +106,7 @@
 #define HOST_PREFIX       "htpphuc-"           // -> http://htpphuc-xxxx.local
 #define AP_PREFIX         "htp.phuc-"          // tên WiFi phát ra khi cài đặt
 #define TZ_INFO           "<+07>-7"            // giờ Việt Nam (UTC+7)
-#define FW_VERSION        "2.7.5"
+#define FW_VERSION        "2.8.1"
 
 #define STANDBY_MS        (10UL * 60UL * 1000UL)  // đã kết nối 10 phút -> tắt đèn báo
 #define TEST_TIMEOUT_MS   (5UL * 60UL * 1000UL)   // test đèn tự về trạng thái sau 5 phút
@@ -561,6 +562,8 @@ const char* autoBoardId() {
   return ESP.getPsramSize() >= 4194304UL ? "s3-oct-v10" : "s3-n8";
 #elif CONFIG_IDF_TARGET_ESP32
   return ESP.getPsramSize() > 0 ? "esp32-wrover" : "esp32-devkit";
+#elif CONFIG_IDF_TARGET_ESP32C3
+  return "c3-supermini";       // không ghi loại mạch trong config.h: coi là SuperMini (trước đây nhận nhầm thành DevKitM-1)
 #else
   return BOARDS[0].id;
 #endif
@@ -774,11 +777,43 @@ void acStart() {
                 acSt.protocol == decode_type_t::UNKNOWN ? "chua biet (bam remote goc 1 lan)" : typeToString(acSt.protocol).c_str());
 }
 
+// ESP32: phát bằng bộ phát xung phần cứng (RMT). Thư viện phát bằng phần mềm nên chip một nhân (C3) bận WiFi giữa chừng
+// là xung bị méo, máy lạnh bỏ lỡ lệnh. Phần cứng tự phát đúng nhịp, WiFi không chen vào được.
+#if defined(ESP32) && defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+#define HTP_IR_RMT 1
+#define WP_SYMS 172                 // đầu + 48 + 64 + 56 bit + 3 xung cuối phần
+uint16_t wpPulses(const uint8_t* st, rmt_data_t* o) {
+  uint16_t n = 0;
+  auto put = [&](uint16_t mark, uint16_t space) { o[n].level0 = 1; o[n].duration0 = mark; o[n].level1 = 0; o[n].duration1 = space; n++; };
+  put(8950, 4484);
+  for (uint8_t b = 0; b < kWhirlpoolAcStateLength; b++) {
+    for (uint8_t k = 0; k < 8; k++) put(597, (st[b] >> k) & 1 ? 1649 : 533);
+    if (b == 5 || b == 13 || b == 20) put(597, 7920);
+  }
+  return n;
+}
+bool acRmtSend(const uint8_t* st) {
+  static rmt_data_t sym[WP_SYMS];
+  if (!rmtInit(acTxPin, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 1000000)) return false;
+  if (!rmtSetCarrier(acTxPin, true, false, 38000, 0.5f)) return false;
+  return rmtWrite(acTxPin, sym, wpPulses(st, sym), 1000);
+}
+#endif
+// Remote thật DG11J1-91 ghi RÕ máy bật hay tắt ở byte 18: 0x38 = BẬT, 0x28 = TẮT (đọc từ remote gốc 30/12, 6 lần bấm nguồn).
+// Trước đây mạch luôn gửi 0x28 nên bấm Bật thì máy lại hiểu là Tắt (kêu 1 tít).
+void wpState(uint8_t* raw, bool on) {
+  raw[17] |= 0x40;                                     // remote thật gửi kèm khi chạy bình thường
+  raw[18] = (uint8_t)((raw[18] & ~0x10) | 0x20 | (on ? 0x10 : 0));
+}
+uint32_t acEchoOk = 0, acEchoBad = 0;   // mắt thu nghe lại mã vừa phát: rõ / méo
+
 // Whirlpool (remote DG11J1-xx, VD máy Nagakawa): IRac luôn gắn "lệnh NGUỒN" vào mọi gói tin nên máy
 // bỏ qua đổi nhiệt độ/chế độ. Gửi giống remote gốc: mỗi gói đúng 1 lệnh (nguồn / chế độ / quạt / đảo gió / nhiệt độ).
 bool acSendWhirlpool(uint8_t again) {
   IRWhirlpoolAc w(acTxPin);
+#if !defined(HTP_IR_RMT)
   w.begin();
+#endif
   w.setModel((whirlpool_ac_remote_model_t)(acSt.model == 1 ? 1 : 2));
   auto base = [&]() {
     w.setMode(IRWhirlpoolAc::convertMode(acSt.mode));
@@ -788,14 +823,21 @@ bool acSendWhirlpool(uint8_t again) {
     w.setTemp((uint8_t)acSt.degrees);
     w.setPowerToggle(false);
     uint8_t* raw = w.getRaw(false);
-    if (acSt.model != 1) raw[18] |= 0x20;              // remote thật DG11J1-91 luôn bật bit này
+    if (acSt.model != 1) wpState(raw, acSt.power);
     struct tm ti;
     if (timeOk(ti)) w.setClock(ti.tm_hour * 60 + ti.tm_min);   // remote thật gửi kèm giờ → máy không bị sai giờ hẹn
   };
   const bool pw = acSt.power != acPrev.power, md = acSt.mode != acPrev.mode || (again & 1), fn = acSt.fanspeed != acPrev.fanspeed || (again & 2),
              sw = acSt.swingv != acPrev.swingv, tp = acSt.degrees != acPrev.degrees || (again & 4);
   uint8_t n = 0;
-  auto go = [&]() { if (n++) delay(350); w.send(); };
+  auto go = [&]() {
+    if (n++) delay(350);
+#if defined(HTP_IR_RMT)
+    if (acRmtSend(w.getRaw())) return;
+    w.begin();                       // không mở được bộ phát phần cứng: phát bằng phần mềm như cũ
+#endif
+    w.send();
+  };
   if (pw) {
     base(); w.setPowerToggle(true); go();
     acPrev.power = acSt.power;
@@ -816,6 +858,7 @@ bool acSendWhirlpool(uint8_t again) {
       w.setMode(IRWhirlpoolAc::convertMode(acSt.mode));
       w.setFan(IRWhirlpoolAc::convertFan(acSt.fanspeed));
       w.setTemp((uint8_t)acSt.degrees);
+      if (acSt.model != 1) wpState(w.getRaw(false), acSt.power);
       w.getRaw(false)[15] = cmd;                       // các hàm trên đổi mã lệnh → trả lại lệnh đảo gió
       go();
     } else { base(); w.setSwing(on); go(); }
@@ -826,6 +869,8 @@ bool acSendWhirlpool(uint8_t again) {
   acPrev = acSt;
   return true;
 }
+
+bool acFixWhirlpool(decode_results& r);
 
 // Gửi cho máy lạnh phần khác nhau giữa acSt và acPrev. Chưa tới lúc gửi được thì hẹn lại (acTask gửi tiếp).
 bool acSend(uint8_t again = 0) {
@@ -853,9 +898,25 @@ bool acSend(uint8_t again = 0) {
   }
   if (!sent) ok = acTx->sendAc(acSt, &acPrev);
   if (acSt.protocol != decode_type_t::WHIRLPOOL_AC) { if (!pw && acSt.power && acFresh()) acRep = 4; acPrev = acSt; }   // Whirlpool tự ghi acPrev theo từng lệnh đã gửi
-  acIgnoreUntil = millis() + 800;     // tín hiệu dội lại của chính LED phát: không phải remote, chỉ dùng để biết LED có phát thật không
   acSentN++;
-  acEchoWait = acRx != nullptr;
+  // Mắt thu nghe lại chính mã vừa phát (tiếng dội). Lấy ra bỏ NGAY tại đây: để lại cho acTask thì khi mạch bận Internet
+  // lâu, tiếng dội bị tưởng là remote gốc và trạng thái bật/tắt bị đảo ngược.
+  if (acRx) {
+    bool heard = false;
+    for (const uint32_t t0 = millis(); !heard && millis() - t0 < 150;) {
+      if (acRx->decode(&acRes)) {
+        heard = acRes.bits >= 28;
+        if (heard) { if (acRes.decode_type != decode_type_t::UNKNOWN || acFixWhirlpool(acRes)) acEchoOk++; else acEchoBad++; }
+        acRx->resume();
+      } else delay(2);
+    }
+    Serial.printf("[MAY LANH] Da phat lenh, mat thu %s (ro %lu, meo %lu)\n", heard ? "co nghe lai" : "KHONG nghe lai", (unsigned long)acEchoOk, (unsigned long)acEchoBad);
+    acEcho = heard ? 1 : 0;           // còn dùng để biết LED có phát thật không
+    if (heard) acEchoEver = true;
+    markState();
+  }
+  acEchoWait = false;
+  acIgnoreUntil = millis() + 100;
   return ok;
 }
 
@@ -874,6 +935,27 @@ void acSetPowerNoIr(bool on) {
   }
 }
 
+// Remote Whirlpool nghe đủ xung nhưng độ dài xung bị lệch (mắt thu kéo dài xung, chip bận WiFi) thì thư viện báo UNKNOWN.
+// Giải mã lại theo CHU KỲ xung (sáng + tắt, 0 ≈ 1,13 ms, 1 ≈ 2,25 ms) nên không sợ lệch, rồi kiểm 2 tổng kiểm tra để chắc là đúng.
+bool acFixWhirlpool(decode_results& r) {
+  if (r.rawlen != 344) return false;                      // 172 xung sáng: đầu + 48 + 64 + 56 bit + 3 xung cuối phần
+  uint8_t st[kWhirlpoolAcStateLength] = {0};
+  uint16_t n = 0;
+  for (uint16_t i = 1; i + 1 < r.rawlen; i += 2) {
+    const uint32_t us = ((uint32_t)r.rawbuf[i] + r.rawbuf[i + 1]) * kRawTick;
+    if (us > 4000) continue;                              // xung đầu hoặc khoảng nghỉ giữa các phần
+    if (n >= kWhirlpoolAcBits) return false;
+    if (us > 1480 && us < 1900) return false;             // lưng chừng giữa 0 và 1: không đoán
+    if (us > 1690) st[n / 8] |= 1 << (n % 8);
+    n++;
+  }
+  if (n != kWhirlpoolAcBits || st[0] != 0x83 || !IRWhirlpoolAc::validChecksum(st, kWhirlpoolAcStateLength)) return false;
+  memcpy(r.state, st, sizeof(st));
+  r.bits = kWhirlpoolAcBits;
+  r.decode_type = decode_type_t::WHIRLPOOL_AC;
+  return true;
+}
+
 // Nghe remote gốc → cập nhật trạng thái (chế độ, nhiệt độ, quạt, bật/tắt)
 void acTask() {
   if (acLearn >= 0 && millis() - acLearnAt > AC_LEARN_MS) { acLearn = -1; markState(); }
@@ -888,6 +970,7 @@ void acTask() {
     acRx->resume();
     return;
   }
+  if (acRes.decode_type == decode_type_t::UNKNOWN) acFixWhirlpool(acRes);
   decode_type_t t = acRes.decode_type;
   // Remote Whirlpool (DG11J1-xx) hay bị nhận nhầm thành KELON168: cùng 168 bit, cùng checksum
   if (t == decode_type_t::KELON168 && acRes.bits == kWhirlpoolAcBits &&
@@ -917,6 +1000,7 @@ void acTask() {
       bool learned = acSt.protocol != t;
       ns.protocol = t;
       ns.celsius = true;
+      if (t == decode_type_t::WHIRLPOOL_AC && (acRes.state[18] & 0x28) == 0x28) ns.power = acRes.state[18] & 0x10;   // DG11J1-91 ghi rõ bật/tắt: app tự khớp lại máy thật
       if (ns.degrees < 16 || ns.degrees > 30) ns.degrees = acSt.degrees;
       if (ns.power != acPrev.power) acPwAt = acTick();
       acSt = ns;
@@ -1328,17 +1412,26 @@ void ledTask() {
 
 // ======================= WIFI =======================
 // Nguồn yếu (sụt áp khi phát WiFi) -> giảm công suất phát
-// ESP32-C3 SuperMini: ăng-ten nhỏ, phát hết công suất thì sóng méo và hay rớt WiFi → bắt đầu ở 8,5 dBm,
-// mỗi lần không vào được thì thử mức kế tiếp
+// ESP32-C3: ăng-ten nhỏ, mỗi mạch hợp một mức phát khác nhau. Bắt đầu ở 8,5 dBm, dò tới mức giữ được WiFi 2 phút
+// thì NHỚ mức đó (cả khi mất điện). Đang chạy tốt mà rớt một lần thì giữ nguyên mức, không đổi lung tung.
 #if defined(ESP32)
 volatile uint8_t wifiWhy = 0;     // lý do rớt WiFi gần nhất (mã của ESP-IDF)
 uint8_t txStep = 0;
-const wifi_power_t TX_STEPS[] = {WIFI_POWER_8_5dBm, WIFI_POWER_5dBm, WIFI_POWER_11dBm, WIFI_POWER_15dBm};
+bool txProven = false;            // mức đang dùng đã từng giữ WiFi được 2 phút
+uint8_t kickN = 0, shortSess = 0; // số lần nối lại chưa được / số lần vào được rồi rớt ngay (dưới 2 phút)
+uint32_t staUpAt = 0;
+#define TX_STABLE_MS 120000UL
+const wifi_power_t TX_STEPS[] = {WIFI_POWER_8_5dBm, WIFI_POWER_11dBm, WIFI_POWER_15dBm, WIFI_POWER_5dBm, WIFI_POWER_19_5dBm};
+const char* const TX_NAMES[] = {"8,5", "11", "15", "5", "19,5"};
+#define TX_COUNT (sizeof(TX_STEPS) / sizeof(TX_STEPS[0]))
 #endif
 uint32_t lastKick = 0;
 void applyTxPower() {
 #if defined(ESP32)
-  if (!strcmp(board->id, "c3-supermini")) { WiFi.setTxPower(TX_STEPS[txStep & 3]); return; }
+#if CONFIG_IDF_TARGET_ESP32C3
+  WiFi.setTxPower(TX_STEPS[txStep % TX_COUNT]);
+  return;
+#endif
 #endif
   if (!lowTx) return;
 #if defined(ESP8266)
@@ -1347,6 +1440,18 @@ void applyTxPower() {
   WiFi.setTxPower(WIFI_POWER_11dBm);
 #endif
 }
+
+#if defined(ESP32)
+// Đổi sang mức phát kế tiếp. Nguồn từng bị sụt áp thì không dùng các mức mạnh (15 và 19,5 dBm)
+void nextTxPower() {
+#if CONFIG_IDF_TARGET_ESP32C3
+  do txStep = (txStep + 1) % TX_COUNT; while (lowTx && (txStep == 2 || txStep == 4));
+  txProven = false;
+  shortSess = 0;
+  Serial.printf("[WIFI] Doi muc phat sang %s dBm\n", TX_NAMES[txStep]);
+#endif
+}
+#endif
 
 // Phản hồi nhanh: TẮT chế độ ngủ WiFi (modem sleep). Mặc định ESP8266/ESP32 ngủ giữa các nhịp
 // beacon của router nên lệnh bật/tắt tới mạch bị giữ lại 0,1–3 giây (rõ nhất trên ESP8266).
@@ -1358,12 +1463,46 @@ void wifiFast() {
 #endif
 }
 
+// Bắt đầu nối WiFi. ESP32 core 3.x: thư viện để trống kiểu WPA3 nên cục phát WPA3 đời mới (chỉ nhận H2E) từ chối
+// với mã 210 → đặt nhận cả hai kiểu rồi mới nối. Không đổi gì với WiFi WPA2 thường.
+void staConnect(const String& ssid, const String& pass) {
+#if defined(ESP32) && defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+  WiFi.begin(ssid.c_str(), pass.c_str(), 0, nullptr, false);
+  wifi_config_t c;
+  if (esp_wifi_get_config(WIFI_IF_STA, &c) == ESP_OK) {
+    c.sta.sae_pwe_h2e = WPA3_SAE_PWE_BOTH;
+    esp_wifi_set_config(WIFI_IF_STA, &c);
+  }
+  esp_wifi_connect();
+#else
+  WiFi.begin(ssid.c_str(), pass.c_str());
+#endif
+}
+
+#if defined(ESP32)
+// Thấy WiFi mà không khớp bảo mật (mã 210, 211): quét một lần và in ra WiFi nhà đang dùng kiểu gì
+void wifiSecDiag() {
+  static bool done = false;
+  if (done) return;
+  done = true;
+  const int n = WiFi.scanNetworks();
+  for (int i = 0; i < n; i++) {
+    if (WiFi.SSID(i) != wSsid) continue;
+    const int t = (int)WiFi.encryptionType(i);
+    Serial.printf("[WIFI]   \"%s\" kenh %d, song %d dBm, bao mat %d%s\n", wSsid.c_str(), (int)WiFi.channel(i), (int)WiFi.RSSI(i), t,
+                  t == 0 && wPass.length() ? " = WiFi KHONG co mat khau, nhung mach dang luu mat khau -> cai lai WiFi, bo trong mat khau"
+                  : t != 0 && !wPass.length() ? " = WiFi CO mat khau, nhung mach chua co mat khau -> cai lai WiFi" : "");
+  }
+  WiFi.scanDelete();
+}
+#endif
+
 void beginSta() {
   if (!wSsid.length()) return;
   applyTxPower();
   wifiFast();
   staPaused = false;
-  WiFi.begin(wSsid.c_str(), wPass.c_str());
+  staConnect(wSsid, wPass);
   applyTxPower();
   lastKick = millis();
 }
@@ -1372,10 +1511,15 @@ void kickSta() {
 #if defined(ESP32)
   const uint8_t w = wifiWhy;
   Serial.printf("[WIFI] Chua vao duoc \"%s\", ma ly do %u%s -> thu lai\n", wSsid.c_str(), (unsigned)w,
-                w == 201 ? " (khong thay ten WiFi nay)" : w == 15 || w == 202 || w == 204 ? " (thuong la sai mat khau WiFi)" : "");
-  txStep++;
+                w == 201 ? " (khong thay ten WiFi nay)" : w == 210 || w == 211 ? " (thay WiFi nhung khong khop kieu bao mat)" : w == 15 || w == 202 || w == 204 ? " (thuong la sai mat khau WiFi)" : "");
+  kickN++;
+  // 201 = không thấy tên WiFi (thường là modem đang tắt), 210–212 = không khớp bảo mật: không phải lỗi mức phát nên đổi thưa hơn
+  if (w < 210 || w > 212) { if (txProven ? kickN % 3 == 0 : (w != 201 || kickN % 2 == 0)) nextTxPower(); }
 #endif
   WiFi.disconnect(false);
+#if defined(ESP32)
+  if (w == 210 || w == 211) wifiSecDiag();
+#endif
   delay(100);
   beginSta();
 }
@@ -1468,7 +1612,7 @@ void startTry(const String& ssid, const String& pass) {
   WiFi.disconnect(false);
   delay(50);
   staPaused = false;
-  WiFi.begin(trySsid.c_str(), tryPass.c_str());
+  staConnect(trySsid, tryPass);
   applyTxPower();
   Serial.printf("[WIFI] Thu ket noi: %s\n", trySsid.c_str());
   markState();
@@ -1500,19 +1644,35 @@ void netTask() {
   if (up && !staWasUp) {
     staWasUp = true;
     bootConnecting = false;
+#if defined(ESP32)
+    staUpAt = now;
+    kickN = 0;
+#endif
     if (apOn) apStopAt = now + AP_KEEP_MS;
     onStaUp();
   } else if (!up && staWasUp) {
     staWasUp = false;
     lastStaRetry = now;
 #if defined(ESP32)
-    Serial.printf("[WIFI] Mat ket noi, ma ly do %u\n", (unsigned)wifiWhy);
+    Serial.printf("[WIFI] Mat ket noi sau %lu giay, ma ly do %u\n", (unsigned long)((now - staUpAt) / 1000), (unsigned)wifiWhy);
+    if (now - staUpAt >= TX_STABLE_MS) shortSess = 0;
+    else if (++shortSess >= 2) { nextTxPower(); applyTxPower(); }   // vào được mà cứ rớt ngay: mức phát này không hợp
 #else
     Serial.println("[WIFI] Mat ket noi");
 #endif
+    lastKick = millis();   // vừa rớt: để thư viện tự nối lại (1–4 giây), 20 giây chưa được mới nối lại từ đầu
     ledWake();
     markState();
   }
+
+#if CONFIG_IDF_TARGET_ESP32C3
+  if (up && staWasUp && !txProven && millis() - staUpAt >= TX_STABLE_MS) {   // giữ được 2 phút: nhớ mức phát này
+    txProven = true;
+    shortSess = 0;
+    if (getNum("txstep", -1) != txStep) putNum("txstep", txStep);
+    Serial.printf("[WIFI] Muc phat %s dBm chay on -> da nho\n", TX_NAMES[txStep]);
+  }
+#endif
 
   if (!up && !apOn && wSsid.length() && tryState != TRY_RUN && !staPaused && (int32_t)(millis() - lastKick) > (int32_t)STA_KICK_MS) kickSta();
 
@@ -2336,8 +2496,10 @@ void mqttTask() {
 #if defined(ESP8266)
     netPlain.setTimeout(3000);
     netTls.setTimeout(6000);
-#else
+#elif defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
     netPlain.setConnectionTimeout(6000);   // mặc định 3 giây: sóng chập chờn mất một gói là hỏng cả lần nối
+#else
+    netPlain.setTimeout(6);                // core 2.x (PlatformIO): tính bằng giây
 #endif
     if (mqTls) netTls.setInsecure();
     mqtt.setClient(mqTls ? (Client&)netTls : (Client&)netPlain);
@@ -2450,6 +2612,20 @@ void loadSettings() {
   if (apiKey.length() < 8) { apiKey = randKey(12); store.putStr("apikey", apiKey); }
 }
 
+#if defined(ESP32)
+// "Out" do mạch khởi động lại hay do rớt WiFi: nhìn dòng này trên Serial là biết
+const char* resetWhy() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "vua cap dien";
+    case ESP_RST_BROWNOUT: return "SUT NGUON (nguon 5V yeu)";
+    case ESP_RST_PANIC: return "LOI PHAN MEM (panic)";
+    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "TREO (watchdog)";
+    case ESP_RST_SW: return "tu khoi dong lai theo lenh";
+    default: return "nap code / nut RESET";
+  }
+}
+#endif
+
 void setup() {
   Serial.begin(115200);
   delay(200);
@@ -2466,6 +2642,9 @@ void setup() {
   loadSched();
 #if HTP_AC
   acLoad();
+  #if defined(ESP32)
+  if (acOn() && acPinOk(acTxPin, false)) { pinMode(acTxPin, OUTPUT); digitalWrite(acTxPin, LOW); }   // LED hồng ngoại tắt hẳn trong lúc chờ WiFi
+  #endif
   #if defined(ESP8266)
   acStart();                          // ESP32: vào WiFi trước rồi mới bật hồng ngoại (xem loop)
   #endif
@@ -2481,6 +2660,16 @@ void setup() {
   }
 #endif
   lowTx = store.getStr("lowtx", "0") == "1";
+#if defined(ESP32)
+  Serial.printf("[KHOI DONG] Ly do: %s\n", resetWhy());
+#endif
+#if CONFIG_IDF_TARGET_ESP32C3
+  {
+    const long k = getNum("txstep", -1);
+    if (k >= 0 && k < (long)TX_COUNT && !(lowTx && (k == 2 || k == 4))) { txStep = (uint8_t)k; txProven = true; }
+    Serial.printf("[WIFI] Muc phat %s dBm%s\n", TX_NAMES[txStep], txProven ? " (da nho)" : "");
+  }
+#endif
   if (board->led == LED_SINGLE) pinMode(board->ledPin, OUTPUT);
   ledOut(ledLevel, 0, 0);  // đỏ / sáng: chưa kết nối
   outR = ledLevel; outG = 0; outB = 0;
