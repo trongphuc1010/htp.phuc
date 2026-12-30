@@ -505,7 +505,7 @@ a.btn{color:inherit}
       <li><b>Nhắc tắt:</b> báo khi thiết bị bật quá lâu, có nút <b>Tắt ngay</b>.</li>
     </ul>
     <div class="sp"></div>
-    <div class="grid2 hidden" id="bgBtns"><a class="btn" href="trong-phuc-talk.apk?v=2.0" download="trong-phuc-talk.apk">1. Tải và cài app</a><button class="btn primary" id="bgSend">2. Chuyển mạch sang</button></div>
+    <div class="grid2 hidden" id="bgBtns"><a class="btn" href="trong-phuc-talk.apk?v=2.1" download="trong-phuc-talk.apk">1. Tải và cài app</a><button class="btn primary" id="bgSend">2. Chuyển mạch sang</button></div>
     <div class="note" id="bgNote"></div>
   </div>
   <div class="card" data-fold="v-nhieu">
@@ -520,7 +520,7 @@ a.btn{color:inherit}
   </div>
   <div class="card" data-fold="v-cau">
     <h2><span data-i="mic"></span>Câu lệnh của từng thiết bị</h2>
-    <p class="muted"><span id="vMultiNote"></span>Câu nói = <b>bật/tắt</b> + <b>tên thiết bị</b> (hoặc câu lệnh riêng), không cần “hey”. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói “tắt tất cả / tắt hết” để tắt mọi thứ.</p>
+    <p class="muted"><span id="vMultiNote"></span>Câu nói = <b>bật/tắt</b> + <b>tên thiết bị</b> (hoặc câu lệnh riêng), không cần “hey”. Một thiết bị có thể có nhiều câu (cách nhau dấu phẩy). Nhiều thiết bị dùng chung một câu sẽ bật/tắt cùng lúc. Nói <b>“tắt tất cả các đèn”</b> thì chỉ tắt thiết bị có chữ “đèn”, máy lạnh và quạt để yên. Nói “tắt tất cả / tắt hết” mới tắt mọi thứ.</p>
     <div id="voiceList"></div>
     <label class="lbl">Từ đánh thức (không bắt buộc, chỉ dùng khi bật “Bắt buộc từ đánh thức”)</label>
     <div class="row"><input type="text" class="grow" id="wakeIn"><button class="btn" id="wakeSave">Lưu</button></div>
@@ -1208,7 +1208,10 @@ function vparse(text, pins, wake, req) {
   if (pOn < 0 && pOff < 0) { r.err = 2; return r; }
   let end; if (pOn >= 0 && (pOff < 0 || pOn < pOff)) { r.action = 1; end = pOn + lOn - 1; } else { r.action = 0; end = pOff + lOff - 1; }
   const obj = rest.slice(end);
-  if (earliest(obj, [' tat ca ', ' het ', ' toan bo ', ' moi ', ' ca nha ', ' all '])[0] >= 0) { r.all = true; pins.forEach((p, i) => { if (!p.h) r.idx.push(i); }); return r; }
+  if (earliest(obj, [' tat ca ', ' het ', ' toan bo ', ' moi ', ' ca nha ', ' cac ', ' nhung '])[0] >= 0) {   // "tất cả", "tất cả các đèn"…: dùng chung bộ hiểu với app
+    const l = HEN.plain(text, pins); if (l.length) { r.all = l[0].all; r.idx = [...new Set(l.flatMap(a => a.idx))]; } else r.err = 3;
+    return r;
+  }
   let best = '';
   for (const hay of [obj, rest]) { if (best) break; pins.forEach(p => { for (const ph of split(p.v + ',' + p.n)) if (ph.length > best.length && hay.includes(ph)) best = ph; }); }
   if (best) { r.best = best; r.phr = pins.flatMap(p => split(p.v + ',' + p.n)); pins.forEach((p, i) => { if (split(p.v + ',' + p.n).includes(best)) r.idx.push(i); }); return r; }
@@ -1342,6 +1345,34 @@ const HEN = (() => {
     }
     return hit;
   }
+  /* "Tắt tất cả các ĐÈN" chỉ đụng tới thiết bị có chữ "đèn", "tắt hết QUẠT" chỉ đụng tới quạt…
+     Chỉ nói "tắt tất cả" / "tắt hết" mới là mọi thiết bị. Bản Java ở Vn.java, bản C++ ở voice_match.h. */
+  const GRP = [['đèn', ['den']], ['quạt', ['quat']], ['ổ cắm', ['o', 'cam']], ['máy bơm', ['may', 'bom']], ['máy lạnh', ['may', 'lanh']], ['máy lạnh', ['dieu', 'hoa']]];
+  const isDen = (T, i) => R(T[i], 'đèn', 'đen') || (R(T[i], 'den') && !isD(T[i + 1]));   // "đến 5 giờ" không phải "đèn"
+  const allAt = (T, i) => (Tt(T[i], 'tat') && Tt(T[i + 1], 'ca')) || (Tt(T[i], 'toan') && Tt(T[i + 1], 'bo')) || (Tt(T[i], 'ca') && Tt(T[i + 1], 'nha')) ? 2 : R(T[i], 'hết', 'het', 'mọi') ? 1 : 0;
+  // Tên nhóm đứng ở vị trí i → {g, end}; không có → null
+  function grpAt(T, i) {
+    const b = Tt(T[i], 'bong') ? 1 : 0; if (isDen(T, i + b)) return { g: 'đèn', end: i + b + 1 }; if (R(T[i], 'bóng')) return { g: 'đèn', end: i + 1 };
+    const x = GRP.find(([g, w]) => g !== 'đèn' && w.every((c, k) => Tt(T[i + k], c))); return x ? { g: x[0], end: i + x[1].length } : null;
+  }
+  const grpIdx = (g, pins) => pins.map((p, i) => i).filter(i => { const p = pins[i]; return !p.h && (g === 'máy lạnh' && p.ac || (g === 'máy lạnh' || !p.ac) && phrTok(p).some(t => GRP.some(([n, w]) => n === g && t.some((_, k) => w.every((c, m) => t[k + m] === c))))); });
+  // Sau chữ "tất cả": {t:'dev', at} một thiết bị cụ thể · {t:'grp', g, end} một nhóm · {t:'all', end} mọi thứ · {t:'none'} câu còn thiếu hoặc nghe không rõ nhóm nào
+  function scope(T, i, end, devAt) {
+    let many = false;
+    for (; i < end; i++) { const a = allAt(T, i); if (a) i += a - 1; else if (Tt(T[i], 'cac', 'nhung')) many = true; else if (!Tt(T[i], 'cai', 'chiec')) break; }
+    const g = i < end ? grpAt(T, i) : null, w = i < end ? devAt(i, end) : null;
+    if (w && (g ? w.length > g.end - i : w.length > 1)) return { t: 'dev', at: i };
+    if (g) return { t: 'grp', ...g, end: allAt(T, g.end) ? g.end + allAt(T, g.end) : g.end };
+    return many && !Tt(T[i], 'thiet', 'do', 'thu', 'may') ? { t: 'none' } : { t: 'all', end: i };
+  }
+  // Nhóm không đứng sau "tất cả": "tắt các đèn", "tắt đèn hết"
+  function grpAlone(T, i, end, devAt) {
+    const g = grpAt(T, i); if (!g || g.end > end) return null;
+    const a = allAt(T, g.end), w = devAt(i, end); if (!a && !Tt(T[i - 1], 'cac', 'nhung')) return null;
+    return w && w.length > g.end - i ? null : { ...g, end: g.end + a };
+  }
+  const phrOf = pins => { const o = []; pins.forEach((p, i) => { if (!p.h) phrTok(p).forEach(w => o.push({ i, w })); }); return o; };
+  const devAtOf = (T, phr) => (i, end) => { let w = null; phr.forEach(p => { if ((!w || p.w.length > w.length) && i + p.w.length <= end && p.w.every((x, k) => T[i + k].t === x)) w = p.w; }); return w; };
   const ON = ['bật', 'bat', 'mở', 'mo', 'on'], OFF = ['tắt', 'tat', 'đóng', 'dong', 'off'];
   const isHen = x => R(x, 'hẹn', 'hen');
   function parse(text, pins, now) {
@@ -1372,9 +1403,16 @@ const HEN = (() => {
       if (e.length) { range = true; e.forEach(k => { used[k] = true; }); }
     }
     // tất cả / thiết bị
-    let all = false; const idx = new Set(), spots = [];
-    T.forEach((x, i) => { if (used[i]) return; const two = (Tt(x, 'tat') && Tt(T[i + 1], 'ca')) || (Tt(x, 'toan') && Tt(T[i + 1], 'bo')) || (Tt(x, 'ca') && Tt(T[i + 1], 'nha')); if (two) { all = true; mark(i, i + 2); } else if (R(x, 'hết', 'het', 'mọi')) { all = true; used[i] = true; } });
-    const phr = []; pins.forEach((p, i) => { if (!p.h) phrTok(p).forEach(w => phr.push({ i, w })); });
+    let all = false; const idx = new Set(), spots = [], phr = phrOf(pins), dev0 = devAtOf(T, phr), dev = (i, end) => used[i] ? null : dev0(i, end), addG = g => grpIdx(g, pins).forEach(k => idx.add(k));
+    for (let i = 0; i < T.length; i++) {
+      if (used[i]) continue;
+      const a = allAt(T, i), x = a ? scope(T, i + a, T.length, dev) : grpAlone(T, i, T.length, dev); if (!x) continue;
+      if (x.t === 'dev' || x.t === 'none') { mark(i, i + a); if (x.t === 'dev') i = x.at - 1; continue; }
+      if (x.t === 'all') { all = true; mark(i, i + a); i += a - 1; continue; }
+      let e = x.end; addG(x.g);
+      for (let n; Tt(T[e], 'va', 'voi', 'cung') && !used[e] && (n = scope(T, e + 1, T.length, dev)).t === 'grp'; e = n.end) addG(n.g);   // "các đèn và quạt"
+      mark(i, e); i = e - 1;
+    }
     const free = used.slice();
     for (let i = 0; i < T.length; i++) {
       if (free[i]) continue;
@@ -1426,17 +1464,18 @@ const HEN = (() => {
   /* Câu bật/tắt, có thể nhiều việc: "tắt đèn phòng, bật đèn ngủ" · "tắt đèn phòng và quạt".
      Trả về từng việc theo thứ tự nói: {v, idx, all, early (đủ chắc để làm ngay), hold (câu còn dở)} */
   const JOIN = new Set('va voi cung ca luon roi them nua nhe di giup toi cho cai chiec xong nha ngay'.split(' ')), HOLD = new Set('luc vao tu trong sau khoang'.split(' '));
-  const allAt = (T, i) => (Tt(T[i], 'tat') && Tt(T[i + 1], 'ca')) || (Tt(T[i], 'toan') && Tt(T[i + 1], 'bo')) || (Tt(T[i], 'ca') && Tt(T[i + 1], 'nha')) ? 2 : R(T[i], 'hết', 'het', 'mọi') ? 1 : 0;
   function plain(text, pins) {
-    const T = toks(text), acts = [], out = [], phr = [];
-    pins.forEach((p, i) => { if (!p.h) phrTok(p).forEach(w => phr.push({ i, w })); });
+    const T = toks(text), acts = [], out = [], phr = phrOf(pins), devAt = devAtOf(T, phr);
     T.forEach((x, i) => { if (ON.includes(x.r)) acts.push([i, 1]); else if (OFF.includes(x.r) && !(x.r === 'tat' && Tt(T[i + 1], 'ca'))) acts.push([i, 0]); });
-    const devAt = (i, end) => { let w = null; phr.forEach(p => { if ((!w || p.w.length > w.length) && i + p.w.length <= end && p.w.every((x, k) => T[i + k].t === x)) w = p.w; }); return w; };
     acts.forEach(([s, v], n) => {
       const next = n + 1 < acts.length, end = next ? acts[n + 1][0] : T.length; let found = null;
       for (let i = s + 1; i < end;) {
-        const a = !found && i - s <= 3 ? allAt(T, i) : 0;
-        if (a) { const w = devAt(i + a, end); if (!w || w.length < 2) { found = { v, idx: pins.map((p, k) => k).filter(k => !pins[k].h), all: true, early: true }; out.push(found); break; } i += a; continue; }
+        const a = !found && i - s <= 3 ? allAt(T, i) : 0, x = a ? scope(T, i + a, end, devAt) : found && found.grp ? scope(T, i, end, devAt) : !found && i - s <= 3 ? grpAlone(T, i, end, devAt) : null;
+        if (a && x.t === 'dev') { i = x.at; continue; }
+        if (a && x.t === 'none') { found = {}; break; }
+        // slow: chờ thêm một chút rồi mới làm, vì người nói có thể đang nói tiếp "… các đèn", "… phòng khách"
+        if (a && x.t === 'all') { found = { v, idx: pins.map((p, k) => k).filter(k => !pins[k].h), all: true, early: true, slow: true }; out.push(found); break; }
+        if (x && x.g) { found = { v, idx: grpIdx(x.g, pins), all: false, grp: x.g, early: true, slow: true }; if (found.idx.length) out.push(found); i = x.end; continue; }
         const w = devAt(i, end);
         if (w) {
           const key = w.join(' '), e = i + w.length;
@@ -2619,7 +2658,7 @@ $('#vAuto').onchange = e => { V.auto = e.target.checked; LS.set('vAuto', V.auto)
 function voiceSupportNote() {
   const n = $('#vSupport'); let msg = '';
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  if (DEMO) msg = '<b>Bản xem thử:</b> khung xem trước chặn micro, hãy dùng ô <b>Gõ thử</b> bên dưới để thử câu lệnh (ví dụ “tắt tất cả”). Trên app thật, nhấn mic và nói.';
+  if (DEMO) msg = '<b>Bản xem thử:</b> khung xem trước chặn micro, hãy dùng ô <b>Gõ thử</b> bên dưới để thử câu lệnh (ví dụ “tắt tất cả các đèn”). Trên app thật, nhấn mic và nói.';
   else if (!SR) msg = ios && standalone ? '<b>iPhone:</b> nhận giọng nói chỉ chạy trong <b>Safari</b>, không chạy khi mở từ biểu tượng ngoài màn hình chính. Hãy mở link app bằng Safari, hoặc dùng <b>Siri Phím tắt</b> (bên dưới).' : 'Trình duyệt này chưa hỗ trợ nhận giọng nói. Android: dùng <b>Chrome</b>. iPhone: dùng <b>Safari</b>. Bạn vẫn có thể gõ lệnh bên dưới.';
   else if (MODE === 'local' && !window.isSecureContext) msg = 'Web trên mạch dùng <b>http</b> nên trình duyệt có thể chặn micro. Để nói lệnh, hãy dùng <b>app Trọng Phúc Smart</b> (https, xem Cài đặt → App điện thoại) hoặc Siri Phím tắt. Ô gõ lệnh bên dưới vẫn dùng được.';
   n.innerHTML = msg; n.classList.toggle('hidden', !msg);
@@ -2700,7 +2739,7 @@ function hearText(text, final, rec) {
   const now = todo.filter(a => final || (a !== last && a.early));
   runAtoms(now, pr.items);
   if (final) return endHeard(rec);
-  if (todo.includes(last) && last.early) V.it = setTimeout(() => { runAtoms([last], pr.items); V.it = setTimeout(() => endHeard(rec), 1300); }, 300);
+  if (todo.includes(last) && last.early) V.it = setTimeout(() => { runAtoms(todo.filter(a => a === last), pr.items); V.it = setTimeout(() => endHeard(rec), 1300); }, last.slow ? 1100 : 300);
   else if (V.ran.size) V.it = setTimeout(() => endHeard(rec), last.hold ? 2500 : 1500);
 }
 function runAtoms(list, items) {
@@ -2756,7 +2795,7 @@ async function sayMulti(text, requireWake, pre) {
 // Làm danh sách việc bật/tắt, gộp thành một câu trả lời
 async function sayList(list, items) {
   // hiện ngay trên màn hình, không chờ mạch trả lời
-  $('#vRes').className = 'vres'; $('#vRes').textContent = list.map(a => (a.v ? 'Đang bật ' : 'Đang tắt ') + (a.all ? 'tất cả' : a.idx.slice(0, 3).map(i => items[i].p.n).join(', '))).join(', ') + '…';
+  $('#vRes').className = 'vres'; $('#vRes').textContent = list.map(a => (a.v ? 'Đang bật ' : 'Đang tắt ') + (a.all ? 'tất cả' : a.grp ? 'tất cả ' + a.grp : a.idx.slice(0, 3).map(i => items[i].p.n).join(', '))).join(', ') + '…';
   list.forEach(a => a.idx.forEach(i => { if (a.all && a.v && items[i].p.ac) return; const st = pinStK(items[i].k, items[i].p.g); if (st) st.on = a.v; })); S.sig = ''; renderPins();
   const fail = new Set(), done = list.map(() => []), by = {};
   list.forEach((a, n) => a.idx.forEach(i => { const x = items[i], q = by[x.k] = by[x.k] || []; const j = q.find(y => y.n === n); j ? j.p.push(x.p) : q.push({ n, p: [x.p] }); }));
@@ -2771,7 +2810,7 @@ async function sayList(list, items) {
     } catch (e) { fail.add(bName(k)); }
   }));
   const parts = []; let prev = -1;
-  list.forEach((a, n) => { if (!done[n].length) return; const nm = a.all ? `tất cả (${done[n].length} thiết bị)` : done[n].slice(0, 3).map(p => p.n).join(', ') + (done[n].length > 3 ? ` và ${done[n].length - 3} thiết bị khác` : ''); parts.push(prev === a.v ? nm : (a.v ? 'đã bật ' : 'đã tắt ') + nm); prev = a.v; });
+  list.forEach((a, n) => { if (!done[n].length) return; const nm = a.all ? `tất cả (${done[n].length} thiết bị)` : a.grp && done[n].length > 1 ? `${done[n].length} ${a.grp}` : done[n].slice(0, 3).map(p => p.n).join(', ') + (done[n].length > 3 ? ` và ${done[n].length - 3} thiết bị khác` : ''); parts.push(prev === a.v ? nm : (a.v ? 'đã bật ' : 'đã tắt ') + nm); prev = a.v; });
   const bad = fail.size ? `${[...fail].join(', ')} không phản hồi` : '', m = parts.join(', ');
   return { ok: !!parts.length, err: parts.length ? '' : 'offline', msg: [m && m[0].toUpperCase() + m.slice(1), bad].filter(Boolean).join('. ') };
 }
@@ -2837,7 +2876,7 @@ $('#schSay').onclick = () => { showTab('voice'); if (SR && !DEMO && !(MODE === '
 /* ---------- App Android "Trọng Phúc Talk": chuyển mạch sang, đưa nút ra màn hình chính ---------- */
 const b64u = t => btoa(String.fromCharCode(...HC.utf8(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const isAndroid = /Android/i.test(navigator.userAgent), isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-const TALK_APK = 'trong-phuc-talk.apk?v=2.0';
+const TALK_APK = 'trong-phuc-talk.apk?v=2.1';
 function talkData() {
   const c = Cloud.cfg(), b = BR.ready().map(x => ({ k: x.k, n: bName(x.k), h: HC.hex(BR.s(x.k).key) }));
   return b64u(JSON.stringify({ ws: c.ws, u: c.user, p: c.pass, b }));

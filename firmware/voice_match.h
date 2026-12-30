@@ -126,6 +126,43 @@ inline bool findEarliest(const std::string& s, const char* const* words, size_t 
   return found;
 }
 
+// "Tắt tất cả các ĐÈN" chỉ đụng tới thiết bị có chữ "đèn", "tắt hết QUẠT" chỉ đụng tới quạt… (giống khối HEN trong index.html)
+static const char* const GRP_W[] = {" den ", " quat ", " o cam ", " may bom ", " may lanh ", " dieu hoa "};
+inline bool startsAt(const std::string& s, size_t at, const std::string& w) { return s.compare(at, w.size(), w) == 0; }
+// Bỏ các chữ đệm sau vị trí at (at trỏ vào dấu cách). many: có chữ "các" / "những"
+inline size_t skipFill(const std::string& s, size_t at, bool& many) {
+  static const char* const F[] = {" tat ca ", " het ", " toan bo ", " ca nha ", " moi ", " cac ", " nhung ", " cai ", " chiec ", " bong "};
+  for (bool go = true; go;) {
+    go = false;
+    for (uint8_t i = 0; i < 10; i++)
+      if (startsAt(s, at, F[i])) { if (i == 5 || i == 6) many = true; at += std::string(F[i]).size() - 1; go = true; break; }
+  }
+  return at;
+}
+inline int grpAt(const std::string& s, size_t at) {
+  for (int g = 0; g < 6; g++)
+    if (startsAt(s, at, GRP_W[g])) {
+      size_t e = at + 5;                                   // "đến 5 giờ" bỏ dấu cũng là "den"
+      if (g == 0 && e < s.size() && s[e] >= '0' && s[e] <= '9') return -1;
+      return g;
+    }
+  return -1;
+}
+inline bool hasGrp(const Target& t, int g) {
+  for (const std::string& p : splitPhrases(t.phrases + "," + t.name))
+    if (p.find(GRP_W[g]) != std::string::npos || (g >= 4 && p.find(GRP_W[g == 4 ? 5 : 4]) != std::string::npos)) return true;
+  return false;
+}
+// Câu lệnh dài nhất của một thiết bị bắt đầu đúng ở vị trí at
+inline size_t devLen(const std::string& s, size_t at, const std::vector<Target>& t) {
+  size_t best = 0;
+  for (const Target& x : t) {
+    if (x.hidden) continue;
+    for (const std::string& p : splitPhrases(x.phrases + "," + x.name)) if (p.size() > best && startsAt(s, at, p)) best = p.size();
+  }
+  return best;
+}
+
 inline Result parse(const std::string& text, const std::vector<Target>& t,
                     const std::string& wakeCsv, bool requireWake) {
   Result r;
@@ -164,13 +201,48 @@ inline Result parse(const std::string& text, const std::vector<Target>& t,
   else { r.action = 0; actEnd = pOff + lOff - 1; }
   std::string obj = rest.substr(actEnd);
 
-  // 3) Tất cả?
-  static const char* const ALL_W[] = {" tat ca ", " het ", " toan bo ", " moi ", " ca nha ", " all "};
+  // 3) Tất cả? Có nói rõ nhóm ("đèn", "quạt"…) thì chỉ nhóm đó, nói tên một thiết bị thì để bước 4 làm
+  static const char* const ALL_W[] = {" tat ca ", " het ", " toan bo ", " moi ", " ca nha ", " all ", " cac ", " nhung "};
   size_t pa = 0, la = 0;
-  if (findEarliest(obj, ALL_W, 6, pa, la)) {
-    r.all = true;
-    for (size_t i = 0; i < t.size(); i++) if (!t[i].hidden) r.idx.push_back((int)i);
-    return r;
+  if (findEarliest(obj, ALL_W, 8, pa, la)) {
+    bool many = false;
+    size_t at = skipFill(obj, pa, many);
+    if (at == pa) at = pa + la - 1;                        // " all "
+    int g = grpAt(obj, at);
+    size_t dev = devLen(obj, at, t);
+    const bool one = g >= 0 ? dev > std::string(GRP_W[g]).size() : dev > 0;
+    if (!one) {
+      std::vector<int> gs;
+      if (g >= 0) {
+        for (;;) {                                         // "các đèn và quạt"
+          gs.push_back(g);
+          at += std::string(GRP_W[g]).size() - 1;
+          size_t n = startsAt(obj, at, " va ") ? 3 : startsAt(obj, at, " voi ") ? 4 : startsAt(obj, at, " cung ") ? 5 : 0;
+          if (!n) break;
+          at = skipFill(obj, at + n, many);
+          g = grpAt(obj, at);
+          if (g < 0 || devLen(obj, at, t) > std::string(GRP_W[g]).size()) break;
+        }
+      } else {
+        for (int k = 0; k < 6; k++) {                      // "tắt đèn hết", "tắt đèn tất cả"
+          const size_t n = std::string(GRP_W[k]).size();
+          if (pa + 1 >= n && startsAt(obj, pa + 1 - n, GRP_W[k])) gs.push_back(k);
+        }
+      }
+      for (size_t i = 0; i < t.size(); i++) {
+        if (t[i].hidden) continue;
+        bool in = gs.empty();
+        for (int k : gs) if (hasGrp(t[i], k)) in = true;
+        if (in) r.idx.push_back((int)i);
+      }
+      static const char* const ANY_W[] = {" thiet bi ", " do ", " thu ", " may "};
+      bool any = false;
+      for (const char* w : ANY_W) if (startsAt(obj, at, w)) any = true;
+      if (gs.empty() && many && !any) r.idx.clear();       // "tắt tất cả các …" nghe không rõ nhóm nào: đừng tắt bừa
+      r.all = gs.empty() && !r.idx.empty();                // tắt theo nhóm thì không phải "tất cả"
+      if (r.idx.empty()) r.err = E_NODEVICE;
+      return r;
+    }
   }
 
   // 4) Thiết bị: câu lệnh dài nhất khớp được
