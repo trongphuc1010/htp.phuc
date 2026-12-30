@@ -34,7 +34,7 @@
       "name": "Bật/tắt máy lạnh",
       "short_name": "Máy lạnh",
       "description": "Chạm là bật hoặc tắt máy lạnh",
-      "url": "./?ac=tog",
+      "url": "./nut.html?ac=tog",
       "icons": [
         {
           "src": "sc-maylanh.png",

@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1535">
 <!-- Trang NÚT MỘT CHẠM: cố ý KHÔNG có manifest để Chrome cho "Thêm vào màn hình chính" như lối tắt thường
-     (không bị nhầm thành cài lại app Trọng Phúc Smart đã cài). Chạm lối tắt → chuyển sang app để làm lệnh. -->
+     (không bị nhầm thành cài lại app Trọng Phúc Smart đã cài). Trang tự gửi lệnh, không phải tải cả app: nối thẳng máy chủ MQTT, ký lệnh bằng khoá đã lưu lúc đăng nhập.
+     Thiếu gì (chưa đăng nhập, nút remote…) thì chuyển sang app như trước. -->
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Nút đèn</title>
@@ -18,12 +19,20 @@
   ol b{color:#fff}
   .muted{color:#d0dbf5;font-size:13px}
   .hidden{display:none}
+  #dot{display:grid;place-items:center;width:132px;height:132px;margin:4px auto 16px;border-radius:50%;border:0;color:#d0dbf5;background:rgba(255,255,255,.12);transition:.2s;-webkit-tap-highlight-color:transparent}
+  #dot svg{width:60px;height:60px}
+  #dot.on{background:linear-gradient(135deg,#ffd27a,#ffb03a);color:#3a2300;box-shadow:0 0 50px #ffb03a66}
+  #dot.on.ac{background:linear-gradient(135deg,#7fd6ff,#3fa9f5);color:#062a44;box-shadow:0 0 50px #3fa9f566}
+  #dot.bad{background:#ff8d9933;color:#ffb1b9}
+  #dot.busy{animation:p 1s infinite alternate}
+  @keyframes p{to{opacity:.45}}
+  #open{display:inline-block;margin-top:18px;padding:11px 20px;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none;font-weight:700}
 </style>
 </head>
 <body>
 <div class="box">
-  <img src="icon-192.png" alt="TP">
   <div id="setup" class="hidden">
+    <img src="icon-192.png" alt="TP">
     <h1 id="t"></h1>
     <ol>
       <li>Bấm menu <b>⋮</b> của Chrome (góc trên bên phải).</li>
@@ -32,26 +41,133 @@
     </ol>
     <div class="muted" id="done">Xong, chạm biểu tượng đó là đèn đổi ngay. Trang này có thể đóng lại.</div>
   </div>
-  <div id="go"><h1>Đang gửi lệnh…</h1><div class="muted">Trọng Phúc Smart</div></div>
+  <div id="go">
+    <button id="dot" class="busy" aria-label="Bật hoặc tắt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M6.6 6.6a8 8 0 1 0 10.8 0"/></svg></button>
+    <h1 id="msg" aria-live="polite">Đang gửi lệnh…</h1><div class="muted" id="sub"></div>
+    <a id="open" href="./">Mở app</a>
+  </div>
 </div>
 <script>
-  const q = new URLSearchParams(location.search);
-  const d = q.get('do'), k = q.get('k'), g = q.get('g'), n = q.get('n') || 'Đèn';
+(() => {
+  const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+  const get = (k, d) => { try { const v = localStorage.getItem('htp_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  let d = q.get('do'), k = (q.get('k') || '').toLowerCase(), g = q.get('g'), n = q.get('n') || 'Đèn';
   const app = new URL('./', location.href);
   if (q.has('cloud')) app.searchParams.set('cloud', '');   // chỉ dùng khi thử trên máy (http)
-  if (d && k && g) { app.searchParams.set('do', d); app.searchParams.set('k', k); app.searchParams.set('g', g); app.searchParams.set('n', n); }
-  if (q.has('setup')) {
+  $('open').href = app.toString();
+
+  if (q.has('setup')) {   // trang hướng dẫn tạo biểu tượng
     q.delete('setup');
     history.replaceState(null, '', location.pathname + '?' + q.toString());   // link sạch cho lối tắt
     document.title = n;
-    document.getElementById('t').textContent = 'Tạo nút ' + (d === 'on' ? 'bật' : d === 'off' ? 'tắt' : d === 'remote' ? 'remote' : 'bật/tắt') + ' “' + n + '”';
-    if (g === '60') document.getElementById('done').textContent = d === 'remote' ? 'Xong, chạm biểu tượng đó là mở remote máy lạnh. Trang này có thể đóng lại.' : 'Xong, chạm biểu tượng đó là máy lạnh bật/tắt ngay. Trang này có thể đóng lại.';
-    document.getElementById('nm').textContent = n;
-    document.getElementById('setup').classList.remove('hidden');
-    document.getElementById('go').classList.add('hidden');
-  } else {
-    location.replace(app.toString());   // chạm lối tắt → app làm lệnh
+    $('t').textContent = 'Tạo nút ' + (d === 'on' ? 'bật' : d === 'off' ? 'tắt' : d === 'remote' ? 'remote' : 'bật/tắt') + ' “' + n + '”';
+    if (g === '60') $('done').textContent = d === 'remote' ? 'Xong, chạm biểu tượng đó là mở remote máy lạnh. Trang này có thể đóng lại.' : 'Xong, chạm biểu tượng đó là máy lạnh bật/tắt ngay. Trang này có thể đóng lại.';
+    $('nm').textContent = n;
+    $('setup').classList.remove('hidden'); $('go').classList.add('hidden');
+    return;
   }
+  // Lối tắt "Bật/tắt máy lạnh" khi nhấn giữ biểu tượng app: tìm máy lạnh trong các mạch đã đăng nhập
+  const hexKey = b => { try { return get('auth_c_' + b, null) || JSON.parse('"' + (sessionStorage.getItem('htp_auth_c_' + b) || '') + '"'); } catch (e) { return ''; } };
+  if (q.get('ac') === 'tog') for (const b of get('boards', []) || []) {
+    const c = get('bc_' + b.k, null), p = c && c.c && (c.c.pins || []).find(x => x.ac && !x.h);
+    if (p && hexKey(b.k)) { d = 'tog'; k = b.k; g = String(p.g); n = p.n; break; }
+  }
+  const key = k && hexKey(k);
+  if (!['on', 'off', 'tog'].includes(d) || !k || !g || !/^[0-9a-f]{64}$/.test(key || '') || !(window.crypto && crypto.subtle) || !window.WebSocket) {
+    for (const x of ['do', 'k', 'g', 'n', 'ac']) if (q.get(x)) app.searchParams.set(x, q.get(x));
+    location.replace(app.toString()); return;
+  }
+  history.replaceState(null, '', location.pathname + (q.has('cloud') ? '?cloud' : ''));   // tải lại trang không làm lệnh lần nữa
+
+  /* ---------- Chữ ký ---------- */
+  const te = new TextEncoder(), td = new TextDecoder(), hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('');
+  const hk = crypto.subtle.importKey('raw', new Uint8Array(key.match(/../g).map(x => parseInt(x, 16))), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = async s => hex(await crypto.subtle.sign('HMAC', await hk, te.encode(s)));
+  let tsOff = 0;
+  async function signed(p) {
+    const id = '-1x' + rnd(), b = new URLSearchParams({ ...p, id, ts: Math.floor(Date.now() / 1000) + tsOff, n: rnd() }).toString();
+    return { id, body: b + '&sig=' + await mac(b) };
+  }
+
+  /* ---------- MQTT 3.1.1 tối thiểu qua WebSocket ---------- */
+  const cfg = Object.assign({ ws: 'wss://broker.emqx.io:8084/mqtt', user: '', pass: '' }, get('cloud', {}));
+  const str = s => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const pkt = (h, b) => { const o = [h]; let l = b.length; do { const x = l % 128; l = l >> 7; o.push(l ? x | 128 : x); } while (l); return new Uint8Array(o.concat(b)); };
+  const T = 'htpphuc/' + k + '/', socks = new Set();
+  let job = null, offline = false;
+  const cmdPkt = () => pkt(0x30, str(T + 'cmd').concat([...te.encode(job.body)]));
+  function dial(pipe) {
+    let ws; try { ws = new WebSocket(cfg.ws, 'mqtt'); } catch (e) { return; }
+    ws.binaryType = 'arraybuffer'; socks.add(ws);
+    let buf = new Uint8Array(0);
+    ws.onopen = () => {
+      const u = cfg.user, p = u && cfg.pass;
+      ws.send(pkt(0x10, [...str('MQTT'), 4, 2 | (u ? 0x80 : 0) | (p ? 0x40 : 0), 0, 60, ...str('htpnut-' + rnd()), ...(u ? str(u) : []), ...(p ? str(p) : [])]));
+      ws.send(pkt(0x82, [0, 1, ...str(T + 'resp'), 0, ...str(T + 'online'), 0]));
+      if (pipe && job) ws.send(cmdPkt());          // gửi luôn, không chờ máy chủ chào lại: bớt một lượt đi về
+    };
+    ws.onmessage = e => {
+      const a = new Uint8Array(e.data), b = new Uint8Array(buf.length + a.length); b.set(buf); b.set(a, buf.length); buf = b;
+      for (;;) {
+        let i = 1, l = 0, s = 0, x;
+        do { if (i >= buf.length) return; x = buf[i++]; l |= (x & 127) << s; s += 7; } while (x & 128 && s < 28);
+        if (buf.length < i + l) return;
+        const h = buf[0], m = buf.slice(i, i + l); buf = buf.slice(i + l);
+        if (h >> 4 === 9) { ws.ok = true; if (!pipe && job) ws.send(cmdPkt()); }
+        if (h >> 4 === 3) { const n = m[0] << 8 | m[1]; onMsg(td.decode(m.slice(2, 2 + n)), td.decode(m.slice(2 + n + (h & 6 ? 2 : 0)))); }
+      }
+    };
+    ws.onclose = ws.onerror = () => { socks.delete(ws); };
+  }
+  async function onMsg(t, txt) {
+    if (t === T + 'online') { offline = txt === '0'; return; }
+    if (t !== T + 'resp' || txt.charAt(64) !== '|' || !job) return;
+    const J = job, js = txt.slice(65); let j; try { j = JSON.parse(js); } catch (e) { return; }
+    if (j.id !== J.id) return;
+    const ok = await mac(js) === txt.slice(0, 64);
+    if (ok || j.err === 'auth') J.res(j);
+  }
+  // Mạng chậm hay rớt gói thì mở thêm đường thứ hai, thứ ba, gửi ĐÚNG gói tin cũ. Gói có mã dùng một lần nên mạch chỉ làm một lần.
+  async function call(p) {
+    const s = await signed(p), ts = [];
+    try {
+      return await new Promise((res, rej) => {
+        let rep = 0;
+        job = { ...s, res: j => { if (j.err === 'replay') { rep = rep || setTimeout(() => res({ replay: 1 }), 700); return; } clearTimeout(rep); res(j); } };
+        const live = [...socks].filter(w => w.ok && w.readyState === 1);
+        if (live.length) live[0].send(cmdPkt()); else dial(true);
+        for (const ms of [2500, 6000]) ts.push(setTimeout(() => dial(false), ms));
+        ts.push(setTimeout(() => { if (offline) rej(new Error('Mạch đang mất điện hoặc mất WiFi')); }, 5000));
+        ts.push(setTimeout(() => rej(new Error(offline ? 'Mạch đang mất điện hoặc mất WiFi' : [...socks].some(w => w.ok) ? 'Mạch không phản hồi' : 'Mạng yếu, chưa nối được máy chủ')), 12000));
+      });
+    } finally { ts.forEach(clearTimeout); job = null; }
+  }
+
+  /* ---------- Làm lệnh và hiện kết quả ---------- */
+  const isAc = g === '60', dot = $('dot'); let busy = false, on = null;
+  const show = (c, t, s) => { dot.className = c + (isAc ? ' ac' : ''); $('msg').textContent = t; $('sub').textContent = s || ''; };
+  document.title = n;
+  async function run(v) {
+    if (busy) return; busy = true;
+    show((on ? 'on ' : '') + 'busy', 'Đang gửi lệnh…', n);
+    if (navigator.vibrate) navigator.vibrate(15);
+    try {
+      let j = await call({ a: 'set', gpio: g, v });
+      if (j.err === 'time' && j.now) { tsOff = j.now - Math.floor(Date.now() / 1000); j = await call({ a: 'set', gpio: g, v }); }
+      if (j.replay) j = await call({ a: 'status' });   // mạch đã làm lệnh, chỉ mất câu trả lời: hỏi lại trạng thái
+      if (j.err === 'auth') throw new Error('Mật khẩu mạch đã đổi, hãy mở app đăng nhập lại');
+      if (!j.ok) throw new Error(j.msg || 'Mạch không làm được lệnh');
+      on = (j.pins || []).some(x => x.g == g && x.on);
+      const w = isAc && j.ac ? j.ac.w : 0;
+      show(on ? 'on' : '', w ? `Chờ ${w} giây rồi ${on ? 'bật' : 'tắt'}` : (on ? 'Đã bật ' : 'Đã tắt ') + n, 'Chạm nút tròn để ' + (on ? 'tắt' : 'bật'));
+    } catch (e) { show('bad', 'Không gửi được lệnh', e.message + '. Chạm nút tròn để thử lại.'); }
+    busy = false;
+  }
+  const first = d === 'on' ? 1 : d === 'off' ? 0 : 't';
+  dot.onclick = () => run(on === null ? first : on ? 0 : 1);
+  run(first);
+})();
 </script>
 </body>
 </html>
