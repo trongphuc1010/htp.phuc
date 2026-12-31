@@ -1,6 +1,6 @@
 // Trọng Phúc Smart – service worker: mở app và nút một chạm NGAY từ bản lưu trong máy, không chờ mạng.
 // Bản mới trên GitHub được tải phía sau, dùng cho lần mở kế tiếp (app hiện thông báo khi có).
-const CACHE = 'htp-phuc-v27';
+const CACHE = 'htp-phuc-v28';
 const FILES = ['./index.html', './manifest.webmanifest', './mqtt.min.js', './icon-192.png', './icon-512.png', './logo.svg', './jszip.min.js', './nut.html', './sc-maylanh.png', './sc-remote.png'];
 const URLS = FILES.map(f => new URL(f, self.location).href), HOME = URLS[0], ROOT = new URL('./', self.location).href;
 const tell = async () => (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('moi'));

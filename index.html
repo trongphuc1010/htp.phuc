@@ -966,7 +966,7 @@ const HC = (() => {
 /* ====================== CHẾ ĐỘ CHẠY ====================== */
 const DEMO = !!window.HTP_DEMO || /[?&]demo\b/.test(location.search);
 const MODE = DEMO ? 'demo' : (location.protocol === 'https:' || location.protocol === 'file:' || /[?&]cloud\b/.test(location.search) ? 'cloud' : 'local');
-const APP_VER = '3.7';   // số bản hiện ở cuối tab Cài đặt. Đổi số này thì đổi cả README.md và CACHE trong sw.js
+const APP_VER = '3.8';   // số bản hiện ở cuối tab Cài đặt. Đổi số này thì đổi cả README.md và CACHE trong sw.js
 const S = { online: false, loggedIn: false, polling: false, sig: '', onlineWhy: '' };
 const rand8 = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('') + Math.random().toString(36).slice(2, 4);
 const SS = {
@@ -3157,7 +3157,7 @@ $('#schSay').onclick = () => { showTab('voice'); if (SR && !DEMO && !(MODE === '
 const b64u = t => btoa(String.fromCharCode(...HC.utf8(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const isAndroid = /Android/i.test(navigator.userAgent), isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 if (isIos) $('#bgCard').classList.add('hidden'); if (isAndroid) $('#siriCard').classList.add('hidden');   // Talk chỉ có trên Android, Siri chỉ có trên iPhone
-const TALK_APK = 'trong-phuc-talk.apk?v=2.3';   // chỗ DUY NHẤT ghi số bản Talk trong app
+const TALK_APK = 'trong-phuc-talk.apk?v=2.4';   // chỗ DUY NHẤT ghi số bản Talk trong app
 $('#talkGet').href = TALK_APK;
 function talkData() {
   const c = Cloud.cfg(), b = BR.ready().map(x => ({ k: x.k, n: bName(x.k), h: HC.hex(BR.s(x.k).key) }));
